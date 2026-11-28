@@ -27,7 +27,7 @@ description: "Short answers to the questions people ask most."
     No. You hold a Receiver Pool share, a vault share or a Morpho position, depending on the product. No votes or dividends reach you, unless the price feed itself includes them.
   </Accordion>
   <Accordion title="How do Payers always have enough to pay Receivers?">
-    Every gain is paid from collateral already in the Payer pool. Nothing can owe more than it holds. A **Buy** or a **Payer sell** cannot leave the Receiver pool more than five times the Payer pool, so whenever someone joins as a Receiver or leaves as a Payer, the Payer pool covers at least a 20% rise. A rally can still push past that. New Receivers and leaving Payers then wait until the ratio comes back down. See [Pool ratio cap](/protocol/pool-ratio-cap).
+    Every gain is paid from collateral already in the Payer pool. Nothing can owe more than it holds. A **Buy** on Invest or a **Sell** on Make cannot leave the Receiver pool more than five times the Payer pool, so whenever someone joins as a Receiver or leaves as a Payer, the Payer pool covers at least a 20% rise. A rally can still push past that. New Receivers and leaving Payers then wait until the ratio comes back down. See [Pool ratio cap](/protocol/pool-ratio-cap).
   </Accordion>
   <Accordion title="Is there an incentive for Payers to join when they're needed?">
     Yes, and it's built in. The Payer pool works like the margin behind a short the size of the whole Receiver pool. Payers earn funding on that full notional, plus interest on their own margin. The thinner the Payer pool, the more each Payer dollar earns: with 5% interest, Payers earn about 10% on their capital when the pools are equal, and about 30% at the cap of five. Payers who hedge elsewhere want to post as little margin as possible, so they're drawn in exactly when Payers are scarce. See [Why scarce Payers earn more](/payers#why-scarce-payers-earn-more).
@@ -36,7 +36,7 @@ description: "Short answers to the questions people ask most."
     Returns stop until new Payers join. Missed price moves are not made up later. The [pool ratio cap](/protocol/pool-ratio-cap) makes this less likely. It does not rule it out.
   </Accordion>
   <Accordion title="Why can't I sell my Payer position?">
-    The Receiver pool can be at most five times the Payer pool, and a **Payer sell** cannot take it past that. You can sell the part above that line now. The rest waits until Receivers sell or new Payers join. See [Leaving can wait](/payers#leaving-can-wait).
+    The Receiver pool can be at most five times the Payer pool, and a **Sell** on Make cannot take it past that. You can sell the part above that line now. The rest waits until Receivers sell or new Payers join. See [Leaving can wait](/payers#leaving-can-wait).
   </Accordion>
   <Accordion title="How do I get out?">
     Sell your pool tokens for your share of the collateral, less fees. Save, and synthetics lent to the shorts, return what borrowers aren't using right away, and the rest as loans are repaid.
@@ -57,7 +57,7 @@ description: "Short answers to the questions people ask most."
     Invest buys a pool share outright. It can lose value but can never be liquidated. Trade borrows on Morpho to make the position bigger, which brings a liquidation price at the 96.5% LLTV.
   </Accordion>
   <Accordion title="Where is Payer?">
-    Turn on **Pro Mode** in the account menu. **Payer buy** and **Payer sell** then appear on the Invest ticket.
+    On the **Make** tab, after **Trade**. It lists every market's Payer Pool, and you **Buy** and **Sell** Payer Pool shares there. See [Make](/products/make).
   </Accordion>
   <Accordion title="Why does funding always flow to Payers?">
     Funding is the interest earned on Receiver deposits, passed to Payers for backing them. Its source never changes, so its direction never flips. See [How Payers earn](/how-null-works/payers-earn-interest-and-fees).

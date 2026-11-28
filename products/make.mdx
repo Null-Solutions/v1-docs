@@ -1,0 +1,84 @@
+---
+title: "Make"
+sidebarTitle: "Make"
+description: "Back a market from its Payer Pool. You earn both pools' interest and the Receivers' fees, and you carry the price risk."
+---
+
+Make is the other side of [Invest](/products/invest). On Invest you hold a price. On Make you back the people who hold it. You are paid interest and fees for that, and you lose when the price rises.
+
+<Frame>
+  <img className="block dark:hidden" src="/images/payer-interest.svg" alt="The Receiver deposits 100 dollars and the Payer 50. At 5 percent a year, the Receiver's 5 dollars of interest goes to the Payer, on top of the Payer's own 2 dollars 50. The Receiver stays at 100 dollars and the Payer grows to 57 dollars 50." />
+  <img className="hidden dark:block" src="/images/payer-interest-dark.svg" alt="The Receiver deposits 100 dollars and the Payer 50. At 5 percent a year, the Receiver's 5 dollars of interest goes to the Payer, on top of the Payer's own 2 dollars 50. The Receiver stays at 100 dollars and the Payer grows to 57 dollars 50." />
+</Frame>
+
+## What you're buying
+
+**Buy** on Make puts you in a market's Payer Pool. You get a Payer Pool share. It is not a synthetic and it does not follow the asset's price. It is your part of the pool that pays Receivers when the price rises and is paid by them when it falls.
+
+| | Invest | Make |
+| --- | --- | --- |
+| Pool | Receiver Pool | Payer Pool |
+| You hold | A synthetic, such as lentAAPLr | A Payer Pool share |
+| Price rises | You gain | You lose |
+| Price falls | You lose | You gain |
+| Interest | Yours goes to Payers | You earn both pools' interest |
+| Fees | You pay them | The Payer Pool receives them |
+
+How hard a price move hits you depends on the balance of the two pools, `R / P`. If the Receiver pool is three times the Payer pool, each Payer dollar carries about three dollars of short exposure. You do not set that number, and it changes as people join and leave either pool. [Payers](/payers) explains how to size it and how to hedge it.
+
+## Share price, not asset price
+
+Make does not show the asset's price. It shows the **Share price**: the dollar value of one Payer Pool share. That is the number your position follows.
+
+| What happens | Share price |
+| --- | --- |
+| Interest and funding accrue | Rises slowly, all the time |
+| Receivers buy or sell | Rises a little, from their fees |
+| The asset's price falls | Rises |
+| The asset's price rises | Falls |
+
+The chart on a Payer Pool plots the share price over a week, a month, a year or all time. A steady climb is interest and fees. A sharp move is the asset's price.
+
+## Using Make
+
+**Make** is the tab after **Trade** on Home.
+
+<Steps>
+  <Step title="Pick a Payer Pool">
+    The **Payer Pools** list shows each market's Payer Pool with its share price and its rate. Open one to see its share price chart.
+  </Step>
+  <Step title="Read the rate">
+    The rate is the Payer side's **Net APR**: interest on the collateral plus the interest Receivers pay, scaled by `R / P`. A high rate means Payers are scarce, which also means more short exposure per dollar.
+  </Step>
+  <Step title="Buy or sell">
+    **Buy** opens or adds to a Payer position. **Sell** reduces it. Every trade has a review step before your wallet signs, and the fee is included in the amount you see.
+  </Step>
+  <Step title="Follow your positions">
+    Your Payer positions are listed on Make, each with its **Share price**, your balance in pool shares and its **Yield**. The chart at the top tracks the value of all of them together.
+  </Step>
+</Steps>
+
+Payer positions show on Make only. Invest lists the synthetics you hold, and **Overview** adds everything up.
+
+## Selling can wait
+
+Payers back Receivers, so each market keeps a minimum of Payer capital behind them. A **Sell** on Make cannot leave the Receiver pool more than five times the Payer pool. You can sell the part above that line now. The rest waits until Receivers sell or new Payers join.
+
+A rising price makes this tighter, because it moves collateral from Payers to Receivers. See [Leaving can wait](/payers#leaving-can-wait) and [Pool ratio cap](/protocol/pool-ratio-cap).
+
+## Costs and risks
+
+| | |
+| --- | --- |
+| Price | You are short the asset. A Payer position moves faster than the price, scaled by `R / P`, and can lose most of its value in a rally when Payers are scarce. |
+| Fees | Fees are charged on notional, which scales with `R / P`. See [Fees](/how-null-works/what-it-costs). |
+| Hedging | Null does not hedge for you. If you hedge on another venue, its funding, fees and margin are yours. |
+| Selling | The pool ratio cap can make you wait to sell, most likely after the price has moved against you. |
+| Rates | The rate moves with the Collateral Vault's interest and with the balance of the pools. It describes now, not the year ahead. |
+| Feeds and contracts | Oracles can misbehave and contracts carry risk. See [Risks](/how-null-works/what-can-go-wrong). |
+
+<Warning>
+Make pays you to carry risk. It does not remove the risk. Size for the price move, not the rate.
+</Warning>
+
+Read [Payers](/payers) before you buy. It covers what you hold, what you earn, and how to hedge.

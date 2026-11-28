@@ -10,7 +10,7 @@ A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Ot
 | --- | --- |
 | **AER** | The Savings rate, as a yearly figure to two decimal places. It describes today, not a promise for the year. |
 | **Back markets** | Holding Payer: taking the other side of a market for both pools' interest. See [Payers](/payers). |
-| **Buy and Sell** | The Invest actions for entering and leaving a pool. Onchain they are ERC-4626 deposit and redeem. |
+| **Buy and Sell** | The Invest and Make actions for entering and leaving a pool. Onchain they are ERC-4626 deposit and redeem. |
 | **Burn and Mint** | The app's words for redeeming and depositing a pool or vault share. |
 | **Carry** | What a Trade position earns minus what it pays, per year. A long's lentAAPLr earns the lend rate; it pays the borrow APR plus USDCn interest on its USDCn loan. A short's USDCn collateral earns interest; it pays the borrow APR on the AAPLr it owes, which earns nothing. |
 | **Cash** | The USDC in your connected wallet. Null doesn't hold it, and it earns nothing until you use it. |
@@ -24,17 +24,19 @@ A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Ot
 | **Leverage Short** | Borrowing a synthetic on a short market and selling it. See [Trade](/products/trade). |
 | **LLTV** | A Morpho market's liquidation loan-to-value; 96.5% on Null markets. A Trade position that reaches it can be liquidated. |
 | **Long market** | The Morpho market that lends USDCn against a lent synthetic, written `lentAAPLr \| USDCn`. The Null Savings Vault lends into it. |
+| **Make** | The app tab for the Payer side. **Buy** and **Sell** there enter and leave a market's Payer Pool. See [Make](/products/make). |
 | **Net APR** | Interest and funding combined for the side you hold. Payer figures are scaled by `R / P`. A current reading, not a forecast. |
 | **Null Collateral Vault** | The curated vault of USDC that backs every market. Its interest pays the Payers. |
 | **Null Savings Vault** | A Morpho vault that holds USDCn and lends it into every long market. What you use through Savings. Its share is USDCns. |
 | **Payer** | The pool that backs Receivers. It gains when the price falls and earns both pools' interest. |
+| **Payer Pool share** | The token you hold as a Payer. Make tracks its **Share price**, not the asset's price. |
 | **Pool ratio cap** | A Receiver buy or a Payer sell cannot leave the Receiver pool more than five times the Payer pool. It keeps enough Payer capital behind Receivers to cover a 20% rise. See [Pool ratio cap](/protocol/pool-ratio-cap). |
-| **Pro Mode** | The account setting that shows **Payer buy** and **Payer sell** on Invest. |
 | **R and P** | The assets in the Receiver and Payer pools, in USDCn. Most ratios in Null come from these two numbers. |
 | **Receive** | Shows your wallet address and a QR code. It doesn't trade or move funds. |
 | **Receiver** | The pool that follows the price. Its deposits' interest goes to Payers. |
 | **Receiver Pool share** | The token you hold as a Receiver. A synthetic, such as AAPLr. |
 | **Settlement** | The update a market runs before any deposit or withdrawal: price moves and funding, then your trade. |
+| **Share price** | The dollar value of one Payer Pool share. It rises with interest and fees and when the asset's price falls, and falls when the asset's price rises. |
 | **Short market** | The Morpho market that lends a synthetic against USDCn, written `USDCn \| AAPLr`. Every synthetic is lent into it by default. |
 | **Short scale** | `R / P`: how much short exposure each Payer dollar carries. It moves as the pools change. |
 | **Synthetic** | A Receiver Pool share named after the asset it follows: AAPLr, SPXr, BTCr, GOLDr. |

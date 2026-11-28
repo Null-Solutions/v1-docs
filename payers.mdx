@@ -13,7 +13,7 @@ That trade should be understood before it is admired. Payer pays you to carry ri
   <img className="hidden dark:block" src="/images/payer-hedge-dark.svg" alt="A hedged Payer. A Payer deposits 1,000 and Receivers 2,000, so R / P is 2. At 5 percent interest, the Payer earns 50 a year on its own deposit and 100 a year of funding from the Receivers. It is short 2,000 of the price and hedges with a long 2,000 position on another venue, so the price risk cancels. If the hedge costs 60 a year, the Payer keeps about 90, or 9 percent. If Receivers grow to 4,000, funding doubles, but so do the short and the hedge needed." />
 </Frame>
 
-To see Payer in the app, turn on **Pro Mode** in the account menu. Invest then offers **Payer buy** and **Payer sell**.
+Payer has its own tab in the app: **Make**. You **Buy** and **Sell** Payer Pool shares there. See [Make](/products/make) for the steps.
 
 ## What you hold
 
@@ -87,9 +87,9 @@ Example only. Fees are set per market and capped at 2.5%. Your rehedging cost de
 
 ## Leaving can wait
 
-Payers back Receivers, so the market keeps a minimum of Payer capital behind them. A **Payer sell** cannot leave the Receiver pool more than five times the Payer pool. You can always sell the part of the Payer pool above that line. If the pools already sit on it, you wait until Receivers sell or new Payers join.
+Payers back Receivers, so the market keeps a minimum of Payer capital behind them. A **Sell** on Make cannot leave the Receiver pool more than five times the Payer pool. You can always sell the part of the Payer pool above that line. If the pools already sit on it, you wait until Receivers sell or new Payers join.
 
-A price rise makes this tighter. It moves collateral from Payers to Receivers and can push `R / P` past five with nobody trading. The Payers who lost then cannot sell until the ratio comes back down. Read `maxRedeem` on the Payer pool, or try a smaller **Payer sell**, to see what you can take out now. See [Pool ratio cap](/protocol/pool-ratio-cap).
+A price rise makes this tighter. It moves collateral from Payers to Receivers and can push `R / P` past five with nobody trading. The Payers who lost then cannot sell until the ratio comes back down. Read `maxRedeem` on the Payer pool, or try a smaller **Sell**, to see what you can take out now. See [Pool ratio cap](/protocol/pool-ratio-cap).
 
 ## Running a Payer position
 
@@ -97,14 +97,14 @@ A price rise makes this tighter. It moves collateral from Payers to Receivers an
   <Step title="Read the pools">
     Check `R`, `P`, **Collateral APR** and **Funding APR**. They tell you how short you'll be and what you're paid to hold it.
   </Step>
-  <Step title="Buy Payer in Pro Mode">
-    Use **Payer buy**. Fees are charged on notional, which scales with `R / P`, so check them first. See [Fees](/how-null-works/what-it-costs).
+  <Step title="Buy on Make">
+    Open the market's Payer Pool on **Make** and choose **Buy**. Fees are charged on notional, which scales with `R / P`, so check them first. See [Fees](/how-null-works/what-it-costs).
   </Step>
   <Step title="Hedge elsewhere, if you want to">
     Match the short notional on another venue. Its funding, fees and margin calls are yours. An unhedged Payer is a deliberate short.
   </Step>
   <Step title="Watch carry against costs">
-    When the net no longer pays for the exposure, leave with **Payer sell**. If the pools are at the cap, only part of your position may be able to leave at once.
+    When the net no longer pays for the exposure, leave with **Sell**. If the pools are at the cap, only part of your position may be able to leave at once.
   </Step>
 </Steps>
 

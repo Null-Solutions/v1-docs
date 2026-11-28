@@ -17,8 +17,8 @@ Only two flows raise `R / P`, and only those two are limited. The other two lowe
 | Flow | Effect on `R / P` | Limit |
 | --- | --- | --- |
 | Receiver deposit (**Buy**) | Raises it | Up to `5 × payerPool − receiverPool`. Beyond that it reverts. |
-| Payer redemption (**Payer sell**) | Raises it | Must leave `payerPool` at least `receiverPool / 5`. Beyond that it reverts. |
-| Payer deposit (**Payer buy**) | Lowers it | None. |
+| Payer redemption (**Sell** on Make) | Raises it | Must leave `payerPool` at least `receiverPool / 5`. Beyond that it reverts. |
+| Payer deposit (**Buy** on Make) | Lowers it | None. |
 | Receiver redemption (**Sell**) | Lowers it | None beyond your balance. |
 
 | Constant | Value |

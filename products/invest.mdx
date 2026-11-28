@@ -1,7 +1,7 @@
 ---
 title: "Invest"
 sidebarTitle: "Invest"
-description: "Buy a token that follows a price and earn interest while you hold it. No leverage, no debt and no liquidation price. Payer is in Pro Mode."
+description: "Buy a token that follows a price and earn interest while you hold it. No leverage, no debt and no liquidation price."
 ---
 
 Invest is Null in its simplest form. You want a price in your wallet, without borrowing and without watching a liquidation level. Invest gives you the price, and it earns interest while you hold it.
@@ -31,9 +31,6 @@ Markets are listed at `/trade`. Your positions are under **Invest**.
   <Step title="Review, then confirm">
     Every trade has a review step before your wallet signs. The fee is included in the amount you see.
   </Step>
-  <Step title="Want the other side? Turn on Pro Mode">
-    In the account menu, turn on **Pro Mode**. The ticket then adds **Payer buy** and **Payer sell**. Read [Payers](/payers) first.
-  </Step>
 </Steps>
 
 Selling is the whole exit. There is no expiry, no debt to repay and nothing waiting for the price to touch a line.
@@ -62,7 +59,7 @@ The lend rate is shared across everyone lending that synthetic. It is high when 
 | Interest | As a Receiver you give up your deposit's interest. The lend rate on your lentAAPLr earns some back. Your position can drift slightly from the pure price move because of both. |
 | Selling | A sale takes your synthetic back from the short market first. If shorts are borrowing most of it, sell what's free now and the rest as loans are repaid. |
 | Lending | Gas for the one extra approval the first time. The lend rate moves with demand to short. If a short is liquidated for less than its debt, lenders can lose some of what they lent. |
-| Price | Prices fall as well as rise, and lending a synthetic keeps all of its price risk. A Payer position moves faster than the price, scaled by `R / P`. |
+| Price | Prices fall as well as rise, and lending a synthetic keeps all of its price risk. |
 | Feeds and contracts | Oracles can misbehave and contracts carry risk. See [Risks](/how-null-works/what-can-go-wrong). |
 
-Want interest on USDC instead of a price? [Save](/products/save) lends USDCn to the long markets for you. Want a bigger position? See [Trade](/products/trade).
+Want interest on USDC instead of a price? [Save](/products/save) lends USDCn to the long markets for you. Want a bigger position? See [Trade](/products/trade). Want the other side of the market? See [Make](/products/make).

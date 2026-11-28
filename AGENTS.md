@@ -35,7 +35,8 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - Inside tables, escape the pipe in market names: `lentAAPLr \| USDCn`.
 - **Market identity**: `(collateral, oracle, frm)`
 - **Funding**: the interest on Receiver deposits, paid to Payers by `NullV1YieldShareFundingRateModel`. Never negative. High-water mark. Capped at 100% APR for one interval. In Guides, explain it as interest first, then name it funding.
-- **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides.
+- **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides. On Invest they act on the Receiver pool, on Make on the Payer pool. Write "a **Buy** on Invest" and "a **Sell** on Make", never "Payer buy" or "Payer sell".
+- **Make**: the app tab for the Payer side, after Trade. It lists Payer Pools and Payer positions only, and tracks the **Share price** (the USD value of one **Payer Pool share**), not the asset's price. Payer is not behind Pro Mode. `products/make` is the how-to; `payers` is the deep dive.
 - **deposit / redeem**: onchain and developer docs language for the same flows
 - **Add money / Withdraw**: Save. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Trade.
 - **Settlement**: market update before pool actions (not a separate public poke)
@@ -71,7 +72,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 
 ## Content boundaries
 
-- Guides: what Null is, the big picture, the Collateral Vault, two pools, how Payers earn, synthetics, long and short markets, the Savings Vault, fees, risks, the four products, Payers, questions, glossary, and legal
+- Guides: what Null is, the big picture, the Collateral Vault, two pools, how Payers earn, synthetics, long and short markets, the Savings Vault, fees, risks, the four products (Invest, Save, Trade, Make), Payers, questions, glossary, and legal
 - Developers: protocol mechanics, integration, market setup, deployments, contract reference
 - Support: troubleshooting and brand assets
 - Audits live once, under Developers → Protocol. Guides say "audited by Nethermind" and link there for scope.
