@@ -154,7 +154,7 @@ A short starts at `L / (L + 1)` and is liquidated by a price rise of `0.965 × (
 | Fees | The market's entry and exit fees when the desk buys and sells. See [Fees](/how-null-works/what-it-costs). |
 | Liquidation | Reach the 96.5% LLTV and Morpho can sell your collateral, often at the worst moment. You may keep little or nothing. |
 | Lent collateral | A long's collateral is lent to the shorts. Closing takes the AAPLr back first, so if shorts are borrowing most of it, a large close may have to wait for loans to be repaid. Interest and liquidation risk keep running while you wait. |
-| Pool limit | Opening a long and closing a short both buy the synthetic. A buy cannot leave the Receiver pool more than five times the Payer pool. At that limit a long cannot open and a short cannot close until Payers join or Receivers sell. Interest and liquidation risk keep running while you wait. See [Payers](/payers). |
+| Pool limit | Opening a long and closing a short both buy the synthetic. A buy cannot leave the Receiver pool more than five times the Payer pool. At that limit a long cannot open and a short cannot close until Payers join or Receivers sell. Interest and liquidation risk keep running while you wait. See [Pool ratio cap](/protocol/pool-ratio-cap). |
 | Fast markets | Oracle faults, thin liquidity and contract risk all shorten the time you have to react. |
 
 Trade turns being wrong from a drawdown into a deadline. Size it so the deadline never arrives, and keep your Save money out of it. More in [Risks](/how-null-works/what-can-go-wrong).

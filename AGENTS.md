@@ -19,7 +19,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 6. **Synthetics go on Morpho** (`how-null-works/synthetics-go-on-morpho`): layer 3. Two Morpho markets per synthetic.
 7. **Savers lend to the longs** (`how-null-works/savers-lend-to-longs`): layer 4. The Savings Vault lends USDCn into every long market.
 8. **Holders lend to the shorts** (`how-null-works/holders-lend-to-shorts`): layer 4. Synthetics are lent into the short markets by default (held as lentAAPLr), keeping price exposure.
-9. Then fees, risks, products and Payers.
+9. Then fees, risks and the four products.
 
 ## Terminology
 
@@ -36,7 +36,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - **Market identity**: `(collateral, oracle, frm)`
 - **Funding**: the interest on Receiver deposits, paid to Payers by `NullV1YieldShareFundingRateModel`. Never negative. High-water mark. Capped at 100% APR for one interval. In Guides, explain it as interest first, then name it funding.
 - **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides. On Invest they act on the Receiver pool, on Make on the Payer pool. Write "a **Buy** on Invest" and "a **Sell** on Make", never "Payer buy" or "Payer sell".
-- **Make**: the app tab for the Payer side, between Invest and Trade. It lists Payer Pools and Payer positions only, and tracks the **Share price** (the USD value of one **Payer Pool share**), not the asset's price. Payer is not behind Pro Mode. The rate on Make (the **Yield** column and the APR on a Payer Pool) is the last 7 days' change in share price as a yearly rate, so it includes price moves. It is not the Net APR formula. `products/make` is the how-to; `payers` is the deep dive.
+- **Make**: the app tab for the Payer side, between Invest and Trade. It lists Payer Pools and Payer positions only, and tracks the **Share price** (the USD value of one **Payer Pool share**), not the asset's price. Payer is not behind Pro Mode. The rate on Make (the **Yield** column and the APR on a Payer Pool) is the last 7 days' change in share price as a yearly rate, so it includes price moves. It is not the Net APR formula. `products/make` is the one page for Payers: what you hold, what you earn, how to use the tab, hedging and selling. There is no separate Payers page.
 - **deposit / redeem**: onchain and developer docs language for the same flows
 - **Add money / Withdraw**: Save. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Trade.
 - **Settlement**: market update before pool actions (not a separate public poke)
@@ -72,7 +72,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 
 ## Content boundaries
 
-- Guides: what Null is, the big picture, the Collateral Vault, two pools, how Payers earn, synthetics, long and short markets, the Savings Vault, fees, risks, the four products (Save, Invest, Make, Trade), Payers, questions, glossary, and legal
+- Guides: what Null is, the big picture, the Collateral Vault, two pools, how Payers earn, synthetics, long and short markets, the Savings Vault, fees, risks, the four products (Save, Invest, Make, Trade), questions, glossary, and legal
 - Developers: protocol mechanics, integration, market setup, deployments, contract reference
 - Support: troubleshooting and brand assets
 - Audits live once, under Developers → Protocol. Guides say "audited by Nethermind" and link there for scope.

@@ -4,16 +4,13 @@ sidebarTitle: "Make"
 description: "Back a market from its Payer Pool. You earn both pools' interest and the Receivers' fees, and you carry the price risk."
 ---
 
-Make is the other side of [Invest](/products/invest). On Invest you hold a price. On Make you back the people who hold it. You are paid interest and fees for that, and you lose when the price rises.
+Make is the other side of [Invest](/products/invest). On Invest you hold a price. On Make you back the people who hold it, as a Payer. You are paid interest and fees for that, and you lose when the price rises.
 
-<Frame>
-  <img className="block dark:hidden" src="/images/payer-interest.svg" alt="The Receiver deposits 100 dollars and the Payer 50. At 5 percent a year, the Receiver's 5 dollars of interest goes to the Payer, on top of the Payer's own 2 dollars 50. The Receiver stays at 100 dollars and the Payer grows to 57 dollars 50." />
-  <img className="hidden dark:block" src="/images/payer-interest-dark.svg" alt="The Receiver deposits 100 dollars and the Payer 50. At 5 percent a year, the Receiver's 5 dollars of interest goes to the Payer, on top of the Payer's own 2 dollars 50. The Receiver stays at 100 dollars and the Payer grows to 57 dollars 50." />
-</Frame>
+Make pays you to carry risk. It does not remove the risk. Your return comes from interest and not from direction only if you hedge the price away.
 
-## What you're buying
+## What you hold
 
-**Buy** on Make puts you in a market's Payer Pool. You get a Payer Pool share. It is not a synthetic and it does not follow the asset's price. It is your part of the pool that pays Receivers when the price rises and is paid by them when it falls.
+**Buy** on Make puts you in a market's Payer Pool. You get a Payer Pool share. It is not a synthetic and it does not follow the asset's price.
 
 | | Invest | Make |
 | --- | --- | --- |
@@ -24,7 +21,41 @@ Make is the other side of [Invest](/products/invest). On Invest you hold a price
 | Interest | Yours goes to Payers | You earn both pools' interest |
 | Fees | You pay them | The Payer Pool receives them |
 
-How hard a price move hits you depends on the balance of the two pools, `R / P`. If the Receiver pool is three times the Payer pool, each Payer dollar carries about three dollars of short exposure. You do not set that number, and it changes as people join and leave either pool. [Payers](/payers) explains how to size it and how to hedge it.
+A Payer position is short the price. How short is not a setting you choose. It comes from the balance of the two pools:
+
+```text
+your short = your position × R / P
+```
+
+`R` is the Receiver pool and `P` the Payer pool, both in USDCn. If the Receiver pool is three times the Payer pool, each Payer dollar carries about three dollars of short. The number changes as people join and leave either pool, so the same position can become a bigger bet without you adding anything.
+
+## What you earn
+
+| Source | What it is | Grows with |
+| --- | --- | --- |
+| Your own interest | Your deposit earns in the Null Collateral Vault. | The vault rate |
+| Receivers' interest | Receivers hand their interest to the Payer Pool. The app calls this funding. | The vault rate and `R / P` |
+| Receiver fees | The entry and exit fee on every Receiver trade. | How often Receivers trade |
+
+Before fees and hedge costs, the interest works out at roughly:
+
+```text
+interest ≈ vault rate × (1 + R / P)
+```
+
+With the vault at 5% and Receivers twice the size of Payers, that is about 15% a year on your Payer capital. [Payers earn interest and fees](/how-null-works/payers-earn-interest-and-fees) has the worked example.
+
+### Scarce Payers earn more
+
+The Receivers' interest is the same however many Payers share it. Fewer Payers means more for each one, and a bigger short for each one. With 5% interest and 5,000,000 in the Receiver pool:
+
+| Payer pool | `R / P` | Receivers' interest | Own interest | On Payer capital | Short per Payer dollar |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,000,000 | 1 | 250,000 | 250,000 | 10% | 1 |
+| 2,500,000 | 2 | 250,000 | 125,000 | 15% | 2 |
+| 1,000,000 | 5 (the cap) | 250,000 | 50,000 | 30% | 5 |
+
+Example only, before fees and hedge costs.
 
 ## Share price, not asset price
 
@@ -32,55 +63,78 @@ Make does not show the asset's price. It shows the **Share price**: the dollar v
 
 | What happens | Share price |
 | --- | --- |
-| Interest and funding accrue | Rises slowly, all the time |
+| Interest accrues | Rises slowly, all the time |
 | Receivers buy or sell | Rises a little, from their fees |
 | The asset's price falls | Rises |
 | The asset's price rises | Falls |
 
-The chart on a Payer Pool plots the share price over a week, a month, a year or all time. A steady climb is interest and fees. A sharp move is the asset's price.
-
-Switch the chart from **Price** to **Yield** to see the pool's rate over time: at each point, the change in share price over the 7 days before it, as a yearly rate.
+The rate on Make is the last 7 days' change in the share price, shown as a yearly rate. It is what the pool did that week: price moves, interest and fees together. A week with a falling asset price shows a high rate, and a week with a rally shows a negative one. A pool with less than a week of history shows an estimate from current interest rates.
 
 ## Using Make
 
 **Make** is the tab between **Invest** and **Trade** on Home.
 
 <Steps>
-  <Step title="Pick a Payer Pool">
-    The **Payer Pools** list shows each market's Payer Pool with its share price and its rate for the past week. Open one to see its share price chart.
+  <Step title="Pick a market">
+    **Make Markets** lists each market's Payer Pool with its share price and its rate for the past week. Open one to see its chart. Switch the chart from **Price** to **Yield** to see the rate over time.
   </Step>
-  <Step title="Read the rate">
-    The rate is the last 7 days' change in the share price, shown as a yearly rate. It is what the pool actually did that week: price moves, interest and fees together. A week with a falling asset price shows a high rate, and a week with a rally shows a negative one. A pool with less than a week of history shows an estimate from current interest rates instead.
+  <Step title="Read the pools">
+    Check the size of both pools. They tell you how short you will be, `R / P`, and how much room there is to sell later.
   </Step>
   <Step title="Buy or sell">
-    **Buy** opens or adds to a Payer position. **Sell** reduces it. Every trade has a review step before your wallet signs, and the fee is included in the amount you see.
+    **Buy** opens or adds to a position. **Sell** reduces it. Every trade has a review step before your wallet signs, and the fee is included in the amount you see.
   </Step>
   <Step title="Follow your positions">
-    Your Payer positions are listed on Make, each with its **Share price**, your balance in pool shares and its **Yield**. The chart at the top tracks the value of all of them together.
+    Your positions are listed on Make, each with its **Share price**, your balance in pool shares and its rate. They show on Make only. **Overview** adds everything up.
   </Step>
 </Steps>
 
-Payer positions show on Make only. Invest lists the synthetics you hold, and **Overview** adds everything up.
+## Hedging is your job
+
+Most Payers do not want the price risk, so they hedge outside Null by buying the asset, or a perp on it, somewhere else. What is left is Null's interest and fees, minus the cost of the hedge.
+
+<Frame>
+  <img className="block dark:hidden" src="/images/payer-hedge.svg" alt="A hedged Payer. A Payer deposits 1,000 and Receivers 2,000, so R / P is 2. At 5 percent interest, the Payer earns 50 a year on its own deposit and 100 a year of funding from the Receivers. It is short 2,000 of the price and hedges with a long 2,000 position on another venue, so the price risk cancels. If the hedge costs 60 a year, the Payer keeps about 90, or 9 percent. If Receivers grow to 4,000, funding doubles, but so do the short and the hedge needed." />
+  <img className="hidden dark:block" src="/images/payer-hedge-dark.svg" alt="A hedged Payer. A Payer deposits 1,000 and Receivers 2,000, so R / P is 2. At 5 percent interest, the Payer earns 50 a year on its own deposit and 100 a year of funding from the Receivers. It is short 2,000 of the price and hedges with a long 2,000 position on another venue, so the price risk cancels. If the hedge costs 60 a year, the Payer keeps about 90, or 9 percent. If Receivers grow to 4,000, funding doubles, but so do the short and the hedge needed." />
+</Frame>
+
+| | |
+| --- | --- |
+| Who runs it | You. Null does not open, size or manage a hedge. |
+| How big | Match your short, `your position × R / P`. |
+| When to recheck | After large flows into either pool. Receivers buying grows your short. Receivers selling shrinks it. A price move alone does not change how many units you are short. |
+| What it costs | The other venue's funding, fees and margin. None of that shows in Null's rates, so judge both legs together. |
+
+An unhedged Payer position is a deliberate short.
+
+### Receiver fees pay for your rehedging
+
+Each time a Receiver trades, your hedge has to follow, and that costs you spread and execution. The Receiver's fee is charged on the same amount and goes to the Payer Pool, so it grows one for one with the work it pays for.
+
+| Step | Receiver trade | Payers rehedge | Fee to the Payer Pool, at 0.10% | Cost to rehedge, at 0.07% | Payers keep |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A Receiver buys | 10,000 | Buy 10,000 of hedge | 10 | 7 | 3 |
+| The Receiver sells | 10,000 | Sell 10,000 of hedge | 10 | 7 | 3 |
+
+Example only. Fees are set per market and capped at 2.5%. Your cost depends on where and how fast you hedge. See [Fees](/protocol/fees#matching-fees-to-volatility).
 
 ## Selling can wait
 
 Payers back Receivers, so each market keeps a minimum of Payer capital behind them. A **Sell** on Make cannot leave the Receiver pool more than five times the Payer pool. You can sell the part above that line now. The rest waits until Receivers sell or new Payers join.
 
-A rising price makes this tighter, because it moves collateral from Payers to Receivers. See [Leaving can wait](/payers#leaving-can-wait) and [Pool ratio cap](/protocol/pool-ratio-cap).
+A rising price makes this tighter. It moves collateral from Payers to Receivers and can push `R / P` past five with nobody trading. Try a smaller **Sell** to see what you can take out now. See [Pool ratio cap](/protocol/pool-ratio-cap).
 
 ## Costs and risks
 
 | | |
 | --- | --- |
-| Price | You are short the asset. A Payer position moves faster than the price, scaled by `R / P`, and can lose most of its value in a rally when Payers are scarce. |
-| Fees | Fees are charged on notional, which scales with `R / P`. See [Fees](/how-null-works/what-it-costs). |
-| Hedging | Null does not hedge for you. If you hedge on another venue, its funding, fees and margin are yours. |
-| Selling | The pool ratio cap can make you wait to sell, most likely after the price has moved against you. |
-| Rates | The rate describes the past week, not the year ahead. One large price move can dominate it. The steady part comes from the Collateral Vault's interest and the balance of the pools. |
-| Feeds and contracts | Oracles can misbehave and contracts carry risk. See [Risks](/how-null-works/what-can-go-wrong). |
+| Price | You are short the asset, scaled by `R / P`. A position can lose most of its value in a rally when Payers are scarce. Interest softens that over time. It does not cap it. |
+| Fees | Your own entry and exit fees are charged on your short, so they scale with `R / P`. See [What it costs](/how-null-works/what-it-costs). |
+| Hedging | A hedge on another venue can cost more than Null pays. |
+| Selling | The pool ratio cap can make you wait, most likely after the price has moved against you. |
+| Rates | The rate describes the past week, not the year ahead. One large price move can dominate it. |
+| Feeds and contracts | Oracles can misbehave and contracts carry risk. See [What can go wrong](/how-null-works/what-can-go-wrong). |
 
 <Warning>
-Make pays you to carry risk. It does not remove the risk. Size for the price move, not the rate.
+Size for the price move, not the rate.
 </Warning>
-
-Read [Payers](/payers) before you buy. It covers what you hold, what you earn, and how to hedge.

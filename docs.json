@@ -75,6 +75,10 @@
   },
   "redirects": [
     {
+      "source": "/payers",
+      "destination": "/products/make"
+    },
+    {
       "source": "/products/spot",
       "destination": "/products/invest"
     },
@@ -172,27 +176,27 @@
     },
     {
       "source": "/private-beta/strategies",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/private-beta/strategies/about-strategies",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/private-beta/strategies/null-strategies",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/private-beta/market-make/overview",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/private-beta/market-make/farm-the-basis",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/private-beta/support/market-making",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/points",
@@ -408,7 +412,7 @@
     },
     {
       "source": "/market-making/overview",
-      "destination": "/payers"
+      "destination": "/products/make"
     },
     {
       "source": "/faq",
@@ -461,12 +465,6 @@
               "products/invest",
               "products/make",
               "products/trade"
-            ]
-          },
-          {
-            "group": "Earn as a Payer",
-            "pages": [
-              "payers"
             ]
           },
           {
