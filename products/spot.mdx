@@ -7,13 +7,13 @@ description: "Buy a token that follows a price. No leverage, no debt and no liqu
 Spot is Null in its simplest form. You want a price in your wallet, without borrowing and without watching a liquidation level. Spot gives you that and nothing else.
 
 <Frame>
-  <img className="block dark:hidden" src="/images/spot-buy.svg" alt="Your USDC goes into the Null Collateral Vault and becomes USDCn. The USDCn goes into the Receiver Pool. You get a Receiver Pool share, such as AAPLr, in your own wallet." />
-  <img className="hidden dark:block" src="/images/spot-buy-dark.svg" alt="Your USDC goes into the Null Collateral Vault and becomes USDCn. The USDCn goes into the Receiver Pool. You get a Receiver Pool share, such as AAPLr, in your own wallet." />
+  <img className="block dark:hidden" src="/images/spot-buy.svg" alt="Your USDC goes into the Null Collateral Vault and becomes USDCn. The USDCn goes into the Receiver Pool. Your Receiver Pool share, such as AAPLr, is lent to the shorts by default, so what lands in your own wallet is lentAAPLr." />
+  <img className="hidden dark:block" src="/images/spot-buy-dark.svg" alt="Your USDC goes into the Null Collateral Vault and becomes USDCn. The USDCn goes into the Receiver Pool. Your Receiver Pool share, such as AAPLr, is lent to the shorts by default, so what lands in your own wallet is lentAAPLr." />
 </Frame>
 
 ## What you're buying
 
-**Buy** puts you in a market's Receiver pool. You get a Receiver Pool share, a synthetic such as AAPLr, that rises and falls with the asset. You don't own the asset itself, and nobody holds it for you. [Two pools](/how-null-works/usdcn-backs-two-pools) explains the machinery.
+**Buy** puts you in a market's Receiver pool. You get a Receiver Pool share, a synthetic such as AAPLr, that rises and falls with the asset. You don't own the asset itself, and nobody holds it for you. Where the synthetic has a short market, it is lent there by default, so what lands in your wallet is lentAAPLr: the same price exposure, earning interest. [Two pools](/how-null-works/usdcn-backs-two-pools) explains the machinery.
 
 Holding has one ongoing cost: the interest your deposit earns goes to Payers. On a perp you would pay funding on your whole position instead.
 
@@ -26,7 +26,7 @@ Markets are listed at `/trade`. Your positions are under **Home** and then **Spo
     Open a market on `/trade`. Check its price and rates first. Two markets on similar assets can carry different rates.
   </Step>
   <Step title="Buy or sell">
-    **Buy** opens or adds to a Receiver position. **Sell** reduces it. **Receive** is not a trade: it shows your wallet address and a QR code so someone can send you assets.
+    **Buy** opens or adds to a Receiver position and lends it. **Sell** takes it back from the short market and reduces it. **Receive** is not a trade: it shows your wallet address and a QR code so someone can send you assets.
   </Step>
   <Step title="Review, then confirm">
     Every trade has a review step before your wallet signs. The fee is included in the amount you see.
@@ -38,15 +38,16 @@ Markets are listed at `/trade`. Your positions are under **Home** and then **Spo
 
 Selling is the whole exit. There is no expiry, no debt to repay and nothing waiting for the price to touch a line.
 
-## Make it earn
+## It earns while you hold
 
-Once you hold a synthetic, you can lend it into its short market through [Lending](/products/lending). You keep the price exposure and earn interest on top.
+You don't need to do anything to make a synthetic earn. Buying lends it into its short market, so you keep the price exposure and earn the lend rate on top. See [Lending](/products/lending).
 
 ## Costs and risks
 
 | | |
 | --- | --- |
 | Fees | The market's entry and exit fee, folded into the amount you review. See [Fees](/how-null-works/what-it-costs). |
-| Interest | As a Receiver you give up your deposit's interest. Your position can drift slightly from the pure price move because of it. |
+| Interest | As a Receiver you give up your deposit's interest. The lend rate on your lentAAPLr earns some back. Your position can drift slightly from the pure price move because of both. |
+| Selling | A sale takes your synthetic back from the short market first. If shorts are borrowing most of it, a large sale may come in parts. |
 | Price | Prices fall as well as rise. A Payer position moves faster than the price, scaled by `R / P`. |
 | Feeds and contracts | Oracles can misbehave and contracts carry risk. See [Risks](/how-null-works/what-can-go-wrong). |

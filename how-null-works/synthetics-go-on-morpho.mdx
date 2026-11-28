@@ -1,25 +1,37 @@
 ---
 title: "Synthetics go on Morpho"
 sidebarTitle: "Synthetics go on Morpho"
-description: "Every synthetic has two Morpho markets. The long market lends USDCn against it. The short market lends the synthetic itself."
+description: "Every synthetic has two Morpho markets. The short market lends the synthetic. The long market lends USDCn against the lent synthetic, so the Payer side always has liquidity."
 ---
 
 This is the third layer. Every synthetic gets two Morpho lending markets: one for going long, one for going short. They are where leverage comes from, and where USDCn and synthetics can be lent for interest.
 
+Synthetics are lent by default. Your AAPLr goes into its short market, and what you hold is **lentAAPLr**: AAPLr while it is lent. It follows Apple's price, earns the short market's interest, and is the collateral on the long market. So the long market is built on the lent version of the synthetic.
+
 <Frame>
-  <img className="block dark:hidden" src="/images/long-short-markets.svg" alt="Each synthetic, such as AAPLr, has two Morpho markets. The Null Savings Vault lends USDCn into the long market AAPLr | USDCn, where Leverage Long traders borrow it against AAPLr. AAPLr holders lend into the short market USDCn | AAPLr, where Leverage Short traders borrow AAPLr against USDCn." />
-  <img className="hidden dark:block" src="/images/long-short-markets-dark.svg" alt="Each synthetic, such as AAPLr, has two Morpho markets. The Null Savings Vault lends USDCn into the long market AAPLr | USDCn, where Leverage Long traders borrow it against AAPLr. AAPLr holders lend into the short market USDCn | AAPLr, where Leverage Short traders borrow AAPLr against USDCn." />
+  <img className="block dark:hidden" src="/images/long-short-markets.svg" alt="Each synthetic, such as AAPLr, has two Morpho markets. AAPLr holders lend into the short market USDCn | AAPLr, where Leverage Short traders borrow AAPLr against USDCn. The lent AAPLr is held as lentAAPLr, which is posted as collateral on the long market lentAAPLr | USDCn. The Null Savings Vault lends USDCn into the long market, where Leverage Long traders borrow it against lentAAPLr." />
+  <img className="hidden dark:block" src="/images/long-short-markets-dark.svg" alt="Each synthetic, such as AAPLr, has two Morpho markets. AAPLr holders lend into the short market USDCn | AAPLr, where Leverage Short traders borrow AAPLr against USDCn. The lent AAPLr is held as lentAAPLr, which is posted as collateral on the long market lentAAPLr | USDCn. The Null Savings Vault lends USDCn into the long market, where Leverage Long traders borrow it against lentAAPLr." />
 </Frame>
 
 Markets are written collateral first, then the asset being lent.
+
+## Lent synthetics
+
+| | |
+| --- | --- |
+| Written as | `lentAAPLr` |
+| What it is | The share of AAPLr's lending vault, a Morpho vault curated by Null that lends AAPLr only into the short market. |
+| Its price | Apple's price, the same as AAPLr, plus the interest short borrowers pay. |
+| Where it is used | It is the collateral on the long market. |
+| Why it is a token | A loan on Morpho is a record, not a token, so it can't be posted anywhere. The vault turns the loan into a token the long market can accept. |
 
 ## The long market
 
 | | |
 | --- | --- |
-| Written as | `AAPLr \| USDCn` |
-| Who lends | The [Savings Vault](/how-null-works/savers-lend-to-longs), and anyone lending USDCn through **Lend**. |
-| Who borrows | Leverage Long traders. They post AAPLr and borrow USDCn to buy more of it. |
+| Written as | `lentAAPLr \| USDCn` |
+| Who lends | The [Savings Vault](/how-null-works/savers-lend-to-longs), with savers' USDCn. |
+| Who borrows | Leverage Long traders. They post lentAAPLr and borrow USDCn to buy more of it. |
 | Lenders earn | The interest borrowers pay, on top of what USDCn already earns in the Collateral Vault. |
 
 ## The short market
@@ -27,11 +39,23 @@ Markets are written collateral first, then the asset being lent.
 | | |
 | --- | --- |
 | Written as | `USDCn \| AAPLr` |
-| Who lends | AAPLr holders, through **Lend**. |
+| Who lends | AAPLr holders. Synthetics are lent here by default. |
 | Who borrows | Leverage Short traders. They post USDCn, borrow AAPLr and sell it. |
 | Lenders earn | Interest on their AAPLr, while they keep its price exposure. |
 
 That last line matters. Lending your synthetic into its short market turns a plain price position into one that also earns interest. A Leverage Short is only possible because someone was willing to lend.
+
+## Why the long market takes the lent synthetic
+
+The aim is plentiful liquidity on the Payer side. A short is Payer-side exposure: it gains when the price falls. Payers have been the scarce side, so Null lets the short market fill that gap.
+
+| | What it does |
+| --- | --- |
+| Every synthetic is lent | Spot holdings and Leverage Long collateral both sit in the short market. Shorts always have AAPLr to borrow. |
+| Shorts sell what they borrow | The AAPLr is sold back to the Receiver Pool, so the pool the Payers back gets smaller. |
+| Longs don't take it back out | A Leverage Long posts lentAAPLr, so levered longs add to what shorts can borrow instead of locking it away. |
+
+The more people go long, the more AAPLr there is to lend, and the more room there is to go short.
 
 ## Each market has its own settings
 
@@ -51,6 +75,6 @@ Only the borrower is liquidated, and only in the market they borrowed from. Spot
 
 ## Lent money is not idle money
 
-You can only take back what borrowers are not using. If most of a market is lent out, a **Recall** or a Savings withdrawal may have to wait for repayments. Compare **Total Liquidity** with **Outstanding Loans** before you lend.
+You can only take back what borrowers are not using. That includes lentAAPLr: turning it back into AAPLr, to sell, to close a long or to liquidate one, uses the AAPLr that shorts are not borrowing. If most of a market is lent out, a large **Sell** or a Savings withdrawal may have to wait for repayments. Each market's **Total Liquidity** and **Outstanding Loans** show how much is free.
 
 Next: [Savers lend to longs](/how-null-works/savers-lend-to-longs). For the contract level view, see [Morpho integration](/protocol/morpho-integration).

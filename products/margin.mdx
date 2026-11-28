@@ -7,21 +7,21 @@ description: "Leverage Long or Leverage Short on any synthetic, by borrowing on 
 Margin is for when a view no longer fits inside your cash. You borrow, so a given price move matters more than it would on Spot. That cuts both ways, which is why Margin has its own desk and the one thing Spot never has: a liquidation price.
 
 <Frame>
-  <img className="block dark:hidden" src="/images/margin-loop.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. The long market lends 2,000 USDCn. Together they buy 3,000 of AAPLr in the Receiver Pool, which is posted on the long market as collateral for the loan, all in one transaction: 3x leverage. Loan-to-value starts at about 67 percent and liquidation comes at Null's 96.5 percent LLTV, a price drop of about 31 percent. The borrow rate adds to the loan over time." />
-  <img className="hidden dark:block" src="/images/margin-loop-dark.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. The long market lends 2,000 USDCn. Together they buy 3,000 of AAPLr in the Receiver Pool, which is posted on the long market as collateral for the loan, all in one transaction: 3x leverage. Loan-to-value starts at about 67 percent and liquidation comes at Null's 96.5 percent LLTV, a price drop of about 31 percent. The borrow rate adds to the loan over time." />
+  <img className="block dark:hidden" src="/images/margin-loop.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. Inside the same Morpho call, the long market lends 2,000 USDCn. Together they buy 3,000 of AAPLr in the Receiver Pool, which is lent to the shorts and posted on the long market as 3,000 of lentAAPLr, collateral for the loan: 3x leverage. Loan-to-value starts at about 67 percent and liquidation comes at Null's 96.5 percent LLTV, a price drop of about 31 percent. The borrow rate adds to the loan over time." />
+  <img className="hidden dark:block" src="/images/margin-loop-dark.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. Inside the same Morpho call, the long market lends 2,000 USDCn. Together they buy 3,000 of AAPLr in the Receiver Pool, which is lent to the shorts and posted on the long market as 3,000 of lentAAPLr, collateral for the loan: 3x leverage. Loan-to-value starts at about 67 percent and liquidation comes at Null's 96.5 percent LLTV, a price drop of about 31 percent. The borrow rate adds to the loan over time." />
 </Frame>
 
 ## How it works
 
 | | Leverage Long | Leverage Short |
 | --- | --- | --- |
-| Market | The long market, such as `AAPLr \| USDCn` | The short market, such as `USDCn \| AAPLr` |
-| You post | AAPLr | USDCn |
+| Market | The long market, such as `lentAAPLr \| USDCn` | The short market, such as `USDCn \| AAPLr` |
+| You post | lentAAPLr: your AAPLr, lent to the shorts | USDCn |
 | You borrow | USDCn, from the Savings Vault and other lenders | AAPLr, from holders who lend it |
-| What happens | The borrowed USDCn buys more AAPLr than your own money could. | The borrowed AAPLr is sold. You repay it later, hopefully cheaper. |
+| What happens | The borrowed USDCn buys more AAPLr than your own money could, and all of it is lent to the shorts. | The borrowed AAPLr is sold. You repay it later, hopefully cheaper. |
 | You pay | **Long borrow APR** | **Short borrow APR** |
 
-Underneath, the price exposure is the same Receiver Pool share as on [Spot](/products/spot). Margin just borrows against it. It is usually cheaper than a perp, because USDC borrow rates tend to run below perp DEX funding.
+Underneath, the price exposure is the same Receiver Pool share as on [Spot](/products/spot). Margin just borrows against it. It is usually cheaper than a perp, because you pay only on what you borrow, not on the whole position. A long pays the borrow APR plus USDCn interest on its loan, and its lentAAPLr collateral earns the lend rate back. A short pays the borrow APR on the AAPLr it owes, and its USDCn collateral earns interest.
 
 ## How the loop works
 
@@ -34,15 +34,18 @@ The desk opens a leveraged position in one transaction. No flash loan is needed.
 | Deposit | Your 1,000 USDC goes into the Collateral Vault, which mints 1,000 USDCn. |
 | Borrow | The long market lends you 2,000 USDCn. |
 | Buy | The 3,000 USDCn buys 3,000 of AAPLr in the Receiver Pool. |
-| Post | The AAPLr is posted as collateral on the long market. |
+| Lend | The AAPLr goes into its lending vault, which lends it into the short market. You get 3,000 of lentAAPLr. |
+| Post | The lentAAPLr is posted as collateral on the long market. |
 
-You end with 3,000 of AAPLr and a 2,000 USDCn loan. Closing runs the same loop in reverse: the AAPLr is sold, the loan is repaid, and the rest comes back to you as USDC.
+You end with 3,000 of lentAAPLr and a 2,000 USDCn loan. Your collateral earns the lend rate while the position is open. Closing runs the same loop in reverse: the AAPLr is taken back from the short market and sold, the loan is repaid, and the rest comes back to you as USDC.
+
+Posting the lent synthetic, rather than plain AAPLr, means a levered long adds to what shorts can borrow instead of locking it away. That keeps liquidity on the Payer side. See [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho#why-the-long-market-takes-the-lent-synthetic).
 
 ### Leverage Short
 
 <Frame>
-  <img className="block dark:hidden" src="/images/margin-short.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. The short market lends 3,000 of AAPLr. The AAPLr is sold to the Receiver Pool for 3,000 USDCn. All 4,000 USDCn is posted on the short market as collateral for the loan, all in one transaction: a 3x short. Loan-to-value starts at 75 percent and liquidation comes at Null's 96.5 percent LLTV, a price rise of about 29 percent." />
-  <img className="hidden dark:block" src="/images/margin-short-dark.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. The short market lends 3,000 of AAPLr. The AAPLr is sold to the Receiver Pool for 3,000 USDCn. All 4,000 USDCn is posted on the short market as collateral for the loan, all in one transaction: a 3x short. Loan-to-value starts at 75 percent and liquidation comes at Null's 96.5 percent LLTV, a price rise of about 29 percent." />
+  <img className="block dark:hidden" src="/images/margin-short.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. Inside the same Morpho call, the short market lends 3,000 of AAPLr. The AAPLr is sold to the Receiver Pool for 3,000 USDCn. All 4,000 USDCn is posted on the short market as collateral for the loan: a 3x short. Loan-to-value starts at 75 percent and liquidation comes at Null's 96.5 percent LLTV, a price rise of about 29 percent." />
+  <img className="hidden dark:block" src="/images/margin-short-dark.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. Inside the same Morpho call, the short market lends 3,000 of AAPLr. The AAPLr is sold to the Receiver Pool for 3,000 USDCn. All 4,000 USDCn is posted on the short market as collateral for the loan: a 3x short. Loan-to-value starts at 75 percent and liquidation comes at Null's 96.5 percent LLTV, a price rise of about 29 percent." />
 </Frame>
 
 | Step | What happens, at 3× on 1,000 USDC |
@@ -58,29 +61,30 @@ The borrow rate is what holding costs. You pay it on the whole loan for as long 
 
 ## Worked examples
 
-**Carry** is what a position earns minus what it pays, per year, in dollars. It is the cost of holding before the price moves. Two things drive it:
+**Carry** is what a position earns minus what it pays, per year, in dollars. It is the cost of holding before the price moves. Three things drive it:
 
 - Your **borrow APR**, paid on the loan.
 - **USDCn interest.** USDCn grows in value as the Collateral Vault earns. That helps you when you hold USDCn (a short's collateral) and costs you when you owe it (a long's loan).
+- The **lend rate** on a long's lentAAPLr collateral, which earns while it is posted.
 
 ```text
-long carry  ≈ - loan × (long borrow APR + USDCn interest)
+long carry  ≈ position × lend rate - loan × (long borrow APR + USDCn interest)
 short carry ≈ collateral × USDCn interest - loan × short borrow APR
 ```
 
-The examples below use 1,000 USDC of equity and illustrative rates: USDCn interest 5%, long borrow APR 4%, short borrow APR 2%. Live rates are on the market page and change all the time: **Overview** shows each side's **carry** rate, and **Details** shows the borrow APRs and **Collateral APR** behind it. Fees are left out.
+The examples below use 1,000 USDC of equity and illustrative rates: USDCn interest 5%, long borrow APR 4%, short borrow APR 2%, lend rate on lentAAPLr 1%. Live rates are on the market page and change all the time: **Overview** shows each side's **carry** rate, and **Details** shows the borrow APRs and **Collateral APR** behind it. Fees are left out.
 
 ### 3× long on AAPLr
 
-You hold 3,000 of AAPLr against a 2,000 USDCn loan. Loan-to-value starts at 67%.
+You hold 3,000 of lentAAPLr against a 2,000 USDCn loan. Loan-to-value starts at 67%.
 
 | | |
 | --- | --- |
 | AAPLr rises 10% | Position 3,300, loan 2,000. Your equity is 1,300: **+30%**. |
 | AAPLr falls 10% | Position 2,700, loan 2,000. Your equity is 700: **−30%**. |
 | Liquidation | A fall of about 31%. |
-| Carry | Borrow costs 80 a year and the USDCn loan grows by about 100 in dollars: about **−180 a year**, or 15 a month. AAPLr has to rise about 6% a year just to cover it. |
-| After a year, price flat | The loan is about 2,180, loan-to-value about 73%, and the fall to liquidation shrinks to about 25%. |
+| Carry | Borrow costs 80 a year and the USDCn loan grows by about 100 in dollars. Your lentAAPLr earns about 30: about **−150 a year**, or 13 a month. AAPLr has to rise about 5% a year just to cover it. |
+| After a year, price flat | The loan is about 2,180 against about 3,030 of collateral, loan-to-value about 72%, and the fall to liquidation shrinks to about 25%. |
 
 ### 3× short on AAPLr
 
@@ -96,16 +100,16 @@ You post 4,000 USDCn against a loan of 3,000 of AAPLr. Loan-to-value starts at 7
 
 ### 10× long on AAPLr
 
-You hold 10,000 of AAPLr against a 9,000 USDCn loan. Loan-to-value starts at 90%.
+You hold 10,000 of lentAAPLr against a 9,000 USDCn loan. Loan-to-value starts at 90%.
 
 | | |
 | --- | --- |
 | AAPLr rises 5% | Your equity is 1,500: **+50%**. |
 | Liquidation | A fall of about 6.7%. |
-| Carry | About **−810 a year**, or 68 a month, on 1,000 of equity. |
-| Price flat | Carry alone pushes loan-to-value to 96.5% in about ten months. You can be liquidated without the price moving. |
+| Carry | About **−710 a year**, or 59 a month, on 1,000 of equity. |
+| Price flat | Carry alone pushes loan-to-value to 96.5% in about eleven months. You can be liquidated without the price moving. |
 
-The pattern: a long pays both its borrow rate and USDCn interest on the whole loan, so carry grows quickly with leverage. A short earns USDCn interest on its collateral, so its carry can be positive. Spot has no loan, no carry and no liquidation.
+The pattern: a long pays both its borrow rate and USDCn interest on the whole loan, and earns only the lend rate back on its collateral, so carry grows quickly with leverage. A short earns USDCn interest on its collateral, so its carry can be positive. Spot has no loan, no carry and no liquidation.
 
 ## Using the desk
 
@@ -116,7 +120,7 @@ The desk is only reached through **Home** and then **Margin**. It opens with a m
     Choose a market, then the **Long** or **Short** tab. A side only shows where its Morpho market is set up.
   </Step>
   <Step title="Read the rates">
-    **Overview** shows the **Long carry** and **Short carry**: borrow cost and collateral interest combined, as a yearly rate per unit borrowed. **Details** splits them into the **Long borrow APR**, **Short borrow APR** and **Collateral APR**, and **Parameters** shows the **LLTV** and max leverage. The **Carry chart** plots both over time; the **Rates chart** plots the parts. Borrow rates differ by market; the LLTV is 96.5%.
+    **Overview** shows the **Long carry** and **Short carry**: borrow cost, USDCn interest and, for a long, the lend rate, combined per unit borrowed and quoted as an 8-hour rate, the way perps quote funding. **Details** splits them into the **Long borrow APR**, **Short borrow APR** and **Collateral APR**, and **Parameters** shows the **LLTV** and max leverage. The **Carry chart** plots both over time; the **Rates chart** plots the parts. Borrow rates differ by market; the LLTV is 96.5%.
   </Step>
   <Step title="Build the ticket">
     The ticket shows your **Position**, the **Loan (USDC)** it needs and the **Liquidation price**. Resize until that last number is one you can live with.
@@ -149,6 +153,7 @@ A short starts at `L / (L + 1)` and is liquidated by a price rise of `0.965 × (
 | Borrow interest | The borrow APR for your side, for the life of the position. |
 | Fees | The market's entry and exit fees when the desk buys and sells. See [Fees](/how-null-works/what-it-costs). |
 | Liquidation | Reach the 96.5% LLTV and Morpho can sell your collateral, often at the worst moment. You may keep little or nothing. |
+| Lent collateral | A long's collateral is lent to the shorts. Closing takes the AAPLr back first, so if shorts are borrowing most of it, a large close may have to wait for loans to be repaid. Interest and liquidation risk keep running while you wait. |
 | Pool limit | Opening a long and closing a short both buy the synthetic. A buy cannot leave the Receiver pool more than five times the Payer pool. At that limit a long cannot open and a short cannot close until Payers join or Receivers sell. Interest and liquidation risk keep running while you wait. See [Payers](/payers). |
 | Fast markets | Oracle faults, thin liquidity and contract risk all shorten the time you have to react. |
 

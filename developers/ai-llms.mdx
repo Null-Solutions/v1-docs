@@ -49,7 +49,8 @@ Use these pages as source context when asking an assistant to reason about or ge
 | **Buy / Sell** | App words for pool deposit and redeem |
 | **USDCn** | Share of the Null Collateral Vault, a Morpho Vault V2 over USDC. Collateral in every market |
 | **Null Savings Vault** | Morpho vault that holds `USDCn` and lends it into each market's long book |
-| **Long / short book** | Morpho markets per synthetic: `Xr \| USDCn` lends `USDCn` against Receiver shares; `USDCn \| Xr` lends Receiver shares against `USDCn` |
+| **Long / short book** | Morpho markets per synthetic: `USDCn \| Xr` lends Receiver shares against `USDCn`; `lentXr \| USDCn` lends `USDCn` against `lentXr`, the share of a Null-curated Morpho vault that lends `Xr` into the short book |
+| **lentXr** | A synthetic while it is lent into its short book, as a vault share. Spot holdings are held this way by default; it is the long book's collateral |
 | **Margin** | Morpho long or short via `NullV1MorphoRouter` |
 
 ## Guardrails

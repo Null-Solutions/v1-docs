@@ -17,8 +17,8 @@ You can lose some or all of what you put in. The two-pool design explains where 
 | The collateral falls | Everyone | If the Collateral Vault loses value, the collateral behind every pool falls with it. |
 | Liquidation | Margin | If your loan-to-value reaches the 96.5% LLTV, Morpho can sell your collateral. You may get back little or nothing. The **Liquidation price** shown is an estimate. |
 | Closing a short can wait | Margin | Opening a long and closing a short both buy into the Receiver pool. While the pools are at the ratio cap, both are blocked. A short's interest keeps running in the meantime, and it can still be liquidated. |
-| Liquidity | Savings and Lending | Lent money can't be withdrawn until borrowers repay. Large withdrawals may wait or come in parts. |
-| Bad debt | Savings and Lending | If a borrower is liquidated for less than the debt, lenders can lose principal. |
+| Liquidity | Savings, Spot and Margin longs | Lent money can't be withdrawn until borrowers repay. Synthetics are lent to the shorts by default, so a large **Sell** or long close may wait or come in parts, like a Savings withdrawal. |
+| Bad debt | Savings and lent synthetics | If a borrower is liquidated for less than the debt, lenders can lose principal. |
 | Hedges | Payers | A hedge on another venue has its own funding, fees and margin calls. It can cost more than Null pays. |
 
 ## Prices and settlement

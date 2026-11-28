@@ -18,6 +18,21 @@ A short position reverses the pair. It borrows Receiver pool shares themselves, 
 
 The router checks that a book's loan and collateral tokens match the pattern expected for the requested direction. It does not check that the Null market was registered with the factory, so callers should pass a market they resolved from the factory rather than an address they were simply handed.
 
+## Lent long books
+
+The long book does not take Receiver shares as they are. It takes the lent version, `lentXr`: the share of a lending vault for that synthetic, a Morpho vault curated by Null whose only allocation is the short book `USDCn | Xr`. A Morpho supply position is a record in the Morpho singleton, not a token, so it cannot be posted as collateral anywhere. The vault turns it into an ERC-4626 share that can be. The long book is therefore `lentXr | USDCn`.
+
+The reason is liquidity on the Payer side. A short is Payer-side exposure, and Payer capital has been the scarce side of Null markets. Routing every Receiver share through the lending vault, including the collateral behind leveraged longs, means the short book always has supply to lend. Each short then redeems what it borrows, which shrinks the Receiver pool the Payer pool backs. A long that posted plain Receiver shares would lock that supply away instead.
+
+Two consequences follow for integrators:
+
+| | |
+| --- | --- |
+| Pricing | The long book's oracle quotes `USDCn` per `lentXr`, which is the vault's share price in `Xr` times the `Xr` price. The share price should be bounded in the oracle so a donation to the vault cannot inflate it. |
+| Exits need free supply | Turning `lentXr` back into `Xr`, to sell, to close a long or to liquidate one, withdraws from the short book. That needs supply that shorts are not borrowing. Vault caps or an idle buffer keep some free. |
+
+The router and oracle references below describe the current contracts, which post Receiver shares on the long book directly. They change with the lending vaults.
+
 ## Opening and closing a long
 
 Opening a long starts with the caller's own contribution, called equity. With no debt requested, the flow is plain: equity is deposited into the Receiver pool and the resulting shares are supplied to Morpho as collateral, producing an unleveraged position that can later be built upon. With debt, the router assembles the full position at once inside Morpho's supply-collateral callback, without a flash loan. Morpho credits the collateral to the caller before it pulls the tokens. Inside the callback the router borrows the debt on the caller's behalf, where Morpho checks the health of the position, adds it to the caller's equity, deposits the combined sum into the Receiver pool, and hands Morpho the shares it was promised. The position that remains is Receiver exposure larger than the equity, with a Morpho debt behind the difference.

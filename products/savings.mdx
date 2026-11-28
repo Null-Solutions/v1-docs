@@ -7,8 +7,8 @@ description: "Add USDC and earn two layers of interest. No price exposure, no po
 Savings is for USDC you want working while you decide what to do next. You don't track a price, a funding rate or a liquidation level. You add money, it earns, and you withdraw when you need it.
 
 <Frame>
-  <img className="block dark:hidden" src="/images/savings-flow.svg" alt="Add money turns your USDC into USDCn in the Null Collateral Vault. The USDCn goes into the Null Savings Vault, which lends it into the long markets, where Leverage Long traders borrow it against AAPLr. You earn two layers of interest, shown as AER." />
-  <img className="hidden dark:block" src="/images/savings-flow-dark.svg" alt="Add money turns your USDC into USDCn in the Null Collateral Vault. The USDCn goes into the Null Savings Vault, which lends it into the long markets, where Leverage Long traders borrow it against AAPLr. You earn two layers of interest, shown as AER." />
+  <img className="block dark:hidden" src="/images/savings-flow.svg" alt="Add money turns your USDC into USDCn in the Null Collateral Vault. The USDCn goes into the Null Savings Vault, which lends it into the long markets, such as lentAAPLr | USDCn, where Leverage Long traders borrow it against lentAAPLr. You earn two layers of interest, shown as AER." />
+  <img className="hidden dark:block" src="/images/savings-flow-dark.svg" alt="Add money turns your USDC into USDCn in the Null Collateral Vault. The USDCn goes into the Null Savings Vault, which lends it into the long markets, such as lentAAPLr | USDCn, where Leverage Long traders borrow it against lentAAPLr. You earn two layers of interest, shown as AER." />
 </Frame>
 
 ## How it earns
@@ -54,4 +54,4 @@ Your history sits in a ledger with **Transaction**, **Date**, **Status**, **Acco
 
 This is not a bank deposit and it is not insured. Size it like an onchain lending position, because that is what it is. More in [Risks](/how-null-works/what-can-go-wrong).
 
-Want to choose the markets yourself? Use [Lending](/products/lending). Want price exposure instead? Start with [Spot](/products/spot).
+Want price exposure instead? Start with [Spot](/products/spot). Your synthetic earns there too, because it is lent to the shorts by default.

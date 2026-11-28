@@ -1,55 +1,46 @@
 ---
 title: "Lending"
 sidebarTitle: "Lending"
-description: "Lend USDCn to the long markets, or lend your synthetic to the short markets and earn on it while you hold."
+description: "Every synthetic you buy is lent to its short market by default. You hold lentAAPLr, keep the price exposure and earn interest on top."
 ---
 
-Lending is the direct version of Savings. Instead of one blended rate, you pick the Morpho markets yourself, and you can lend something Savings never touches: your synthetics.
+Lending is built into Spot. When you buy a synthetic, Null lends it into its short market for you. You don't pick a market or press **Lend**. Your synthetic simply earns interest while you hold it.
 
 <Frame>
-  <img className="block dark:hidden" src="/images/lending-flow.svg" alt="Lend turns your USDC into USDCn and lends it into a long market, where Leverage Long traders borrow it. Or lend AAPLr you hold into its short market, where Leverage Short traders borrow it, while you keep its price exposure." />
-  <img className="hidden dark:block" src="/images/lending-flow-dark.svg" alt="Lend turns your USDC into USDCn and lends it into a long market, where Leverage Long traders borrow it. Or lend AAPLr you hold into its short market, where Leverage Short traders borrow it, while you keep its price exposure." />
+  <img className="block dark:hidden" src="/images/short-lending.svg" alt="Your 1,000 of AAPLr is lent into the short market, USDCn | AAPLr, when you buy it, and you still follow Apple's price. A Leverage Short trader posts USDCn as collateral, borrows the AAPLr and sells it, and pays interest that comes back to you. At 2 percent a year, 1,000 of AAPLr becomes 1,020 if the price is flat, 1,122 if it rises 10 percent, and 918 if it falls 10 percent, against 1,000, 1,100 and 900 from just holding." />
+  <img className="hidden dark:block" src="/images/short-lending-dark.svg" alt="Your 1,000 of AAPLr is lent into the short market, USDCn | AAPLr, when you buy it, and you still follow Apple's price. A Leverage Short trader posts USDCn as collateral, borrows the AAPLr and sells it, and pays interest that comes back to you. At 2 percent a year, 1,000 of AAPLr becomes 1,020 if the price is flat, 1,122 if it rises 10 percent, and 918 if it falls 10 percent, against 1,000, 1,100 and 900 from just holding." />
 </Frame>
 
-## Two things you can lend
+## What happens when you buy
 
-| You lend | Into | You earn | Your exposure |
-| --- | --- | --- | --- |
-| USDCn | A long market, such as `AAPLr \| USDCn` | Interest from Leverage Long borrowers, on top of USDCn's own interest. | None to the price. You are a lender. |
-| Your synthetic, such as AAPLr | Its short market, `USDCn \| AAPLr` | Interest from Leverage Short borrowers. | You keep AAPLr's price exposure while it is lent. |
-
-The second row is what makes your synthetics yield-bearing. You hold Apple's price and earn interest on it. It is also what makes shorting possible, because a Leverage Short needs someone to lend the synthetic it borrows. [Long and short markets](/how-null-works/synthetics-go-on-morpho) explains both.
-
-## Using the lending book
-
-The full book is at `/lending`. Your positions are under **Home** and then **Lend**.
-
-| Column | What it tells you |
+| Step | What happens |
 | --- | --- |
-| **Loan** and **Collateral** | What the market lends, and what borrowers post against it. |
-| **Outstanding Loans** and **Total Liquidity** | How busy and how deep the market is. |
-| **Your Supplied**, **Your Interest Earnt** and **Lend Rate** | Your own position. |
+| Buy | Your USDC buys AAPLr in the Receiver Pool, as on any [Spot](/products/spot) trade. |
+| Lend | The AAPLr goes into its lending vault, a Morpho vault curated by Null that lends only into the short market, `USDCn \| AAPLr`. |
+| Hold | You hold lentAAPLr, the vault's share. It follows Apple's price and earns the short borrow rate on top. |
 
-<Steps>
-  <Step title="Choose a market">
-    USDCn into a long market, or a synthetic into a short market. That choice sets both what you earn and what you're exposed to.
-  </Step>
-  <Step title="Lend">
-    Select **Lend**, enter an amount and confirm. Your balance starts earning the **Lend Rate**, which moves with how much borrowers use.
-  </Step>
-  <Step title="Recall">
-    Choose **Recall** to take assets back, up to what is free in the market. If borrowers are using most of it, take what's free now and the rest as loans are repaid.
-  </Step>
-</Steps>
+The first time you buy a synthetic, your wallet may ask for one extra approval so the vault can take it. After that, buying and lending happen together.
+
+## Why every synthetic is lent
+
+Shorts need something to borrow, and the Payer side needs liquidity. A short is Payer-side exposure: it gains when the price falls. Each short borrows AAPLr and sells it back to the Receiver pool, which makes the pool the Payers back smaller. Lending every synthetic by default means shorts always find AAPLr to borrow. It also means levered longs feed the shorts, because the long market takes lentAAPLr as collateral. [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho#why-the-long-market-takes-the-lent-synthetic) explains both markets.
+
+## Selling
+
+**Sell** takes your AAPLr back out of the short market first, then sells it, in the same flow. You can take back what shorts aren't borrowing. If shorts are using most of the market, sell what's free now and the rest as loans are repaid.
+
+## What it earns
+
+The lend rate is the short borrow rate, shared across everyone lending that synthetic. It is high when many traders want to short and close to zero when few do. Spot shows it next to each position, and it is part of the position's **Net APR**.
 
 ## Costs and risks
 
 | | |
 | --- | --- |
-| Fees | No Null cut of the **Lend Rate**. You pay gas to **Lend** and **Recall**. |
+| Fees | No Null cut of the lend rate. You pay gas for the extra approval the first time. |
 | The rate moves | Quiet markets pay little. Busy ones pay more. |
-| Recalls | Limited by free liquidity. Compare **Total Liquidity** with **Outstanding Loans** before you lend. |
-| Bad debt | If a borrower is liquidated for less than the debt, you can lose principal. |
-| Price | Lending a synthetic keeps its price risk. |
+| Selling | Limited by what shorts aren't borrowing. A large sale may come in parts. |
+| Bad debt | If a short is liquidated for less than the debt, lenders can lose some of what they lent. |
+| Price | Lending a synthetic keeps all of its price risk. |
 
-Rather not choose markets? [Savings](/products/savings) does it for you.
+Want interest on USDC instead of a price? [Savings](/products/savings) lends USDCn to the long markets for you.

@@ -18,7 +18,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 5. **Receivers hold synthetics** (`how-null-works/receivers-hold-synthetics`): the Receiver Pool share as a token (AAPLr etc.), and what it can build.
 6. **Synthetics go on Morpho** (`how-null-works/synthetics-go-on-morpho`): layer 3. Two Morpho markets per synthetic.
 7. **Savers lend to the longs** (`how-null-works/savers-lend-to-longs`): layer 4. The Savings Vault lends USDCn into every long market.
-8. **Holders lend to the shorts** (`how-null-works/holders-lend-to-shorts`): layer 4. Holders lend synthetics into the short markets, keeping price exposure.
+8. **Holders lend to the shorts** (`how-null-works/holders-lend-to-shorts`): layer 4. Synthetics are lent into the short markets by default (held as lentAAPLr), keeping price exposure.
 9. Then fees, risks, products and Payers.
 
 ## Terminology
@@ -28,14 +28,16 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - **Payer**: a negative-size position in the Receiver pool, with the market's collateral inside it. Short scale is `R / P`. Do not describe that scale as a leverage setting.
 - **USDCn**: the share of the **Null Collateral Vault**, a curated Morpho Vault V2 over USDC. It is the collateral in every market and its interest pays the Payers.
 - **Null Savings Vault**: a separate Morpho vault whose asset is `USDCn`. Its share is **USDCns**. It lends `USDCn` into every long market only. Savers earn two layers: the Collateral Vault's interest and the long-market borrow interest.
-- **Long market**: `Xr | USDCn` (collateral | loan). Lends `USDCn` against the synthetic. Used by **Leverage Long**.
-- **Short market**: `USDCn | Xr`. Lends the synthetic against `USDCn`. Supplied by holders through **Lend**, used by **Leverage Short**. Lending a synthetic here makes it yield-bearing.
-- Inside tables, escape the pipe in market names: `AAPLr \| USDCn`.
+- **lentXr** (e.g. **lentAAPLr**): a synthetic while it is lent into its short market. It is the share of the synthetic's lending vault, a Morpho vault curated by Null that lends only into the short market (a Morpho supply position is not a token, so the vault tokenises it). Every synthetic bought on Spot is held as lentXr by default. It follows the price and earns the **lend rate** (the short borrow rate).
+- **Long market**: `lentXr | USDCn` (collateral | loan). Lends `USDCn` against the lent synthetic. Used by **Leverage Long**, whose collateral therefore stays lent to the shorts.
+- **Short market**: `USDCn | Xr`. Lends the synthetic against `USDCn`. Supplied by every holder by default, used by **Leverage Short**. Lending a synthetic here makes it yield-bearing.
+- **Why the long market takes lentXr**: plentiful liquidity on the Payer side. Shorts are Payer-side exposure; lending every synthetic (levered longs' collateral included) means shorts can always borrow, and each short sells what it borrows back to the Receiver pool, shrinking what Payers back.
+- Inside tables, escape the pipe in market names: `lentAAPLr \| USDCn`.
 - **Market identity**: `(collateral, oracle, frm)`
 - **Funding**: the interest on Receiver deposits, paid to Payers by `NullV1YieldShareFundingRateModel`. Never negative. High-water mark. Capped at 100% APR for one interval. In Guides, explain it as interest first, then name it funding.
 - **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides.
 - **deposit / redeem**: onchain and developer docs language for the same flows
-- **Add money / Withdraw**: Savings. **Lend / Recall**: Lending. **Place Order / Close** and **Long / Short**: Margin.
+- **Add money / Withdraw**: Savings. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Margin.
 - **Settlement**: market update before pool actions (not a separate public poke)
 - **Circuit breaker**: a single settlement move above 20% (`MAX_ABS_CHANGE_BPS = 2000`) skips price transfer and resets the stored price
 - Do not publish deployment addresses until [developers/addresses](/developers/deployments) lists verified mainnet values for this stack
