@@ -9,17 +9,15 @@
 
 ## How the docs explain Null
 
-Guides follow the product overview and deck: one idea per page, explained so a first-time reader understands it. "How Null works" walks up the four layers, bottom to top, and every page ends with a "Next" link to the following one. Sidebar titles are short statements, so reading the sidebar alone tells the story.
+Guides follow the product overview and deck: one idea per page, explained so a first-time reader understands it. Say each thing once, on the page that owns it, and link to it from everywhere else. "How Null works" walks up the layers, bottom to top, and every page ends with a "Next" link to the following one. Sidebar titles are short statements, so reading the sidebar alone tells the story.
 
 1. **Null is four layers** (`how-null-works/null-is-four-layers`): the four-layer map and where each product sits.
 2. **USDC becomes USDCn** (`how-null-works/usdc-becomes-usdcn`): layer 1. USDC becomes USDCn, which earns interest and backs everything.
-3. **USDCn backs two pools** (`how-null-works/usdcn-backs-two-pools`): layer 2. Each market splits USDCn into a Receiver Pool and a Payer Pool.
-4. **Payers earn interest and fees** (`how-null-works/payers-earn-interest-and-fees`): Receivers hand their interest, and their opening and closing fees, to Payers.
-5. **Receivers hold synthetics** (`how-null-works/receivers-hold-synthetics`): the Receiver Pool share as a token (AAPLr etc.), and what it can build.
-6. **Synthetics go on Morpho** (`how-null-works/synthetics-go-on-morpho`): layer 3. Two Morpho markets per synthetic.
-7. **Savers lend to the longs** (`how-null-works/savers-lend-to-longs`): layer 4. The Savings Vault lends USDCn into every long market.
-8. **Holders lend to the shorts** (`how-null-works/holders-lend-to-shorts`): layer 4. Synthetics are lent into the short markets by default (held as lentAAPLr), keeping price exposure.
-9. Then fees, risks and the four products.
+3. **USDCn backs two pools** (`how-null-works/usdcn-backs-two-pools`): layer 2. Each market splits USDCn into a Receiver Pool and a Payer Pool; the Receiver share is a synthetic.
+4. **Synthetics go on Morpho** (`how-null-works/synthetics-go-on-morpho`): layers 3 and 4. Two Morpho markets per synthetic, who lends into each, and lentAAPLr.
+5. **What it costs** and **What can go wrong**.
+
+Then the four products, which own the detail: **Save** (Savings Vault), **Invest** (buying, and lending by default), **Make** (the Payer Pool) and **Trade** (loops, carry, liquidation). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are every Receiver trade: each **Buy** and **Sell** on Invest, and each Trade open and close.
 
 ## Terminology
 
@@ -68,11 +66,11 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - Ship every diagram as a pair: `name.svg` on a sage `#DFE4DA` panel for light mode, and `name-dark.svg` on warm black `#26241D` for dark mode (green and warm black swap to sage, white fills to warm black; terracotta, fjord blue and sand stay). Embed both in one `<Frame>` with `className="block dark:hidden"` and `className="hidden dark:block"`.
 - Visual language: circles, not boxes. Receiver = solid green circle; Payer = terracotta outline; vaults carry the Null mark (sage on green, or green on sage with a green outline); Morpho markets = small outline circles with the Morpho mark (green for long, terracotta for short). Grey lines show structure; dashed fjord-blue lines show lending.
 - Include `role="img"`, `aria-label`, and `<title>` in every SVG, and a full `alt` on the `<img>`.
-- Current set: `null-stack` (front page), `two-pools`, `price-move`, `payer-interest`, `two-vaults`, `spot-buy`, `savings-flow`, `lending-flow`, `margin-loop`, `margin-short`, `payer-hedge`, `payer-fees`, `short-lending`, `building-block`, `everything-app`, `long-short-markets`; developer diagrams `architecture` and `settlement-pipeline`.
+- Current set: `null-stack` (front page), `everything-app`, `two-pools`, `price-move`, `long-short-markets`, `spot-buy`, `short-lending`, `savings-flow`, `margin-loop`, `margin-short`, `payer-pnl`; developer diagrams `architecture` and `settlement-pipeline`.
 
 ## Content boundaries
 
-- Guides: what Null is, the big picture, the Collateral Vault, two pools, how Payers earn, synthetics, long and short markets, the Savings Vault, fees, risks, the four products (Save, Invest, Make, Trade), questions, glossary, and legal
+- Guides: what Null is, the four layers, the Collateral Vault, two pools, long and short markets, fees, risks, the four products (Save, Invest, Make, Trade), questions, glossary, and legal
 - Developers: protocol mechanics, integration, market setup, deployments, contract reference
 - Support: troubleshooting and brand assets
 - Audits live once, under Developers → Protocol. Guides say "audited by Nethermind" and link there for scope.

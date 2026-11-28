@@ -260,7 +260,7 @@
     },
     {
       "source": "/learn/funding-and-carry",
-      "destination": "/how-null-works/payers-earn-interest-and-fees"
+      "destination": "/products/make"
     },
     {
       "source": "/learn/vaults",
@@ -348,7 +348,7 @@
     },
     {
       "source": "/mechanics/funding",
-      "destination": "/how-null-works/payers-earn-interest-and-fees"
+      "destination": "/products/make"
     },
     {
       "source": "/mechanics/price-returns",
@@ -384,11 +384,11 @@
     },
     {
       "source": "/concepts/funding-and-yield",
-      "destination": "/how-null-works/payers-earn-interest-and-fees"
+      "destination": "/products/make"
     },
     {
       "source": "/concepts/building-block",
-      "destination": "/how-null-works/receivers-hold-synthetics"
+      "destination": "/how-null-works/usdcn-backs-two-pools"
     },
     {
       "source": "/concepts/morpho-markets",
@@ -396,11 +396,11 @@
     },
     {
       "source": "/concepts/savings-vault",
-      "destination": "/how-null-works/savers-lend-to-longs"
+      "destination": "/products/save"
     },
     {
       "source": "/concepts/short-lending",
-      "destination": "/how-null-works/holders-lend-to-shorts"
+      "destination": "/products/invest"
     },
     {
       "source": "/concepts/fees",
@@ -429,6 +429,22 @@
     {
       "source": "/contracts/integration/ui",
       "destination": "/contracts/integration/frontend"
+    },
+    {
+      "source": "/how-null-works/payers-earn-interest-and-fees",
+      "destination": "/products/make"
+    },
+    {
+      "source": "/how-null-works/receivers-hold-synthetics",
+      "destination": "/how-null-works/usdcn-backs-two-pools"
+    },
+    {
+      "source": "/how-null-works/savers-lend-to-longs",
+      "destination": "/products/save"
+    },
+    {
+      "source": "/how-null-works/holders-lend-to-shorts",
+      "destination": "/products/invest"
     }
   ],
   "navigation": {
@@ -449,11 +465,7 @@
               "how-null-works/null-is-four-layers",
               "how-null-works/usdc-becomes-usdcn",
               "how-null-works/usdcn-backs-two-pools",
-              "how-null-works/payers-earn-interest-and-fees",
-              "how-null-works/receivers-hold-synthetics",
               "how-null-works/synthetics-go-on-morpho",
-              "how-null-works/savers-lend-to-longs",
-              "how-null-works/holders-lend-to-shorts",
               "how-null-works/what-it-costs",
               "how-null-works/what-can-go-wrong"
             ]

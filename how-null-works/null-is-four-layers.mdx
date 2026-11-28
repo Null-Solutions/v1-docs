@@ -1,37 +1,23 @@
 ---
 title: "Null is four layers"
 sidebarTitle: "Null is four layers"
-description: "Null is four layers, each built on the one below: a collateral vault, synthetics, long and short markets, and a savings vault."
+description: "Null is four layers, each built on the one below: a collateral vault, synthetics, long and short markets, and the lenders who fund them."
 ---
 
-Null is built in four layers. Each one uses the layer below it, so you can understand the whole system by reading from the bottom up. The rest of this section does exactly that, one page per layer.
+Null is built in four layers, each one on top of the layer below. Read them from the bottom up and the whole system makes sense.
 
 <Frame caption="Synthetics shown are examples. The live list is on /trade.">
   <img className="block dark:hidden" src="/images/everything-app.svg" alt="Null in four layers. The Null Collateral Vault, USDCn, backs many synthetics: AAPLr, SPXr, BTCr and GOLDr. Each synthetic has a short Morpho market that lends it and a long Morpho market that lends USDCn against its lent version, such as lentAAPLr. Every synthetic is lent into its short market by default, and the Null Savings Vault lends USDCn into every long market." />
   <img className="hidden dark:block" src="/images/everything-app-dark.svg" alt="Null in four layers. The Null Collateral Vault, USDCn, backs many synthetics: AAPLr, SPXr, BTCr and GOLDr. Each synthetic has a short Morpho market that lends it and a long Morpho market that lends USDCn against its lent version, such as lentAAPLr. Every synthetic is lent into its short market by default, and the Null Savings Vault lends USDCn into every long market." />
 </Frame>
 
-## The four layers
-
-| Layer | In one line | Read |
+| Layer | In one line | Where you use it |
 | --- | --- | --- |
-| Collateral Vault | USDC becomes USDCn, which earns interest and backs every market. | [USDC becomes USDCn](/how-null-works/usdc-becomes-usdcn) |
-| Synthetics | Each market splits USDCn into two pools. The Receiver side is a token that follows a price, such as AAPLr. | [USDCn backs two pools](/how-null-works/usdcn-backs-two-pools), [Payers earn interest and fees](/how-null-works/payers-earn-interest-and-fees), [Receivers hold synthetics](/how-null-works/receivers-hold-synthetics) |
-| Long and short markets | Every synthetic gets two Morpho markets: a short market that lends it, and a long market that lends USDCn against its lent version, such as lentAAPLr. | [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho) |
-| Lenders | Savers' USDCn is lent into the long markets. Every synthetic is lent into its short market by default. | [Savers lend to longs](/how-null-works/savers-lend-to-longs), [Holders lend to shorts](/how-null-works/holders-lend-to-shorts) |
+| 1. Collateral Vault | USDC becomes USDCn, which earns interest and backs every market. [Read](/how-null-works/usdc-becomes-usdcn) | Everywhere, on the way in |
+| 2. Synthetics | Each market holds USDCn in two pools. Receivers follow a price, as a token such as AAPLr. Payers take the other side. [Read](/how-null-works/usdcn-backs-two-pools) | [Invest](/products/invest), [Make](/products/make) |
+| 3. Long and short markets | Each synthetic has a Morpho market to borrow it and one to borrow USDCn against it. [Read](/how-null-works/synthetics-go-on-morpho) | [Trade](/products/trade) |
+| 4. Lenders | Holders lend synthetics to the shorts, by default. Savers lend USDCn to the longs. [Read](/how-null-works/synthetics-go-on-morpho) | [Invest](/products/invest), [Save](/products/save) |
 
-## Where each product sits
+One vault and one kind of token are enough to rebuild saving, holding, lending and leverage, with open settlement underneath.
 
-Every action in the app happens on one of these layers.
-
-| Action | Layer | See |
-| --- | --- | --- |
-| **Save** | Savings Vault | [Save](/products/save) |
-| **Invest**: hold a price | Synthetics | [Invest](/products/invest) |
-| **Make**: back a market | Synthetics, the Payer side | [Make](/products/make) |
-| Earn on a synthetic, automatically when you buy | Short markets | [Invest](/products/invest#it-earns-while-you-hold) |
-| **Trade**: leverage long or short | Long and short markets | [Trade](/products/trade) |
-
-That is why we call it the everything app. One vault and one kind of token are enough to rebuild saving, holding, lending and leverage, with open settlement underneath.
-
-Start at the bottom: [USDC becomes USDCn](/how-null-works/usdc-becomes-usdcn).
+Next: [USDC becomes USDCn](/how-null-works/usdc-becomes-usdcn).

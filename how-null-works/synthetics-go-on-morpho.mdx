@@ -4,9 +4,7 @@ sidebarTitle: "Synthetics go on Morpho"
 description: "Every synthetic has two Morpho markets. The short market lends the synthetic. The long market lends USDCn against the lent synthetic, so the Payer side always has liquidity."
 ---
 
-This is the third layer. Every synthetic gets two Morpho lending markets: one for going long, one for going short. They are where leverage comes from, and where USDCn and synthetics can be lent for interest.
-
-Synthetics are lent by default. Your AAPLr goes into its short market, and what you hold is **lentAAPLr**: AAPLr while it is lent. It follows Apple's price, earns the short market's interest, and is the collateral on the long market. So the long market is built on the lent version of the synthetic.
+This is the third and fourth layer. Every synthetic gets two Morpho lending markets, one for going long and one for going short. Holders lend the synthetic into the short market. Savers lend USDCn into the long market. Traders borrow from both.
 
 <Frame>
   <img className="block dark:hidden" src="/images/long-short-markets.svg" alt="Each synthetic, such as AAPLr, has two Morpho markets. AAPLr holders lend into the short market USDCn | AAPLr, where Leverage Short traders borrow AAPLr against USDCn. The lent AAPLr is held as lentAAPLr, which is posted as collateral on the long market lentAAPLr | USDCn. The Null Savings Vault lends USDCn into the long market, where Leverage Long traders borrow it against lentAAPLr." />
@@ -15,66 +13,37 @@ Synthetics are lent by default. Your AAPLr goes into its short market, and what 
 
 Markets are written collateral first, then the asset being lent.
 
-## Lent synthetics
+| | Short market | Long market |
+| --- | --- | --- |
+| Written as | `USDCn \| AAPLr` | `lentAAPLr \| USDCn` |
+| Who lends | Every AAPLr holder, by default. See [Invest](/products/invest). | The Null Savings Vault, with savers' USDCn. See [Save](/products/save). |
+| Who borrows | Leverage Short traders. They post USDCn, borrow AAPLr and sell it. | Leverage Long traders. They post lentAAPLr and borrow USDCn to buy more. |
+| Lenders earn | The short borrow rate, paid in AAPLr, while keeping Apple's price. | The long borrow rate, on top of what USDCn already earns. |
 
-| | |
-| --- | --- |
-| Written as | `lentAAPLr` |
-| What it is | The share of AAPLr's lending vault, a Morpho vault curated by Null that lends AAPLr only into the short market. |
-| Its price | Apple's price, the same as AAPLr, plus the interest short borrowers pay. |
-| Where it is used | It is the collateral on the long market. |
-| Why it is a token | A loan on Morpho is a record, not a token, so it can't be posted anywhere. The vault turns the loan into a token the long market can accept. |
+## lentAAPLr
 
-## The long market
-
-| | |
-| --- | --- |
-| Written as | `lentAAPLr \| USDCn` |
-| Who lends | The [Savings Vault](/how-null-works/savers-lend-to-longs), with savers' USDCn. |
-| Who borrows | Leverage Long traders. They post lentAAPLr and borrow USDCn to buy more of it. |
-| Lenders earn | The interest borrowers pay, on top of what USDCn already earns in the Collateral Vault. |
-
-## The short market
-
-| | |
-| --- | --- |
-| Written as | `USDCn \| AAPLr` |
-| Who lends | AAPLr holders. Synthetics are lent here by default. |
-| Who borrows | Leverage Short traders. They post USDCn, borrow AAPLr and sell it. |
-| Lenders earn | Interest on their AAPLr, while they keep its price exposure. |
-
-That last line matters. Lending your synthetic into its short market turns a plain price position into one that also earns interest. A Leverage Short is only possible because someone was willing to lend.
+A loan on Morpho is a record, not a token, so it can't be held or posted anywhere. Null turns it into one. Each synthetic has a lending vault, a Morpho vault curated by Null that lends only into its short market. Its share is **lentAAPLr**: AAPLr while it is lent. It follows Apple's price, earns the short borrow rate, and is the collateral on the long market.
 
 ## Why the long market takes the lent synthetic
 
-The aim is plentiful liquidity on the Payer side. A short is Payer-side exposure: it gains when the price falls. Payers have been the scarce side, so Null lets the short market fill that gap.
+To give the Payer side plenty of liquidity. A short is Payer-side exposure: it gains when the price falls. Payers have been the scarce side, so the short market fills the gap.
 
 | | What it does |
 | --- | --- |
-| Every synthetic is lent | Invest holdings and Leverage Long collateral both sit in the short market. Shorts always have AAPLr to borrow. |
-| Shorts sell what they borrow | The AAPLr is sold back to the Receiver Pool, so the pool the Payers back gets smaller. |
-| Longs don't take it back out | A Leverage Long posts lentAAPLr, so levered longs add to what shorts can borrow instead of locking it away. |
+| Every synthetic is lent | Synthetics bought on Invest and Leverage Long collateral both sit in the short market, so shorts always have AAPLr to borrow. |
+| Shorts sell what they borrow | The AAPLr goes back to the Receiver pool, so the pool the Payers back gets smaller. |
+| Longs keep it lent | A Leverage Long posts lentAAPLr, so levered longs add to what shorts can borrow instead of locking it away. |
 
 The more people go long, the more AAPLr there is to lend, and the more room there is to go short.
 
-## Each market has its own settings
+## Settings and liquidation
 
-Every Morpho market has its own price feed and its own interest rate model, so two markets can behave differently at the same moment. Null markets use a 96.5% LLTV, the loan-to-value at which a borrower can be liquidated. Read the live terms on **Parameters** before you trade.
+Each Morpho market has its own price feed and interest rate model, so rates differ between markets. Null markets liquidate at a 96.5% LLTV: when a borrower's loan reaches 96.5% of their collateral, Morpho can sell the collateral to repay it. Only borrowers can be liquidated. [Trade](/products/trade#liquidation) shows how far a price has to move.
 
-## When a borrower is liquidated
+Lenders carry a different risk. If a borrower is liquidated for less than the debt, lenders can lose principal.
 
-Opening at leverage `L` starts your loan-to-value at `1 - 1/L`. It rises when the price moves against you or as interest adds to the debt. When it reaches the 96.5% LLTV, Morpho can liquidate the position.
+## Lent money is not idle
 
-Before interest, the price drop that takes a new long to that point is:
+You can only take back what borrowers aren't using. That goes for a Save withdrawal, a **Sell** of a lent synthetic, and closing a long. If most of a market is lent out, a large one may come in parts as loans are repaid. Each market's **Total Liquidity** and **Outstanding Loans** show how much is free.
 
-```text
-drop to liquidation = 1 - (1 - 1/L) / LLTV
-```
-
-Only the borrower is liquidated, and only in the market they borrowed from. Invest holders and lenders have no loan to liquidate. Lenders carry a different risk: if a borrower is liquidated for less than the debt, lender principal can be lost.
-
-## Lent money is not idle money
-
-You can only take back what borrowers are not using. That includes lentAAPLr: turning it back into AAPLr, to sell, to close a long or to liquidate one, uses the AAPLr that shorts are not borrowing. If most of a market is lent out, a large **Sell** or a Savings withdrawal may have to wait for repayments. Each market's **Total Liquidity** and **Outstanding Loans** show how much is free.
-
-Next: [Savers lend to longs](/how-null-works/savers-lend-to-longs). For the contract level view, see [Morpho integration](/protocol/morpho-integration).
+Next: [What it costs](/how-null-works/what-it-costs). For the contract view, see [Morpho integration](/protocol/morpho-integration).
