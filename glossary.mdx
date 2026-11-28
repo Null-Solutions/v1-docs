@@ -9,13 +9,14 @@ A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Ot
 | Term | Meaning |
 | --- | --- |
 | **AER** | The Savings rate, as a yearly figure to two decimal places. It describes today, not a promise for the year. |
-| **Back markets** | Holding Payer: taking the other side of a market for both pools' interest. See [Make](/products/make). |
+| **Back markets** | Holding Payer: taking the other side of a market for interest and fees. See [Make](/products/make). |
 | **Buy and Sell** | The Invest and Make actions for entering and leaving a pool. Onchain they are ERC-4626 deposit and redeem. |
 | **Burn and Mint** | The app's words for redeeming and depositing a pool or vault share. |
-| **Carry** | What a Trade position earns minus what it pays, per year. A long's lentAAPLr earns the lend rate; it pays the borrow APR plus USDCn interest on its USDCn loan. A short's USDCn collateral earns interest; it pays the borrow APR on the AAPLr it owes, which earns nothing. |
+| **Carry** | What a Trade position earns minus what it pays while you hold it, before the price moves. See [Trade](/products/trade#what-a-position-earns-and-pays). |
 | **Cash** | The USDC in your connected wallet. Null doesn't hold it, and it earns nothing until you use it. |
 | **Collateral APR** | What the Null Collateral Vault is earning now. The source of all funding. |
 | **Coverage** | `P / R`: how thickly Payers back Receivers. |
+| **Fees** | Charged when you buy or sell, never while you hold. A Receiver's fee goes to the Payer Pool, a Payer's to the protocol. See [What it costs](/how-null-works/what-it-costs). |
 | **Funding** | The interest on Receiver deposits, paid to Payers. It only flows one way and is never negative. |
 | **Funding APR** | Funding as a yearly rate, measured on the Receiver pool. |
 | **lentAAPLr** | A synthetic while it is lent into its short market: the share of its lending vault, a Morpho vault curated by Null. It follows the price and earns the lend rate. Every synthetic you buy is held this way by default. |
@@ -28,9 +29,9 @@ A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Ot
 | **Net APR** | Interest and funding combined for the side you hold. Payer figures are scaled by `R / P`. A current reading, not a forecast. |
 | **Null Collateral Vault** | The curated vault of USDC that backs every market. Its interest pays the Payers. |
 | **Null Savings Vault** | A Morpho vault that holds USDCn and lends it into every long market. What you use through Savings. Its share is USDCns. |
-| **Payer** | The pool that backs Receivers. It gains when the price falls and earns both pools' interest. |
+| **Payer** | The pool that backs Receivers. It gains when the price falls, and earns both pools' interest and the Receivers' fees. See [Make](/products/make). |
 | **Payer Pool share** | The token you hold as a Payer. Make tracks its **Share price**, not the asset's price. |
-| **Pool ratio cap** | A Receiver buy or a Payer sell cannot leave the Receiver pool more than five times the Payer pool. It keeps enough Payer capital behind Receivers to cover a 20% rise. See [Pool ratio cap](/protocol/pool-ratio-cap). |
+| **Pool ratio cap** | A **Buy** on Invest or a **Sell** on Make cannot leave the Receiver pool more than five times the Payer pool. It keeps enough Payer capital behind Receivers to cover a 20% rise. See [Pool ratio cap](/protocol/pool-ratio-cap). |
 | **R and P** | The assets in the Receiver and Payer pools, in USDCn. Most ratios in Null come from these two numbers. |
 | **Receive** | Shows your wallet address and a QR code. It doesn't trade or move funds. |
 | **Receiver** | The pool that follows the price. Its deposits' interest goes to Payers. |

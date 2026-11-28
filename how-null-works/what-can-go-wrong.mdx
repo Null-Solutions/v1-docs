@@ -4,39 +4,30 @@ sidebarTitle: "What can go wrong"
 description: "Understanding Null well does not stop you losing money. These are the main ways it can happen, in plain terms."
 ---
 
-You can lose some or all of what you put in. The two-pool design explains where gains and losses go. It does not soften the market or promise that a safeguard will work the way you expect. This page covers the main risks. It is not a complete list.
-
-## Risks by product
+You can lose some or all of what you put in. This page covers the main risks. It is not a complete list.
 
 | Risk | Who it affects | What it means |
 | --- | --- | --- |
-| The price moves against you | Receivers and Payers | Receiver value follows the price down. Payer value moves the other way, scaled by `R / P`, so a thin Payer pool can lose fast when the price rises. |
-| You can't leave when you want | Payers | A **Sell** on Make cannot leave the Payer pool smaller than a fifth of the Receiver pool. At that line, or after a rise pushes past it, Payers wait until Receivers sell or new Payers join. See [Pool ratio cap](/protocol/pool-ratio-cap). |
-| You don't own the asset | Everyone holding a synthetic | No votes, no dividends, no investor protections. You hold a claim on collateral, not the stock or coin. |
-| Interest disappoints | Receivers and Payers | Funding depends on the Collateral Vault actually earning. It can be small for long periods, or pause while the vault recovers. |
-| The collateral falls | Everyone | If the Collateral Vault loses value, the collateral behind every pool falls with it. |
-| Liquidation | Trade | If your loan-to-value reaches the 96.5% LLTV, Morpho can sell your collateral. You may get back little or nothing. The **Liquidation price** shown is an estimate. |
-| Closing a short can wait | Trade | Opening a long and closing a short both buy into the Receiver pool. While the pools are at the ratio cap, both are blocked. A short's interest keeps running in the meantime, and it can still be liquidated. |
-| Liquidity | Save, Invest and Trade longs | Lent money can't be withdrawn until borrowers repay. Synthetics are lent to the shorts by default, so a large **Sell** or long close may wait or come in parts, like a Save withdrawal. |
-| Bad debt | Save and lent synthetics | If a borrower is liquidated for less than the debt, lenders can lose principal. |
+| The price moves against you | Invest, Payers | Invest follows the price down. A Payer moves the other way, scaled by `R / P`, so a thin Payer pool loses fast when the price rises. |
+| Liquidation | Trade | At the 96.5% LLTV, Morpho can sell your collateral. You may get back little or nothing. The **Liquidation price** shown is an estimate. |
+| You can't leave when you want | Payers, Trade | A **Sell** on Make can't leave the Receiver pool more than five times the Payer pool. The same line can block opening a long or closing a short. Interest and liquidation risk keep running while you wait. See [Pool ratio cap](/protocol/pool-ratio-cap). |
+| Lent money isn't free | Save, Invest, Trade longs | You can only take back what borrowers aren't using. A large withdrawal, **Sell** or long close may come in parts. |
+| Bad debt | Save, Invest | If a borrower is liquidated for less than the debt, lenders can lose principal. |
+| The collateral falls | Everyone | Every pool, the Savings Vault and every Morpho market hold USDCn. If the Collateral Vault loses value, they all do. |
+| Income disappoints | Payers, Save | Interest depends on the Collateral Vault earning, and fees on people trading. Either can be small for long periods. |
 | Hedges | Payers | A hedge on another venue has its own funding, fees and margin calls. It can cost more than Null pays. |
+| You don't own the asset | Everyone holding a synthetic | No votes, no dividends, no investor protections. You hold a claim on collateral. |
 
 ## Prices and settlement
 
-Every market depends on a Chainlink price feed. A feed can go stale, report a price you did not expect, or be unavailable when you want to trade. Markets settle when someone deposits or withdraws, so a preview can change by the time your transaction confirms.
-
-If one settlement would move the price more than 20%, the price move is skipped and the new price becomes the starting point. That protects the pools from a bad print or a split, but a real move of that size is lost to whoever was positioned for it. See [Circuit breaker](/protocol/circuit-breaker).
+Every market depends on a Chainlink price feed. A feed can go stale, report a wrong price, or be unavailable when you want to trade. Markets settle when someone trades, so a preview can change before your transaction confirms. A single move of more than 20% is skipped rather than settled. That protects the pools from a bad print, but a real move that size is lost to whoever was positioned for it. See [Circuit breaker](/protocol/circuit-breaker).
 
 ## Contracts and settings
 
-Null is software, and software can have bugs. A market's collateral, price feed and funding model never change after it is created. The factory owner can still enable new funding models and adjust fees within the published caps.
-
-The core contracts were audited by Nethermind in August 2026. Some newer contracts, including the funding model now in use and the Morpho router, came later and are outside that review. Read [Audits](/protocol/audits) for the exact scope. An audit reduces risk. It does not remove it.
+Software can have bugs. Nethermind audited the core contracts in August 2026, and some newer contracts came after that review. [Audits](/protocol/audits) lists the exact scope. A market's collateral, price feed and funding model never change. The factory owner can enable new funding models and adjust fees within the published caps.
 
 ## Risks that are yours alone
 
-You control your wallet and everything you sign. A wrong address, a compromised device or an approval you didn't mean can cause a loss Null cannot reverse. Tax treatment depends on where you live and can change.
-
-Null is not offered in the United Kingdom and is unavailable where using it would break the law or sanctions. The app cannot decide your eligibility for you. Read the [Legal notices](/legal-notices) before you trade.
+You control your wallet and everything you sign. A wrong address, a compromised device or an approval you didn't mean can cause a loss Null cannot reverse. Tax depends on where you live. Null is not offered in the United Kingdom and is unavailable where using it would break the law or sanctions. Read the [Legal notices](/legal-notices).
 
 If any of this leaves you unsure, the sensible trade is usually the one you postpone.

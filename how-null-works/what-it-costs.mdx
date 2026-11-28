@@ -1,58 +1,48 @@
 ---
 title: "What it costs"
 sidebarTitle: "What it costs"
-description: "Each market has its own entry and exit fees, capped at 2.5%. There is no fee for holding. Gas is separate."
+description: "A fee when you buy or sell, set per market and capped at 2.5%. Nothing while you hold. Gas is separate."
 ---
 
-Three costs can show up around a position. A market may charge a fee when you enter or leave. Your position earns or gives up interest while you hold it. And Ethereum charges gas whenever you transact. Only the first is a Null fee.
+Null charges one thing: a fee when you buy or sell. Nothing is charged while you hold. Ethereum charges gas on every transaction, and that goes to the network, not to Null.
 
-## Entry and exit fees
+## The fee
 
 | | |
 | --- | --- |
-| Who sets it | Each market has its own **Entry fee** and **Exit fee**, shown in its market information. Receivers and Payers can have different fees. One may charge nothing. |
-| The cap | No fee can go above 2.5%. The factory owner can adjust fees within that cap, and a change never rewrites trades already made. |
-| How it's taken | The fee comes out of the amount you trade. The review screen says **Protocol fee included in this purchase** or **in this sale**. |
-| What it's charged on | Notional: the size of the position you open or close. |
-| Where it goes | It depends on your side. A Receiver's opening and closing fees are paid to the Payers. A Payer's fees go to the protocol. |
+| When | On every buy and every sell, including the ones Trade makes for you when it opens and closes a position. |
+| How much | Set per market, separately for Receivers and Payers, and shown as the **Entry fee** and **Exit fee**. No fee can go above 2.5%. A change never touches trades already made. |
+| Charged on | The size of the position you open or close. |
+| How it's taken | Out of the amount you trade. The review screen shows the amount after the fee. |
+| Where it goes | A Receiver's fee goes to the Payer pool. A Payer's fee goes to the protocol. |
 
-## Why there is a fee at all
+At 0.15% each way, 1,000 in and straight back out comes to about 997, before gas.
 
-Prices reach a market in steps, so for a short while a trader can see a move the pools have not settled yet. Without a fee, they could step in on the winning side at the old price and straight back out at the new one, taking the difference from everyone else. Entry and exit fees make that cost more than it pays.
+## Why there is a fee
 
-With 0.25% each way, a round trip on 10,000 costs about 50. Catching a 0.3% move earns 30, so it loses money. That's why fees are charged on both sides and on notional, and why more volatile markets need higher fees. See [Fees](/protocol/fees#the-trade-fees-stop).
+Prices reach a market in steps. For a moment, a trader can see a move the pools haven't settled yet, step in at the old price and back out at the new one, taking the difference from everyone else. A fee on the way in and on the way out makes that cost more than it pays. See [Fees](/protocol/fees).
 
-## Why Payer fees look bigger
+## Why a Payer's fee looks bigger
 
-For a Receiver, notional is roughly what you put in. A Payer backs the whole Receiver pool, so its notional is scaled by `R / P`. The same fee rate is charged on a bigger position.
+A Payer backs the whole Receiver pool, so its position is its deposit times `R / P`. The same rate is charged on that bigger position.
 
-| You post | Side | `R / P` | Notional | Fee at 0.25% |
-| --- | --- | ---: | ---: | ---: |
-| 1,000 | Receiver | any | about 1,000 | 2.50 |
-| 1,000 | Payer | 1 | about 1,000 | 2.50 |
-| 1,000 | Payer | 5 | about 5,000 | 12.50 |
-| 1,000 | Payer | 10 | about 10,000 | 25.00 |
+| You post 1,000 as | Position | Fee at 0.15% |
+| --- | ---: | ---: |
+| Receiver | about 1,000 | 1.50 |
+| Payer, `R / P` = 1 | about 1,000 | 1.50 |
+| Payer, `R / P` = 5 | about 5,000 | 7.50 |
 
-This is not a penalty for choosing Payer. It is the same rate on a bigger position.
+## While you hold
 
-## A round trip
-
-Buy 1,000 of Receiver exposure in a market with a 0.25% entry fee and a 0.25% exit fee. About 2.49 comes out on the way in, leaving 997.51 in the pool. If nothing else changes, about 2.49 comes out on the way back. You finish with about 995.02 before gas, a round trip of about half a percent.
-
-## Holding is free of Null fees
-
-Null charges nothing while you hold a pool position. That doesn't make holding free in every sense:
-
-| You hold | What it costs or pays while you hold |
+| You hold | What holding costs or earns |
 | --- | --- |
-| Receiver, on Invest | You give up the interest on your deposit. It goes to Payers. |
-| Payer, on Make | You earn the interest on both pools' deposits, and the Receivers' entry and exit fees. |
-| Save | No extra app fee. You earn the **AER**. |
-| Invest, lending | No Null cut of the lend rate your synthetic earns. |
-| Trade | Entry and exit fees when the desk buys and sells, plus the borrow interest on your loan. A long's USDCn loan also grows with USDCn interest, and its lentAAPLr collateral earns the lend rate. A short's USDCn collateral earns interest. See [Trade](/products/trade#worked-examples). |
+| Save | You earn the **AER**. No Null fee. |
+| Invest | You give up your deposit's interest to Payers, and earn the lend rate on your lentAAPLr. |
+| Make | You earn the interest on both pools, plus the Receivers' fees. See [Make](/products/make). |
+| Trade | You pay the borrow APR on your loan. See [Trade](/products/trade#what-a-position-earns-and-pays). |
 
 ## At the review screen
 
-Check the **Entry fee** or **Exit fee**, then the amount after the fee. That is the position you are really opening or closing. Then set the minimum you will accept. Settlement runs inside your transaction, so pools may have moved since the preview. If the result would be worse than your minimum, the transaction fails and the gas is still spent.
+Check the amount after the fee: that is the position you are really opening or closing. Then set the minimum you will accept. Pools can move between the preview and your transaction. If the result would be worse than your minimum, the transaction fails, and the gas is still spent.
 
-Contract level detail is in [Fees](/protocol/fees).
+Next: [What can go wrong](/how-null-works/what-can-go-wrong).
