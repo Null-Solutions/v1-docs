@@ -36,7 +36,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - **Market identity**: `(collateral, oracle, frm)`
 - **Funding**: the interest on Receiver deposits, paid to Payers by `NullV1YieldShareFundingRateModel`. Never negative. High-water mark. Capped at 100% APR for one interval. In Guides, explain it as interest first, then name it funding.
 - **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides. On Invest they act on the Receiver pool, on Make on the Payer pool. Write "a **Buy** on Invest" and "a **Sell** on Make", never "Payer buy" or "Payer sell".
-- **Make**: the app tab for the Payer side, after Trade. It lists Payer Pools and Payer positions only, and tracks the **Share price** (the USD value of one **Payer Pool share**), not the asset's price. Payer is not behind Pro Mode. `products/make` is the how-to; `payers` is the deep dive.
+- **Make**: the app tab for the Payer side, after Trade. It lists Payer Pools and Payer positions only, and tracks the **Share price** (the USD value of one **Payer Pool share**), not the asset's price. Payer is not behind Pro Mode. The rate on Make (the **Yield** column and the APR on a Payer Pool) is the last 7 days' change in share price as a yearly rate, so it includes price moves. It is not the Net APR formula. `products/make` is the how-to; `payers` is the deep dive.
 - **deposit / redeem**: onchain and developer docs language for the same flows
 - **Add money / Withdraw**: Save. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Trade.
 - **Settlement**: market update before pool actions (not a separate public poke)

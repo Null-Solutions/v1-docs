@@ -45,10 +45,10 @@ The chart on a Payer Pool plots the share price over a week, a month, a year or 
 
 <Steps>
   <Step title="Pick a Payer Pool">
-    The **Payer Pools** list shows each market's Payer Pool with its share price and its rate. Open one to see its share price chart.
+    The **Payer Pools** list shows each market's Payer Pool with its share price and its rate for the past week. Open one to see its share price chart.
   </Step>
   <Step title="Read the rate">
-    The rate is the Payer side's **Net APR**: interest on the collateral plus the interest Receivers pay, scaled by `R / P`. A high rate means Payers are scarce, which also means more short exposure per dollar.
+    The rate is the last 7 days' change in the share price, shown as a yearly rate. It is what the pool actually did that week: price moves, interest and fees together. A week with a falling asset price shows a high rate, and a week with a rally shows a negative one. A pool with less than a week of history shows an estimate from current interest rates instead.
   </Step>
   <Step title="Buy or sell">
     **Buy** opens or adds to a Payer position. **Sell** reduces it. Every trade has a review step before your wallet signs, and the fee is included in the amount you see.
@@ -74,7 +74,7 @@ A rising price makes this tighter, because it moves collateral from Payers to Re
 | Fees | Fees are charged on notional, which scales with `R / P`. See [Fees](/how-null-works/what-it-costs). |
 | Hedging | Null does not hedge for you. If you hedge on another venue, its funding, fees and margin are yours. |
 | Selling | The pool ratio cap can make you wait to sell, most likely after the price has moved against you. |
-| Rates | The rate moves with the Collateral Vault's interest and with the balance of the pools. It describes now, not the year ahead. |
+| Rates | The rate describes the past week, not the year ahead. One large price move can dominate it. The steady part comes from the Collateral Vault's interest and the balance of the pools. |
 | Feeds and contracts | Oracles can misbehave and contracts carry risk. See [Risks](/how-null-works/what-can-go-wrong). |
 
 <Warning>
