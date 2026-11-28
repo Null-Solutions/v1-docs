@@ -9,7 +9,7 @@ description: "Short answers to the questions people ask most."
     Yes. Nethermind audited the core contracts in August 2026, and the report is public on Nethermind's GitHub. Some newer contracts came after that review. [Audits](/protocol/audits) lists exactly what it covered.
   </Accordion>
   <Accordion title="Why not a perp?">
-    A perp charges funding on your whole position. On Null you only give up your deposit's interest. There is no liquidation price on Spot.
+    A perp charges funding on your whole position. On Null you only give up your deposit's interest. There is no liquidation price on Invest.
   </Accordion>
   <Accordion title="What does it cost?">
     Each market has its own entry and exit fees, capped at 2.5%. Receivers and Payers can have different fees. There is no fee for holding. Gas is separate. See [Fees](/how-null-works/what-it-costs).
@@ -39,25 +39,25 @@ description: "Short answers to the questions people ask most."
     The Receiver pool can be at most five times the Payer pool, and a **Payer sell** cannot take it past that. You can sell the part above that line now. The rest waits until Receivers sell or new Payers join. See [Leaving can wait](/payers#leaving-can-wait).
   </Accordion>
   <Accordion title="How do I get out?">
-    Sell your pool tokens for your share of the collateral, less fees. Savings, and synthetics lent to the shorts, return what borrowers aren't using right away, and the rest as loans are repaid.
+    Sell your pool tokens for your share of the collateral, less fees. Save, and synthetics lent to the shorts, return what borrowers aren't using right away, and the rest as loans are repaid.
   </Accordion>
   <Accordion title="What if Null shuts down?">
     The contracts keep running without Null's app.
   </Accordion>
   <Accordion title="How can my synthetic earn interest?">
-    It already does. Buying lends it into its short market, so you hold lentAAPLr: Leverage Short traders borrow the AAPLr, pay you interest, and you keep its price exposure. See [Lending](/products/lending).
+    It already does. Buying lends it into its short market, so you hold lentAAPLr: Leverage Short traders borrow the AAPLr, pay you interest, and you keep its price exposure. See [Invest](/products/invest#it-earns-while-you-hold).
   </Accordion>
   <Accordion title="Why is every synthetic lent?">
     So the Payer side has plenty of liquidity. A short is Payer-side exposure, and Payers have been the scarce side. Lending every synthetic, including the lentAAPLr that Leverage Long traders post, means shorts can always borrow, and every short sells what it borrows back to the Receiver pool, shrinking what the Payers back. See [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho#why-the-long-market-takes-the-lent-synthetic).
   </Accordion>
-  <Accordion title="What's the difference between Savings and Lending?">
-    Savings lends dollars: **Add money** puts USDC into the Null Savings Vault, which lends USDCn across every long market for you. Lending lends your synthetics: every synthetic you buy is lent to its short market by default, and you keep its price exposure.
+  <Accordion title="What's the difference between Save and the interest on Invest?">
+    Save lends dollars: **Add money** puts USDC into the Null Savings Vault, which lends USDCn across every long market for you. Invest lends your synthetics: every synthetic you buy is lent to its short market by default, and you keep its price exposure.
   </Accordion>
-  <Accordion title="What's the difference between Spot and Margin?">
-    Spot buys a pool share outright. It can lose value but can never be liquidated. Margin borrows on Morpho to make the position bigger, which brings a liquidation price at the 96.5% LLTV.
+  <Accordion title="What's the difference between Invest and Trade?">
+    Invest buys a pool share outright. It can lose value but can never be liquidated. Trade borrows on Morpho to make the position bigger, which brings a liquidation price at the 96.5% LLTV.
   </Accordion>
   <Accordion title="Where is Payer?">
-    Turn on **Pro Mode** in the account menu. **Payer buy** and **Payer sell** then appear on the Spot ticket.
+    Turn on **Pro Mode** in the account menu. **Payer buy** and **Payer sell** then appear on the Invest ticket.
   </Accordion>
   <Accordion title="Why does funding always flow to Payers?">
     Funding is the interest earned on Receiver deposits, passed to Payers for backing them. Its source never changes, so its direction never flips. See [How Payers earn](/how-null-works/payers-earn-interest-and-fees).

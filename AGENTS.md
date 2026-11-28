@@ -28,7 +28,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - **Payer**: a negative-size position in the Receiver pool, with the market's collateral inside it. Short scale is `R / P`. Do not describe that scale as a leverage setting.
 - **USDCn**: the share of the **Null Collateral Vault**, a curated Morpho Vault V2 over USDC. It is the collateral in every market and its interest pays the Payers.
 - **Null Savings Vault**: a separate Morpho vault whose asset is `USDCn`. Its share is **USDCns**. It lends `USDCn` into every long market only. Savers earn two layers: the Collateral Vault's interest and the long-market borrow interest.
-- **lentXr** (e.g. **lentAAPLr**): a synthetic while it is lent into its short market. It is the share of the synthetic's lending vault, a Morpho vault curated by Null that lends only into the short market (a Morpho supply position is not a token, so the vault tokenises it). Every synthetic bought on Spot is held as lentXr by default. It follows the price and earns the **lend rate** (the short borrow rate).
+- **lentXr** (e.g. **lentAAPLr**): a synthetic while it is lent into its short market. It is the share of the synthetic's lending vault, a Morpho vault curated by Null that lends only into the short market (a Morpho supply position is not a token, so the vault tokenises it). Every synthetic bought on Invest is held as lentXr by default. It follows the price and earns the **lend rate** (the short borrow rate).
 - **Long market**: `lentXr | USDCn` (collateral | loan). Lends `USDCn` against the lent synthetic. Used by **Leverage Long**, whose collateral therefore stays lent to the shorts.
 - **Short market**: `USDCn | Xr`. Lends the synthetic against `USDCn`. Supplied by every holder by default, used by **Leverage Short**. Lending a synthetic here makes it yield-bearing.
 - **Why the long market takes lentXr**: plentiful liquidity on the Payer side. Shorts are Payer-side exposure; lending every synthetic (levered longs' collateral included) means shorts can always borrow, and each short sells what it borrows back to the Receiver pool, shrinking what Payers back.
@@ -37,7 +37,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - **Funding**: the interest on Receiver deposits, paid to Payers by `NullV1YieldShareFundingRateModel`. Never negative. High-water mark. Capped at 100% APR for one interval. In Guides, explain it as interest first, then name it funding.
 - **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides.
 - **deposit / redeem**: onchain and developer docs language for the same flows
-- **Add money / Withdraw**: Savings. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Margin.
+- **Add money / Withdraw**: Save. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Trade.
 - **Settlement**: market update before pool actions (not a separate public poke)
 - **Circuit breaker**: a single settlement move above 20% (`MAX_ABS_CHANGE_BPS = 2000`) skips price transfer and resets the stored price
 - Do not publish deployment addresses until [developers/addresses](/developers/deployments) lists verified mainnet values for this stack
@@ -77,7 +77,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 - Audits live once, under Developers → Protocol. Guides say "audited by Nethermind" and link there for scope.
 - Do not invent SDK packages, API keys, webhooks, order books, or mainnet addresses
 - Do not document removed behavior: depositor allow-lists, deposit pause, a signed funding curve, a time-scaled 7 percent breaker, or a price-oracle vendor other than Chainlink Data Streams
-- `liquidation-compare/` is a research note. The public explanation is the formula on the Margin page
+- `liquidation-compare/` is a research note. The public explanation is the formula on the Trade page
 
 ## URLs
 

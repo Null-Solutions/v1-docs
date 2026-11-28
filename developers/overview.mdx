@@ -9,7 +9,7 @@ Null V1 is a **contracts-first** protocol. Integrators discover markets, read st
 These integration guides target **Ethereum mainnet**. Copy addresses only from [Deployments](/developers/deployments). If a constant is not listed there yet, treat it as unknown.
 
 <Note>
-The app uses Buy / Sell for Spot deposit and redeem flows. Onchain and in these docs, use ERC-4626 `deposit` / `redeem` (and router `depositMarket` / `redeemMarket`).
+The app uses Buy / Sell for Invest deposit and redeem flows. Onchain and in these docs, use ERC-4626 `deposit` / `redeem` (and router `depositMarket` / `redeemMarket`).
 </Note>
 
 ## What you are integrating
@@ -21,7 +21,7 @@ A Null market is a fully collateralized pooled total-return swap. Users deposit 
 | **Receiver** | Synthetic long on the oracle-tracked price |
 | **Payer** | Negative-size position in the Receiver pool. Takes the opposite price exposure and receives funding paid from collateral yield |
 
-Spot has no Null-native loans or liquidations. Settlement redistributes collateral the market already holds. Leveraged positions are separate periphery. See [Morpho integration](/protocol/morpho-integration).
+Invest has no Null-native loans or liquidations. Settlement redistributes collateral the market already holds. Leveraged positions are separate periphery. See [Morpho integration](/protocol/morpho-integration).
 
 A market is uniquely identified by an immutable tuple:
 

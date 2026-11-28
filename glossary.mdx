@@ -10,9 +10,9 @@ A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Ot
 | --- | --- |
 | **AER** | The Savings rate, as a yearly figure to two decimal places. It describes today, not a promise for the year. |
 | **Back markets** | Holding Payer: taking the other side of a market for both pools' interest. See [Payers](/payers). |
-| **Buy and Sell** | The Spot actions for entering and leaving a pool. Onchain they are ERC-4626 deposit and redeem. |
+| **Buy and Sell** | The Invest actions for entering and leaving a pool. Onchain they are ERC-4626 deposit and redeem. |
 | **Burn and Mint** | The app's words for redeeming and depositing a pool or vault share. |
-| **Carry** | What a Margin position earns minus what it pays, per year. A long's lentAAPLr earns the lend rate; it pays the borrow APR plus USDCn interest on its USDCn loan. A short's USDCn collateral earns interest; it pays the borrow APR on the AAPLr it owes, which earns nothing. |
+| **Carry** | What a Trade position earns minus what it pays, per year. A long's lentAAPLr earns the lend rate; it pays the borrow APR plus USDCn interest on its USDCn loan. A short's USDCn collateral earns interest; it pays the borrow APR on the AAPLr it owes, which earns nothing. |
 | **Cash** | The USDC in your connected wallet. Null doesn't hold it, and it earns nothing until you use it. |
 | **Collateral APR** | What the Null Collateral Vault is earning now. The source of all funding. |
 | **Coverage** | `P / R`: how thickly Payers back Receivers. |
@@ -20,16 +20,16 @@ A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Ot
 | **Funding APR** | Funding as a yearly rate, measured on the Receiver pool. |
 | **lentAAPLr** | A synthetic while it is lent into its short market: the share of its lending vault, a Morpho vault curated by Null. It follows the price and earns the lend rate. Every synthetic you buy is held this way by default. |
 | **Lend rate** | What a lent synthetic earns: the short borrow rate, shared among everyone lending that synthetic. |
-| **Leverage Long** | Borrowing USDCn on a long market, against lentAAPLr, to hold more of a synthetic. See [Margin](/products/margin). |
-| **Leverage Short** | Borrowing a synthetic on a short market and selling it. See [Margin](/products/margin). |
-| **LLTV** | A Morpho market's liquidation loan-to-value; 96.5% on Null markets. A Margin position that reaches it can be liquidated. |
+| **Leverage Long** | Borrowing USDCn on a long market, against lentAAPLr, to hold more of a synthetic. See [Trade](/products/trade). |
+| **Leverage Short** | Borrowing a synthetic on a short market and selling it. See [Trade](/products/trade). |
+| **LLTV** | A Morpho market's liquidation loan-to-value; 96.5% on Null markets. A Trade position that reaches it can be liquidated. |
 | **Long market** | The Morpho market that lends USDCn against a lent synthetic, written `lentAAPLr \| USDCn`. The Null Savings Vault lends into it. |
 | **Net APR** | Interest and funding combined for the side you hold. Payer figures are scaled by `R / P`. A current reading, not a forecast. |
 | **Null Collateral Vault** | The curated vault of USDC that backs every market. Its interest pays the Payers. |
 | **Null Savings Vault** | A Morpho vault that holds USDCn and lends it into every long market. What you use through Savings. Its share is USDCns. |
 | **Payer** | The pool that backs Receivers. It gains when the price falls and earns both pools' interest. |
 | **Pool ratio cap** | A Receiver buy or a Payer sell cannot leave the Receiver pool more than five times the Payer pool. It keeps enough Payer capital behind Receivers to cover a 20% rise. See [Pool ratio cap](/protocol/pool-ratio-cap). |
-| **Pro Mode** | The account setting that shows **Payer buy** and **Payer sell** on Spot. |
+| **Pro Mode** | The account setting that shows **Payer buy** and **Payer sell** on Invest. |
 | **R and P** | The assets in the Receiver and Payer pools, in USDCn. Most ratios in Null come from these two numbers. |
 | **Receive** | Shows your wallet address and a QR code. It doesn't trade or move funds. |
 | **Receiver** | The pool that follows the price. Its deposits' interest goes to Payers. |

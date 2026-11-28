@@ -1,10 +1,10 @@
 ---
-title: "Margin"
-sidebarTitle: "Margin"
+title: "Trade"
+sidebarTitle: "Trade"
 description: "Leverage Long or Leverage Short on any synthetic, by borrowing on its Morpho markets. Null markets liquidate at a 96.5% LLTV."
 ---
 
-Margin is for when a view no longer fits inside your cash. You borrow, so a given price move matters more than it would on Spot. That cuts both ways, which is why Margin has its own desk and the one thing Spot never has: a liquidation price.
+Trade is for when a view no longer fits inside your cash. You borrow, so a given price move matters more than it would on [Invest](/products/invest). That cuts both ways, which is why Trade has its own desk and the one thing Invest never has: a liquidation price.
 
 <Frame>
   <img className="block dark:hidden" src="/images/margin-loop.svg" alt="1,000 USDC of equity goes into the Collateral Vault, which mints 1,000 USDCn. Inside the same Morpho call, the long market lends 2,000 USDCn. Together they buy 3,000 of AAPLr in the Receiver Pool. The AAPLr is lent into the short market, USDCn | AAPLr, and the lent token, 3,000 of lentAAPLr, is posted on the long market, lentAAPLr | USDCn, as collateral for the loan: 3x leverage. Loan-to-value starts at about 67 percent and liquidation comes at Null's 96.5 percent LLTV, a price drop of about 31 percent. The borrow rate adds to the loan over time." />
@@ -21,7 +21,7 @@ Margin is for when a view no longer fits inside your cash. You borrow, so a give
 | What happens | The borrowed USDCn buys more AAPLr than your own money could, and all of it is lent to the shorts. | The borrowed AAPLr is sold. You repay it later, hopefully cheaper. |
 | You pay | **Long borrow APR** | **Short borrow APR** |
 
-Underneath, the price exposure is the same Receiver Pool share as on [Spot](/products/spot). Margin just borrows against it. It is usually cheaper than a perp, because you pay only on what you borrow, not on the whole position. A long pays the borrow APR plus USDCn interest on its loan, and its lentAAPLr collateral earns the lend rate back. A short pays the borrow APR on the AAPLr it owes, and its USDCn collateral earns interest.
+Underneath, the price exposure is the same Receiver Pool share as on [Invest](/products/invest). Trade just borrows against it. It is usually cheaper than a perp, because you pay only on what you borrow, not on the whole position. A long pays the borrow APR plus USDCn interest on its loan, and its lentAAPLr collateral earns the lend rate back. A short pays the borrow APR on the AAPLr it owes, and its USDCn collateral earns interest.
 
 ## How the loop works
 
@@ -109,11 +109,11 @@ You hold 10,000 of lentAAPLr against a 9,000 USDCn loan. Loan-to-value starts at
 | Carry | About **−710 a year**, or 59 a month, on 1,000 of equity. |
 | Price flat | Carry alone pushes loan-to-value to 96.5% in about eleven months. You can be liquidated without the price moving. |
 
-The pattern: a long pays both its borrow rate and USDCn interest on the whole loan, and earns only the lend rate back on its collateral, so carry grows quickly with leverage. A short earns USDCn interest on its collateral, so its carry can be positive. Spot has no loan, no carry and no liquidation.
+The pattern: a long pays both its borrow rate and USDCn interest on the whole loan, and earns only the lend rate back on its collateral, so carry grows quickly with leverage. A short earns USDCn interest on its collateral, so its carry can be positive. Invest has no loan, no carry and no liquidation.
 
 ## Using the desk
 
-The desk is only reached through **Home** and then **Margin**. It opens with a market picker, with search and a **Favourites** tab.
+The desk is under **Trade**. It opens with a market picker, with search and a **Favourites** tab.
 
 <Steps>
   <Step title="Pick a market and a side">
@@ -157,4 +157,4 @@ A short starts at `L / (L + 1)` and is liquidated by a price rise of `0.965 × (
 | Pool limit | Opening a long and closing a short both buy the synthetic. A buy cannot leave the Receiver pool more than five times the Payer pool. At that limit a long cannot open and a short cannot close until Payers join or Receivers sell. Interest and liquidation risk keep running while you wait. See [Payers](/payers). |
 | Fast markets | Oracle faults, thin liquidity and contract risk all shorten the time you have to react. |
 
-Margin turns being wrong from a drawdown into a deadline. Size it so the deadline never arrives, and keep your Savings money out of it. More in [Risks](/how-null-works/what-can-go-wrong).
+Trade turns being wrong from a drawdown into a deadline. Size it so the deadline never arrives, and keep your Save money out of it. More in [Risks](/how-null-works/what-can-go-wrong).

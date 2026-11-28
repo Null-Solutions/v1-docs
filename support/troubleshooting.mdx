@@ -1,7 +1,7 @@
 ---
 title: "Troubleshooting"
 sidebarTitle: "Troubleshooting"
-description: "What to check when a Buy, Sell, Savings withdrawal or Margin order does not go through."
+description: "What to check when a Buy, Sell, Save withdrawal or Trade order does not go through."
 ---
 
 Most failed transactions fail for a small number of ordinary reasons: the price moved, the balance is somewhere else, or a limit you cannot see on the ticket is doing its job. This page is organized by what you were trying to do and what you saw. Find your symptom, read why it happens, then try the fix in that order.
@@ -20,7 +20,7 @@ Work through these in order. Almost every spot failure is one of them.
 
 First, check what **Cash** actually is. Cash is USDC held in your connected wallet on Ethereum. USDC on another network, or USDC sitting inside a product, is not Cash and cannot fund a Buy. Move it to the wallet on Ethereum first.
 
-Second, check the approval. Spot trades through the router spend USDC directly when the market collateral is a vault, not `USDCn`, and the router needs an allowance for the token it asks for. Approve the amount the wallet requests.
+Second, check the approval. Invest trades through the router spend USDC directly when the market collateral is a vault, not `USDCn`, and the router needs an allowance for the token it asks for. Approve the amount the wallet requests.
 
 Third, for a **Sell**, remember it spends the lentAAPLr, or pool shares, held by the connected wallet. If you bought from a different wallet, this wallet's balance is genuinely zero, and the Sell has nothing to spend. Connect the wallet that made the Buy.
 
@@ -30,7 +30,7 @@ Fifth, check the balance of the two pools. A Receiver **Buy** or a **Payer sell*
 
 Finally, the circuit breaker. A move larger than 20% in a single settlement skips the price transfer, and the trade still completes. Your share count changes with your deposit or redemption, but the skipped price move is not applied to you and is not paid later. This feels wrong the first time it happens to you. It is the protocol refusing to settle a violent move all at once. See [Circuit breaker](/protocol/circuit-breaker).
 
-## "Savings will only let me withdraw part of my balance"
+## "Save will only let me withdraw part of my balance"
 
 **Add money** needs USDC in the wallet and ETH for gas. If it fails, one of those two is short.
 
@@ -38,17 +38,17 @@ Finally, the circuit breaker. A move larger than 20% in a single settlement skip
 
 ## "My Sell only went through in part"
 
-Synthetics are lent to the shorts by default, so a **Sell** first takes your synthetic back from its short market. You can only take back what shorts are not borrowing right now. If your sale is larger than that, sell the free amount now and the rest as shorts repay. The same limit applies to closing a Margin long, whose collateral is lent too.
+Synthetics are lent to the shorts by default, so a **Sell** first takes your synthetic back from its short market. You can only take back what shorts are not borrowing right now. If your sale is larger than that, sell the free amount now and the rest as shorts repay. The same limit applies to closing a Trade long, whose collateral is lent too.
 
 The first **Buy** of a synthetic can also ask for one extra approval, so its lending vault can take it. Reject it and the synthetic can't be lent. Accept it once and later buys lend without asking again.
 
-## "Margin says Not Enough Liquidity"
+## "Trade says Not Enough Liquidity"
 
 On a long, this message means the long book does not have enough free USDC to lend at the size you asked for. It is a statement about the book, not about your wallet. A smaller size can fit, or you can wait for liquidity to return.
 
 If instead your equity is the problem, the ticket will say so: your wallet USDC is below the equity the position requires.
 
-## "My first Margin open asked for an extra signature"
+## "My first Trade open asked for an extra signature"
 
 That signature is expected. Before the router can borrow or withdraw collateral for you, you must authorize `NullV1MorphoRouter` on Morpho. If you rejected that signature, the open cannot borrow, and it will keep failing until you accept it. It is a one time authorization per wallet, separate from token approvals.
 
@@ -56,7 +56,7 @@ Closing a short surprises people in the opposite way. It does not need spare Rec
 
 Opening a long and closing a short can also fail because of the balance of the two pools. Both buy the synthetic, and a buy cannot leave the Receiver pool more than five times the Payer pool. If the pools are at that limit, try a smaller long, or wait until Payers join or Receivers sell. A short keeps accruing interest while it waits, so watch its **Liq. price**.
 
-And a standing warning: a Margin position can be liquidated when its loan to value reaches LLTV, even if you never send another transaction. **Liq. price** is an estimate. It does not include interest that accrues later, so leave yourself room.
+And a standing warning: a Trade position can be liquidated when its loan to value reaches LLTV, even if you never send another transaction. **Liq. price** is an estimate. It does not include interest that accrues later, so leave yourself room.
 
 ## "The app sent me to an unavailable page"
 

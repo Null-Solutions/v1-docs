@@ -1,10 +1,10 @@
 ---
-title: "Savings"
-sidebarTitle: "Savings"
+title: "Save"
+sidebarTitle: "Save"
 description: "Add USDC and earn two layers of interest. No price exposure, no positions to manage."
 ---
 
-Savings is for USDC you want working while you decide what to do next. You don't track a price, a funding rate or a liquidation level. You add money, it earns, and you withdraw when you need it.
+Save is for USDC you want working while you decide what to do next. You don't track a price, a funding rate or a liquidation level. You add money, it earns, and you withdraw when you need it.
 
 <Frame>
   <img className="block dark:hidden" src="/images/savings-flow.svg" alt="Add money turns your USDC into USDCn in the Null Collateral Vault. The USDCn goes into the Null Savings Vault, which lends it into the long markets, such as lentAAPLr | USDCn, where Leverage Long traders borrow it against lentAAPLr. You earn two layers of interest, shown as AER." />
@@ -24,9 +24,9 @@ The app shows the combined rate as **AER**, to two decimal places. It is a snaps
 
 You hold no Receiver or Payer position. Nothing in your balance rises or falls with the price of a stock or coin.
 
-## Using Savings
+## Using Save
 
-Go to **Home** and then **Save**. Your balance shows as **Null Savings Vault**, with the current **AER** beside it.
+Go to **Save**. Your balance shows as **Null Savings Vault**, with the current **AER** beside it.
 
 <Steps>
   <Step title="Add money">
@@ -46,12 +46,12 @@ Your history sits in a ledger with **Transaction**, **Date**, **Status**, **Acco
 
 | | |
 | --- | --- |
-| Fees | No Null fee on Savings. You pay gas for **Add money** and **Withdraw**. |
+| Fees | No Null fee on Save. You pay gas for **Add money** and **Withdraw**. |
 | The rate moves | It rises when traders borrow more and falls when markets are quiet. |
-| Withdrawals | Limited by what borrowers aren't using. Savings suits money you don't need on a precise date. |
+| Withdrawals | Limited by what borrowers aren't using. Save suits money you don't need on a precise date. |
 | Lending risk | If a borrower is liquidated for less than the debt, lenders can lose principal. |
 | Vault risk | If the Collateral Vault loses value, your USDCn does too. |
 
 This is not a bank deposit and it is not insured. Size it like an onchain lending position, because that is what it is. More in [Risks](/how-null-works/what-can-go-wrong).
 
-Want price exposure instead? Start with [Spot](/products/spot). Your synthetic earns there too, because it is lent to the shorts by default.
+Want price exposure instead? Start with [Invest](/products/invest). Your synthetic earns there too, because it is lent to the shorts by default.

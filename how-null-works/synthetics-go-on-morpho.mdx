@@ -51,7 +51,7 @@ The aim is plentiful liquidity on the Payer side. A short is Payer-side exposure
 
 | | What it does |
 | --- | --- |
-| Every synthetic is lent | Spot holdings and Leverage Long collateral both sit in the short market. Shorts always have AAPLr to borrow. |
+| Every synthetic is lent | Invest holdings and Leverage Long collateral both sit in the short market. Shorts always have AAPLr to borrow. |
 | Shorts sell what they borrow | The AAPLr is sold back to the Receiver Pool, so the pool the Payers back gets smaller. |
 | Longs don't take it back out | A Leverage Long posts lentAAPLr, so levered longs add to what shorts can borrow instead of locking it away. |
 
@@ -71,7 +71,7 @@ Before interest, the price drop that takes a new long to that point is:
 drop to liquidation = 1 - (1 - 1/L) / LLTV
 ```
 
-Only the borrower is liquidated, and only in the market they borrowed from. Spot holders and lenders have no loan to liquidate. Lenders carry a different risk: if a borrower is liquidated for less than the debt, lender principal can be lost.
+Only the borrower is liquidated, and only in the market they borrowed from. Invest holders and lenders have no loan to liquidate. Lenders carry a different risk: if a borrower is liquidated for less than the debt, lender principal can be lost.
 
 ## Lent money is not idle money
 

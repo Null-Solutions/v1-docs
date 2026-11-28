@@ -35,7 +35,7 @@ Use these pages as source context when asking an assistant to reason about or ge
 **Product language**
 
 - [Two pools](/how-null-works/usdcn-backs-two-pools) and [The big picture](/how-null-works/null-is-four-layers)
-- [Savings](/products/savings), [Spot](/products/spot), [Lending](/products/lending), [Margin](/products/margin)
+- [Invest](/products/invest), [Save](/products/save), [Trade](/products/trade)
 
 ## Terms to preserve
 
@@ -50,8 +50,8 @@ Use these pages as source context when asking an assistant to reason about or ge
 | **USDCn** | Share of the Null Collateral Vault, a Morpho Vault V2 over USDC. Collateral in every market |
 | **Null Savings Vault** | Morpho vault that holds `USDCn` and lends it into each market's long book |
 | **Long / short book** | Morpho markets per synthetic: `USDCn \| Xr` lends Receiver shares against `USDCn`; `lentXr \| USDCn` lends `USDCn` against `lentXr`, the share of a Null-curated Morpho vault that lends `Xr` into the short book |
-| **lentXr** | A synthetic while it is lent into its short book, as a vault share. Spot holdings are held this way by default; it is the long book's collateral |
-| **Margin** | Morpho long or short via `NullV1MorphoRouter` |
+| **lentXr** | A synthetic while it is lent into its short book, as a vault share. Invest holdings are held this way by default; it is the long book's collateral |
+| **Trade** | Morpho long or short via `NullV1MorphoRouter` |
 
 ## Guardrails
 
@@ -70,6 +70,6 @@ Use these pages as source context when asking an assistant to reason about or ge
 
 ## What not to invent
 
-There is no published partner API, no order book, and no Null liquidation engine. Spot gains move only from collateral already in the market. Margin liquidation is Morpho's, at that book's LLTV.
+There is no published partner API, no order book, and no Null liquidation engine. Invest gains move only from collateral already in the market. Trade liquidation is Morpho's, at that book's LLTV.
 
 Factory `createMarket` does not take an allow-list argument. Do not generate approval checks that the current factory does not have.

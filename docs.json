@@ -75,6 +75,22 @@
   },
   "redirects": [
     {
+      "source": "/products/spot",
+      "destination": "/products/invest"
+    },
+    {
+      "source": "/products/savings",
+      "destination": "/products/save"
+    },
+    {
+      "source": "/products/margin",
+      "destination": "/products/trade"
+    },
+    {
+      "source": "/products/lending",
+      "destination": "/products/invest"
+    },
+    {
       "source": "/how-null-works/usdc-becomes-nusdc",
       "destination": "/how-null-works/usdc-becomes-usdcn"
     },
@@ -132,7 +148,7 @@
     },
     {
       "source": "/private-beta/trading/markets",
-      "destination": "/products/spot"
+      "destination": "/products/invest"
     },
     {
       "source": "/private-beta/trading/position-types",
@@ -140,7 +156,7 @@
     },
     {
       "source": "/private-beta/trading/placing-a-position",
-      "destination": "/products/spot"
+      "destination": "/products/invest"
     },
     {
       "source": "/private-beta/trading/fees",
@@ -441,10 +457,9 @@
           {
             "group": "What you can do",
             "pages": [
-              "products/savings",
-              "products/spot",
-              "products/lending",
-              "products/margin"
+              "products/invest",
+              "products/save",
+              "products/trade"
             ]
           },
           {
