@@ -15,12 +15,12 @@ Payer P&L = interest + fees − what Receivers make on the price
 | Line | Where it comes from |
 | --- | --- |
 | Interest | Both pools hold USDCn, which earns in the [Collateral Vault](/how-null-works/usdc-becomes-usdcn). The Payer Pool keeps the interest on its own deposit and is paid the interest on the Receivers' deposits. The app calls that second part **funding**. |
-| Fees | Every Receiver trade pays a fee to the Payer Pool, on the way in and on the way out. That covers each **Buy** and **Sell** on Invest, and each Trade long or short when it opens and when it closes. |
+| Fees | Every deposit into and withdrawal from the Receiver pool pays a fee to the Payer Pool. |
 | Price | The Payer Pool is short the whole Receiver pool. With 10,000 of Receivers, a 10% rise costs it 1,000 and a 10% fall pays it 1,000. |
 
 <Frame caption="Example only. Rates, fees and volume vary by market.">
-  <img className="block dark:hidden" src="/images/payer-pnl.svg" alt="The Payer pool's year. 5,000 dollars of Payers back 10,000 dollars of Receivers at 5 percent interest. The Receivers' interest, 500 dollars, goes to the Payer pool, and so do the fees on 200,000 dollars of Invest buys and sells and Trade opens and closes: 0.15 percent, or 300 dollars. The Payer pool's own 5,000 dollars earns 250. Before the price, that is 1,050 dollars, or 21 percent. If the price is flat, the Payer pool keeps 1,050. Up 10 percent, it pays Receivers 1,000 and keeps 50, or 1 percent. Down 10 percent, it collects 1,000 and makes 2,050, or 41 percent. A hedged Payer pays the hedge's cost instead of the price move." />
-  <img className="hidden dark:block" src="/images/payer-pnl-dark.svg" alt="The Payer pool's year. 5,000 dollars of Payers back 10,000 dollars of Receivers at 5 percent interest. The Receivers' interest, 500 dollars, goes to the Payer pool, and so do the fees on 200,000 dollars of Invest buys and sells and Trade opens and closes: 0.15 percent, or 300 dollars. The Payer pool's own 5,000 dollars earns 250. Before the price, that is 1,050 dollars, or 21 percent. If the price is flat, the Payer pool keeps 1,050. Up 10 percent, it pays Receivers 1,000 and keeps 50, or 1 percent. Down 10 percent, it collects 1,000 and makes 2,050, or 41 percent. A hedged Payer pays the hedge's cost instead of the price move." />
+  <img className="block dark:hidden" src="/images/payer-pnl.svg" alt="The Payer pool's year. 5,000 dollars of Payers back 10,000 dollars of Receivers at 5 percent interest. The Receivers' interest, 500 dollars, goes to the Payer pool, and so do the fees on 200,000 dollars of Receiver deposits and withdrawals: 0.15 percent, or 300 dollars. The Payer pool's own 5,000 dollars earns 250. Before the price, that is 1,050 dollars, or 21 percent. If the price is flat, the Payer pool keeps 1,050. Up 10 percent, it pays Receivers 1,000 and keeps 50, or 1 percent. Down 10 percent, it collects 1,000 and makes 2,050, or 41 percent. A hedged Payer pays the hedge's cost instead of the price move." />
+  <img className="hidden dark:block" src="/images/payer-pnl-dark.svg" alt="The Payer pool's year. 5,000 dollars of Payers back 10,000 dollars of Receivers at 5 percent interest. The Receivers' interest, 500 dollars, goes to the Payer pool, and so do the fees on 200,000 dollars of Receiver deposits and withdrawals: 0.15 percent, or 300 dollars. The Payer pool's own 5,000 dollars earns 250. Before the price, that is 1,050 dollars, or 21 percent. If the price is flat, the Payer pool keeps 1,050. Up 10 percent, it pays Receivers 1,000 and keeps 50, or 1 percent. Down 10 percent, it collects 1,000 and makes 2,050, or 41 percent. A hedged Payer pays the hedge's cost instead of the price move." />
 </Frame>
 
 Interest only ever flows to Payers, and only interest the vault has actually earned. Null takes none of the Receivers' fees. Your own **Buy** and **Sell** on Make pay their fee to the protocol.
@@ -76,7 +76,7 @@ Most Payers don't want the price risk. They buy the asset, or a perp on it, on a
 hedged Payer P&L = interest + fees − the hedge's cost
 ```
 
-Your short moves with flows: every Receiver buy grows it, and every sale shrinks it. Each of those trades is volume you rehedge, and it is the same volume the Receivers' fees are charged on. So the fees pay for the rehedging, one for one. Recheck your hedge after large flows.
+Your short moves with flows: every Receiver deposit grows it, and every withdrawal shrinks it. Each one is volume you rehedge, and it is the same volume the Receivers' fees are charged on. So the fees pay for the rehedging, one for one. Recheck your hedge after large flows.
 
 Null doesn't open, size or manage the hedge. Its funding, fees and margin are yours, and none of them show in the app. An unhedged Payer position is a deliberate short.
 

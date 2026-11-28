@@ -17,7 +17,7 @@ Guides follow the product overview and deck: one idea per page, explained so a f
 4. **Synthetics go on Morpho** (`how-null-works/synthetics-go-on-morpho`): layers 3 and 4. Two Morpho markets per synthetic, who lends into each, and lentAAPLr.
 5. **What it costs** and **What can go wrong**.
 
-Then the four products, which own the detail: **Save** (Savings Vault), **Invest** (buying, and lending by default), **Make** (the Payer Pool) and **Trade** (loops, carry, liquidation). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are every Receiver trade: each **Buy** and **Sell** on Invest, and each Trade open and close.
+Then the four products, which own the detail: **Save** (Savings Vault), **Invest** (buying, and lending by default), **Make** (the Payer Pool) and **Trade** (loops, carry, liquidation). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are the fee on every deposit into and withdrawal from the Receiver pool. Don't list the products that cause them.
 
 ## Terminology
 
