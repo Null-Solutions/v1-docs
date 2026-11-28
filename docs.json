@@ -457,10 +457,10 @@
           {
             "group": "What you can do",
             "pages": [
-              "products/invest",
               "products/save",
-              "products/trade",
-              "products/make"
+              "products/invest",
+              "products/make",
+              "products/trade"
             ]
           },
           {
