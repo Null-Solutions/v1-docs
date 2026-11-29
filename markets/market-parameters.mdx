@@ -1,93 +1,62 @@
 ---
 title: "Market parameters"
 sidebarTitle: "Market parameters"
-description: "Immutable (collateral, oracle, frm) identity, pools, fees, and funding-model notes."
+description: "A market is the pair (collateral, oracle). Fees are the only parameters the factory owner can change."
 ---
 
-A market is uniquely identified by three dependency addresses fixed during initialization:
+A market is uniquely identified by two addresses, fixed when the factory creates it:
 
 ```text
-(collateral, oracle, frm)
+(collateral, oracle)
 ```
 
-The factory creates at most one market per tuple. A live market has no setter for any dependency. To use different collateral, oracle, or FRM, create a new tuple and therefore a new market.
+`factory.getMarket(collateral, oracle)` returns that market, or the zero address when the pair does not exist. A live market has no setter for either dependency. A different collateral or a different oracle is a different market.
 
-Product funding is **yield share of collateral APR** (Receivers pay Payers; never the reverse in the app model). The `frm` address remains part of market identity and is still queried at settlement.
-
-## Immutable identity
+## Identity
 
 <ParamField path="collateral" type="IERC20" required>
-  ERC-20 held by the market and both pools. Accounting is in raw units of this token. It is expected to have 18 decimals, because the pool floor `MIN_POOL_ASSETS` is a fixed `1e18` raw units. See [Collateral](/markets/collateral).
+  ERC-20 held by the market. Accounting is in raw units of this token. It is an ERC-4626 vault share with 18 decimals, because the pool floor `MIN_POOL_ASSETS` is a fixed `1e18` raw units. On the current deployment the collateral is `USDCn`, a Morpho Vault V2 over USDC.
 </ParamField>
 
-<ParamField path="oracle" type="INullV1Oracle" required>
-  Tracked asset price at `1e36`. Settlement requires nonzero. See [Oracles](/markets/oracles).
-</ParamField>
-
-<ParamField path="frm" type="INullV1FundingRateModel" required>
-  Funding-rate model queried every settlement. The factory must enable it before market creation. Product economics treat funding as a share of collateral APR paid to Payers; see [Make](/products/make).
+<ParamField path="oracle" type="INullOracle" required>
+  Price of one Receiver unit, scaled by `1e36`. A zero price reverts. Crypto markets use `NullChainlinkOracleV3` (one 24/7 Data Streams feed). Equity markets use `NullChainlinkOracle` (schema v11). See [Oracles](/markets/oracles).
 </ParamField>
 
 <Warning>
-A market has no `asset()` identity accessor. Read `market.collateral()` for its collateral token. Each Receiver and Payer pool implements ERC-4626, so `pool.asset()` returns that same market collateral. Read `market.frm()` before interpreting onchain rate calls.
+A market has no `asset()` accessor and no `frm()` accessor. Read `market.collateral()` for the collateral token. Each pool is an ERC-4626, so `pool.asset()` returns that same token.
 </Warning>
-
-The factory has no FRM disable function. Even if factory governance enables another FRM later, the `frm()` of an existing market does not change.
 
 ## Other fixed addresses
 
 | Field | Role |
 | --- | --- |
-| `factory` | Cloned/registered the market; owner sets fees and enables FRMs |
-| `receiverPool` | ERC-4626 pool that receives the tracked price return |
-| `payerPool` | ERC-4626 reserve with the opposite price exposure |
+| `factory` | Cloned and registered the market. Its owner sets fees. |
+| `receiverPool` | ERC-4626 whose shares are units of the tracked asset |
+| `payerPool` | ERC-4626 whose shares own the residual of the pot |
 
 Both pools are cloned at init and emitted in `CreateMarket`.
 
-## Mutable fees
+## Fees
 
-Factory owner can set four fees with `setFees(newReceiverEntryFee, newReceiverExitFee, newPayerEntryFee, newPayerExitFee)`. Receivers and Payers each have their own entry fee and exit fee. All four default to 25 bps and are capped at 250 bps each.
+The factory owner sets four fees with `setFees`. Each is capped at 250 bps. The contract default is 15 bps. The Sepolia ETH market is deployed at 20 bps on all four.
 
-| Accessor | Charged on | Maximum |
-| --- | --- | ---: |
-| `receiverEntryFee()` | Receiver pool `deposit`, on settleable-R notional | 250 bps (2.5%) |
-| `receiverExitFee()` | Receiver pool `redeem`, same notional | 250 bps (2.5%) |
-| `payerEntryFee()` | Payer pool `deposit`, on settleable-R notional | 250 bps (2.5%) |
-| `payerExitFee()` | Payer pool `redeem`, same notional | 250 bps (2.5%) |
+| Accessor | Charged on |
+| --- | --- |
+| `receiverEntryFee()` | Receiver deposit |
+| `receiverExitFee()` | Receiver redeem |
+| `payerEntryFee()` | Payer deposit |
+| `payerExitFee()` | Payer redeem |
 
-`entryFee(kind)` and `exitFee(kind)` return the same values for one side (`NullV1PoolKind.Receiver = 0`, `NullV1PoolKind.Payer = 1`).
+Receiver fees increase the residual, so they accrue to Payers. Payer fees accrue to `protocolFees`, which the factory owner can sweep.
 
-Receiver-side fees credit the Payer pool (or the Receiver pool while the Payer pool is at or below `MIN_POOL_ASSETS`). Payer-side fees credit `protocolFees`. `sweepFees()` pays the factory owner the `protocolFees` recorded at the last settlement; it does not settle the market. Details: [Fees](/protocol/fees).
+## What Payers earn
 
-## Funding model (product)
-
-For UI and carry math, treat funding as:
-
-```text
-f = s * collateral APR    (s = yield share; app uses s = 1)
-annual funding transfer = f * R    (Receiver → Payer)
-```
-
-- Funding is never negative in the product model (Payers do not pay Receivers).
-- Coverage still sets the Payer short scale `R / P` (negative Receiver size vs Payer capital) and scales how funding lands per unit of Payer.
-- Lens returns both `fundingRate` and `collateralRate` for display.
-
-The funding model in use is [NullV1YieldShareFundingRateModel](/protocol/funding-rate-model). Always read `market.frm()` onchain. A different enabled model would be a different market tuple.
-
-## Read onchain
+There is no funding-rate parameter. Payers earn the vault yield on the whole pot and the Receiver fees, and they pay the Receivers' price gain. See [Payer yield](/protocol/funding-rate-model).
 
 ```solidity
-address factory      = market.factory();
-address collateral   = address(market.collateral());
-address oracle       = address(market.oracle());
-address frm          = address(market.frm());
-address receiverPool = address(market.receiverPool());
-address payerPool    = address(market.payerPool());
-
-uint16 receiverEntryFee = market.receiverEntryFee();
-uint16 receiverExitFee  = market.receiverExitFee();
-uint16 payerEntryFee    = market.payerEntryFee();
-uint16 payerExitFee     = market.payerExitFee();
+address factory = market.factory();
+address collateral = market.collateral();
+address oracle = market.oracle();
+address receiverPool = market.receiverPool();
+address payerPool = market.payerPool();
 ```
-
-Discover with `factory.getMarket(collateral, oracle, frm)`. Settlement order: [Settlement](/protocol/settlement). Morpho periphery: [Morpho](/how-null-works/synthetics-go-on-morpho).

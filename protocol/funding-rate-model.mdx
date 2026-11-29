@@ -1,65 +1,23 @@
 ---
-title: "Funding-rate model"
-sidebarTitle: "Funding-rate model"
-description: "NullV1YieldShareFundingRateModel pays Payers the vault yield earned on the Receiver pool."
+title: "Payer yield"
+sidebarTitle: "Payer yield"
+description: "Payers own the residual of the collateral pot, including the vault yield. There is no funding-rate contract."
 ---
 
-Funding exists in Null because the two sides of a market do not want the same thing from the collateral. Receivers want price exposure. Payers are providing the balance sheet that makes that exposure possible, and they expect to be paid for it. In many perpetual markets that payment is invented from positioning, an auction between longs and shorts. Here it has a concrete source: the collateral itself is a yield bearing vault share, and funding is simply that yield, taken from the Receiver pool and handed to the Payer pool.
-
-`NullV1YieldShareFundingRateModel` is the model that performs the measurement. It does not forecast an annual percentage yield, subscribe to a rate feed, or smooth anything over time. On each settlement it reads what the vault share is worth now, compares that with the best value it has previously recorded, and turns the growth since then into the rate the market should apply. Receivers end up keeping none of the vault yield on their pool, while Payers receive that yield in addition to the yield on their own shares, which reconciliation has already credited to them. The product view of the same arrangement is in [Make](/products/make).
-
-## Reading a share price precisely
-
-The model prices the collateral by asking the vault to convert a deliberately oversized probe amount:
+A Null market does not run a funding-rate model. The Receiver share is a fixed claim on the collateral pot, and the Payer share owns whatever is left.
 
 ```text
-sharePrice = vault.convertToAssets(1e36)
+claim       = ceil(units × price)
+backing     = collateral balance − protocol fees
+payerAssets = backing − claim
 ```
 
-Quoting for `1e36` shares rather than one share preserves precision when a single share is worth far less than one unit of the underlying asset. That is the normal case here, since `USDCn` carries 18 decimals over 6 decimal USDC, and rounding at this step would otherwise become a slow leak or gift between the pools, repeated at every settlement.
-
-For each market the model remembers two things together: the highest share price it has seen at a settlement, its high water mark, and the annualised rate produced by the most recent settlement. Both matter to what happens next.
-
-## From growth to a rate
-
-Suppose some time has passed since the last settlement, both pools are above the settlement floor, and the current share price stands above the stored mark. The growth over the interval, and the rate derived from it, are:
+`units` is the Receiver share supply. `price` is the oracle price of one unit, in collateral. The claim is rounded up. When the price rises, the claim grows and the residual shrinks. When the collateral vault earns, the pot grows and that growth belongs to Payers, together with the yield on the collateral they deposited themselves and the fees Receivers pay.
 
 ```text
-growth = (price - top) / price
-rate = min(growth * 365 days / elapsed, 1e18)
+Payer P&L = collateral yield + Receiver fees − Receivers' price gain
 ```
 
-Growth is measured against the new price rather than the old one, and the reason is the denomination of the pools. Pools hold vault shares, so yield expressed first in assets has to be converted back into the shares the market actually moves. Dividing by the new price performs exactly that conversion, which is why the market, multiplying the rate by the same elapsed time a second time, lands on a transfer equal to `growth` times the settleable Receiver assets. In plain terms, the Receiver pool pays over precisely the yield it earned during the interval.
+Nothing is transferred between the pools when the price or the vault share price changes. Both numbers are read off the same pot. There is no `frm` address, no `enableFrm`, and no settlement that charges a rate. The product name for the yield Payers earn on the Receiver side of the pot is still funding, and the indexer stores that collateral-vault APR in `fundingRate`.
 
-The rate is then capped at `1e18`, or 100 percent annualised. If a vault somehow earned more than that across a single interval, the excess is not charged and stays with Receivers. The cap is a bound on how much one settlement can take, in the same spirit as the other bounds in [Settlement](/protocol/settlement).
-
-## Why a high water mark
-
-The mark only ever rises. When the share price sets a new high, the mark moves up to meet it and funding is charged on the difference. When the price falls, as it can if the vault takes a loss, the mark stays where it was, and no funding accrues at all until the price has climbed back above its previous top.
-
-This protects Receivers from paying for their own recovery. Without a mark, a dip followed by a return to the same price would look, to a model with no memory, like fresh yield, and Receivers would be charged for vault performance they never actually gained. With the mark, a round trip earns nothing and costs nothing, and only genuinely new highs generate funding. The rate can therefore never be negative, and Payers never pay funding under this model.
-
-## The quiet intervals
-
-A few edge cases complete the picture, and each follows from asking who should bear a measurement that cannot fairly be made. If no time has passed since the last settlement, the model returns the stored rate and leaves the mark untouched, because there is no new yield to measure. The market ignores a rate when no time has passed in any case, so this value exists mainly so previews stay consistent.
-
-If either pool is at or below `MIN_POOL_ASSETS` at settlement, that interval's rate is zero, but the mark still advances to the current price. Yield earned while a pool sat at the floor is therefore never charged later. The market could not have settled funding in that state, since a pool at the floor cannot pay, so the model does not quietly stockpile the claim for a healthier future.
-
-Finally, the bookkeeping is kept honest by keying state to the caller. Inside `fundingRate`, marks are indexed by `msg.sender`, so the only contract that can advance a market's mark is that market itself, calling during its own settlement. The read only counterpart, `fundingRateView`, cannot rely on the caller in the same way, so it resolves the market through the factory from the market's collateral, oracle, and this model before reading its mark. That keeps simulation and settlement looking at the same numbers.
-
-## A worked interval
-
-Imagine the vault share price ended the last settlement at a mark of 100 and, a day later, stands at 100.1. Growth against the new price is about a tenth of one percent, which annualises to a rate below the cap, so that rate is stored as it stands. The market then multiplies the rate by the one day that actually elapsed, undoing the annualisation and arriving at a transfer of about the interval's yield. The two operations are inverse by design. They exist so the model can speak in the annualised rates the market's funding machinery expects, while the amount that finally moves remains the modest yield of one interval. Only when a single interval's annualised growth passes 100 percent does the cap intervene, holding back the excess for Receivers as described above.
-
-Now imagine instead that the price fell to 98 and then recovered to 100 over the following week. No funding accrues on the way down, and none accrues on the way back either, because the price has only returned to ground the mark already recorded. Receivers have had a bad week in vault terms, but they have not been billed for climbing out of it. Only the first settlement that prints above 100 starts charging again, and then only on the ground gained above 100.
-
-## Reference
-
-| Item | Value | Meaning |
-| --- | ---: | --- |
-| Share price probe | `1e36` | Shares quoted in `convertToAssets` |
-| Rate cap | `1e18` | 100 percent annualised, per interval |
-| Rate floor | `0` | Funding is never negative |
-| Settlement floor | `1e18` | `MIN_POOL_ASSETS`, in raw collateral units |
-
-The factory owner must enable this model with `enableFrm` before a market can be created using it, and enabling cannot be undone. The contract surface is covered in [Yield share FRM](/contracts/yield-share-frm).
+If the residual cannot cover the claim, Receivers share the pot pro rata. The rules for topping up a thin residual are in the contracts doc `v1-contracts/docs/protocol.md`.
