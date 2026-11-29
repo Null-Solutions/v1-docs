@@ -1,7 +1,7 @@
 ---
 title: "Indexer integration"
 sidebarTitle: "Indexer"
-description: "Discover Null V1 markets from the factory, index settlement and share events, and batch current-state projections with Lens or Multicall."
+description: "Discover Null markets from the factory, index pool events, and batch current-state reads with Lens or Multicall."
 ---
 
 Build integrations from public onchain interfaces. Discover markets from the factory, index market and pool events for history, and use Lens or Multicall for current projections.
@@ -14,16 +14,13 @@ Start at the canonical factory deployment block listed under [Deployments](/deve
 event CreateMarket(
     address indexed collateral,
     address indexed oracle,
-    address indexed frm,
     address market,
     address receiverPool,
     address payerPool
 );
-
-event EnableFrm(address indexed frm);
 ```
 
-Persist all six `CreateMarket` fields. A market's identity is the exact `(collateral, oracle, frm)` tuple. Verify a record with the public `factory.getMarket(collateral, oracle, frm)` function.
+Persist every `CreateMarket` field. A market's identity is the exact `(collateral, oracle)` pair. Verify a record with `factory.getMarket(collateral, oracle)`.
 
 Subscribe to both pool addresses immediately so early share transfers are not missed. Do not hardcode per-market pools.
 
@@ -40,7 +37,7 @@ interface IndexerConfig {
 declare const config: IndexerConfig;
 
 const createMarketEvent = parseAbiItem(
-  "event CreateMarket(address indexed collateral, address indexed oracle, address indexed frm, address market, address receiverPool, address payerPool)",
+  "event CreateMarket(address indexed collateral, address indexed oracle, address market, address receiverPool, address payerPool)",
 );
 
 const logs = await publicClient.getLogs({
@@ -51,19 +48,12 @@ const logs = await publicClient.getLogs({
 });
 
 const discoveredMarkets = logs.flatMap((log) => {
-  const { collateral, oracle, frm, market, receiverPool, payerPool } = log.args;
-  if (
-    !collateral ||
-    !oracle ||
-    !frm ||
-    !market ||
-    !receiverPool ||
-    !payerPool
-  ) {
+  const { collateral, oracle, market, receiverPool, payerPool } = log.args;
+  if (!collateral || !oracle || !market || !receiverPool || !payerPool) {
     return [];
   }
 
-  return [{ collateral, oracle, frm, market, receiverPool, payerPool }];
+  return [{ collateral, oracle, market, receiverPool, payerPool }];
 });
 ```
 
@@ -71,16 +61,9 @@ Persist `discoveredMarkets` with idempotent writes keyed by chain ID, factory ad
 
 ## Index market state
 
-```solidity
-event UpdateState(
-    uint256 indexed lastUpdate,
-    uint256 receiverPoolAssets,
-    uint256 payerPoolAssets,
-    uint256 protocolFees,
-    uint256 price,
-    bool circuitBreakerFired
-);
+The market does not emit a settlement or circuit-breaker event. Read the claim from the collateral balance and the oracle price. Fee changes are still logged:
 
+```solidity
 event SetFees(
     uint16 receiverEntryFee,
     uint16 receiverExitFee,

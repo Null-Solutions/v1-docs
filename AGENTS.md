@@ -22,7 +22,7 @@ Then the four products, which own the detail: **Save** (Savings Vault), **Invest
 ## Terminology
 
 - **Receiver** / **Payer**: the two ERC-4626 pools in a market. The token a Receiver holds is a **Receiver Pool share** (never "pool shares" on their own).
-- **Synthetic**: a Receiver Pool share named after its asset: AAPLr, SPXr, BTCr, GOLDr. These are examples; the live list is `/trade`.
+- **Synthetic**: a Receiver Pool share named after its asset. The worked example is ETHr. The live list is `/trade`.
 - **Payer**: a negative-size position in the Receiver pool, with the market's collateral inside it. Short scale is `R / P`. Do not describe that scale as a leverage setting.
 - **USDCn**: the share of the **Null Collateral Vault**, a curated Morpho Vault V2 over USDC. It is the collateral in every market and its interest pays the Payers.
 - **Null Savings Vault**: a separate Morpho vault whose asset is `USDCn`. Its share is **USDCns**. It lends `USDCn` into every long market only. Savers earn two layers: the Collateral Vault's interest and the long-market borrow interest.
@@ -31,17 +31,17 @@ Then the four products, which own the detail: **Save** (Savings Vault), **Invest
 - **Short market**: `USDCn | Xr`. Lends the synthetic against `USDCn`. Supplied by every holder by default, used by **Leverage Short**. Lending a synthetic here makes it yield-bearing.
 - **Why the long market takes lentXr**: plentiful liquidity on the Payer side. Shorts are Payer-side exposure; lending every synthetic (levered longs' collateral included) means shorts can always borrow, and each short sells what it borrows back to the Receiver pool, shrinking what Payers back.
 - Inside tables, escape the pipe in market names: `lentAAPLr \| USDCn`.
-- **Market identity**: `(collateral, oracle, frm)`
-- **Funding**: the interest on Receiver deposits, paid to Payers by `NullV1YieldShareFundingRateModel`. Never negative. High-water mark. Capped at 100% APR for one interval. In Guides, explain it as interest first, then name it funding.
+- **Market identity**: `(collateral, oracle)`. Check `factory.getMarket(collateral, oracle) == market`.
+- **Funding**: the vault yield on the whole pot, which Payers own because they own the residual. There is no funding-rate contract. In Guides, explain it as interest first, then name it funding. The indexer column `fundingRate` is the collateral-vault APR.
 - **Buy / Sell**: app words for pool deposit and redeem. Use those words in Guides. On Invest they act on the Receiver pool, on Make on the Payer pool. Write "a **Buy** on Invest" and "a **Sell** on Make", never "Payer buy" or "Payer sell".
 - **Make**: the app tab for the Payer side, between Invest and Trade. It lists Payer Pools and Payer positions only, and tracks the **Share price** (the USD value of one **Payer Pool share**), not the asset's price. Payer is not behind Pro Mode. The rate on Make (the **Yield** column and the APR on a Payer Pool) is the last 7 days' interest and fees as a yearly rate, with asset price moves stripped from the share-price path. It is not the Net APR formula (that is the fallback until history exists). `products/make` is the one page for Payers: what you hold, what you earn, how to use the tab, hedging and selling. There is no separate Payers page.
 - **deposit / redeem**: onchain and developer docs language for the same flows
 - **Add money / Withdraw**: Save. Lending has no buttons of its own: **Buy** lends, **Sell** takes it back first. **Place Order / Close** and **Long / Short**: Trade.
-- **Settlement**: market update before pool actions (not a separate public poke)
-- **Circuit breaker**: a single settlement move above 20% (`MAX_ABS_CHANGE_BPS = 2000`) skips price transfer and resets the stored price
-- Do not publish deployment addresses until [developers/addresses](/developers/deployments) lists verified mainnet values for this stack
+- **Accounting**: the claim is `ceil(units × price)`, read from the pot. There is no settlement transaction.
+- **Circuit breaker**: none on the fixed-claim market. A large price move changes the claim on the next read.
+- Mainnet addresses stay unpublished. Sepolia addresses for the current stack belong on [Deployments](/developers/deployments).
 - Prefer **contracts-first**. Do not document a published Null SDK or partner trading API unless one ships
-- Contract source of truth is `v1-contracts` branch `feat/morpho-loop` (yield-share model, no depositor allow-list, no deposit pause)
+- Contract source of truth is `v1-contracts` on `feat/fixed-claim` (`v1-contracts/docs/protocol.md`). No depositor allow-list and no deposit pause.
 
 ## Style preferences
 

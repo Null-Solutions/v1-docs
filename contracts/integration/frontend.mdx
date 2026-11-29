@@ -81,7 +81,7 @@ annual funding flow = fundingRate × projectedReceiverAssets / 1e18
 
 Handle a zero Payer denominator when displaying `R/P`. That ratio is the Payer short's scale vs Payer capital at the projected market state (negative-size Receiver position), not a funding rate.
 
-**Product display:** treat funding as yield share of collateral APR paid by Receivers to Payers (never negative in app copy). Show Collateral APR and Funding APR as separate columns, then Net APR as side-adjusted carry. Do not invent a second external perpetual-style funding index. A zero collateral metric can mean unsupported or unavailable because Lens catches failures from those external reads. Verify the published Ethereum Lens ABI before relying on optional fields.
+**Product display:** `fundingRate` and `collateralRate` are the same number, the collateral vault's supply APR. Payers earn that yield because they own the residual. There is no separate funding-rate index. A zero collateral metric can mean the read failed. Lens catches those failures.
 
 App surfaces (Save, Invest, Make, Trade) are described in the product guides, starting with [Save](/products/save).
 
@@ -123,9 +123,13 @@ For ERC-4626 collateral, call the returned token `underlying` and the market col
 Quote the same pipeline the router executes:
 
 ```text
-plain collateral: input collateral → pool.previewDeposit → pool shares
-vault collateral: input underlying → vault.previewDeposit → pool.previewDeposit → pool shares
+payer, or a receiver deposit that skips lending:
+  underlying → collateral vault previewDeposit → pool previewDeposit → pool shares
+receiver deposit that lends:
+  that result → lendingVault.previewDeposit → lent shares
 ```
+
+`depositMarket` takes the lending vault as its second argument. Pass the receiver pool to skip lending. On Invest, pass `lentETHr` so the buy lands in the lending vault.
 
 Approve `tokenToPull` for `receiverAssets + payerAssets`. Apply one 50 bps floor to each final pool-share quote:
 

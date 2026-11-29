@@ -1,7 +1,7 @@
 ---
 title: "Developer overview"
 sidebarTitle: "Overview"
-description: "Integrate Null V1 markets, pools, routers, oracles, and read surfaces."
+description: "Integrate fixed-claim Null markets, pools, the router, oracles, and read surfaces."
 ---
 
 Null V1 is a **contracts-first** protocol. Integrators discover markets, read state, and deposit or redeem through Solidity interfaces, typically via `viem`, `ethers`, or a wallet SDK. There is no published Null npm SDK and no partner trading API with API keys.
@@ -19,19 +19,18 @@ A Null market is a fully collateralized pooled total-return swap. Users deposit 
 | Side | Role |
 | --- | --- |
 | **Receiver** | Synthetic long on the oracle-tracked price |
-| **Payer** | Negative-size position in the Receiver pool. Takes the opposite price exposure and receives funding paid from collateral yield |
+| **Payer** | Owns the residual of the collateral pot: vault yield and Receiver fees, minus the Receivers' price gain |
 
 Invest has no Null-native loans or liquidations. Settlement redistributes collateral the market already holds. Leveraged positions are separate periphery. See [Morpho integration](/protocol/morpho-integration).
 
 A market is uniquely identified by an immutable tuple:
 
 ```text
-(collateral, oracle, frm)
+(collateral, oracle)
 ```
 
-- `collateral`: ERC-20 held by the market (may itself be an ERC-4626 vault share)
+- `collateral`: ERC-20 held by the market. On this deployment it is the `USDCn` vault share.
 - `oracle`: price source, always scaled to `1e36`
-- `frm`: funding-rate model (must be factory-enabled)
 
 For market-level metrics, let `R` be Receiver pool assets and `P` be Payer pool assets:
 
@@ -39,15 +38,15 @@ For market-level metrics, let `R` be Receiver pool assets and `P` be Payer pool 
 - A **Payer** is a negative-size position in the Receiver pool, with the market's collateral held inside that structure. The magnitude of that short relative to Payer capital is `R/P` at the current market state (inverse of coverage).
 
 Handle a zero denominator explicitly. Neither ratio is defined when its denominator is zero.
-`R/P` is not a funding rate. Funding is vault yield on the Receiver pool, paid to Payers. See [Funding-rate model](/protocol/funding-rate-model).
+`R/P` is not a funding rate. Payers own the residual of the pot, which includes the vault yield. See [Payer yield](/protocol/funding-rate-model).
 
 ## Architecture
 
 <CardGroup cols={2}>
   <Card title="Core" icon="boxes">
-    `NullV1Factory` deploys and registers markets.
+    `NullFactory` deploys and registers markets.
 
-    `NullV1Market` owns accounting and settlement.
+    `NullMarket` owns the collateral pot and the fixed claim.
 
     `NullV1Pool` (×2) exposes Receiver and Payer ERC-4626 shares.
   </Card>
