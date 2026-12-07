@@ -12,45 +12,42 @@ description: "Short answers to the questions people ask most."
     No. You hold a token that follows its price: a claim on collateral, not the asset. No votes or dividends reach you, unless the price feed includes them.
   </Accordion>
   <Accordion title="What does it cost?">
-    A fee when you buy or sell, set per market and capped at 2.5%. Nothing while you hold. Gas is separate. See [What it costs](/how-null-works/what-it-costs).
+    A fee when you buy a synthetic and when you leave the Payer side. It is small while Payers are plentiful and rises as they get scarce. Nothing while you hold. Gas is separate. See [What it costs](/how-null-works/what-it-costs).
   </Accordion>
   <Accordion title="Why not a perp?">
-    A perp charges funding on your whole position. On Invest you only give up your deposit's interest, earn the lend rate back, and have no liquidation price. On Trade you pay only on what you borrow.
+    A perp charges funding on your whole position and can liquidate you. On Invest you only give up your deposit's interest, and you have no liquidation price.
   </Accordion>
-  <Accordion title="How does my synthetic earn interest?">
-    Buying lends it to the shorts, so you hold lentAAPLr. Short traders borrow the AAPLr and pay you interest, and you keep its price. See [Invest](/products/invest).
+  <Accordion title="Why do I sign twice?">
+    An order is placed first and filled about 12 seconds later, at the price reported then. Nobody knows that price when the order is placed, so nobody can trade on a price the market hasn't seen. See [Invest](/products/invest#how-an-order-fills).
   </Accordion>
-  <Accordion title="Why is every synthetic lent?">
-    So shorts can always borrow, which keeps the Payer side liquid. Each short sells what it borrows back to the Receiver pool, shrinking what Payers back. See [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho#why-the-long-market-takes-the-lent-synthetic).
+  <Accordion title="What happens if my order isn't filled?">
+    After an hour it can only be refunded. **Refund** returns what the order set aside.
   </Accordion>
   <Accordion title="What's the difference between Save and Invest?">
-    Save lends dollars to the long markets: no price exposure. Invest holds a price, and lends it to the short markets.
-  </Accordion>
-  <Accordion title="What's the difference between Invest and Trade?">
-    Invest buys outright and can never be liquidated. Trade borrows on Morpho to make the position bigger, which brings a liquidation price at the 96.5% LLTV.
+    Save earns interest on dollars: no price exposure. Invest holds a price and gives that interest up.
   </Accordion>
   <Accordion title="How do Payers make money?">
-    Interest on both pools, plus the fee on every deposit into and withdrawal from the Receiver pool. They pay Receivers when the price rises and collect when it falls. See [Make](/products/make).
+    Interest on the whole pot, plus the fees. They pay Receivers when the price rises and collect when it falls. See [Make](/products/make).
   </Accordion>
   <Accordion title="Where is Payer in the app?">
-    On the **Make** tab, between **Invest** and **Trade**. You **Buy** and **Sell** Payer Pool shares there. See [Make](/products/make).
+    On the **Make** tab. You **Buy** and **Sell** Payer tokens there. See [Make](/products/make).
   </Accordion>
-  <Accordion title="How do Payers always have enough to pay Receivers?">
-    Every gain is paid from collateral already in the Payer pool, so nothing can owe more than it holds. A **Buy** on Invest or a **Sell** on Make can't leave the Receiver pool more than five times the Payer pool, which covers a 20% rise. If Payers do run out, returns stop until new ones join. See [Pool ratio cap](/protocol/pool-ratio-cap).
+  <Accordion title="Do Payers always have enough to pay Receivers?">
+    Usually, not always. Every gain is paid from USDCn already in the market's pot, so nothing can owe more than the pot holds. Fees rise steeply as Payers get scarce, which keeps the two sides in balance. If a price still rises further than Payers can cover, Receivers share the pot and get less than the price. See [What can go wrong](/how-null-works/what-can-go-wrong#when-a-pot-runs-short).
   </Accordion>
-  <Accordion title="Why can't I sell my Payer position?">
-    A **Sell** on Make can't take the Receiver pool past five times the Payer pool. You can sell the part above that line now, and the rest when Receivers sell or new Payers join. See [Make](/products/make#selling-can-wait).
+  <Accordion title="Can I always sell?">
+    Yes. No cap and no pause blocks a **Sell**. On Invest it is free. On Make the fee rises as Payers get scarce. See [Make](/products/make#leaving-has-a-price).
   </Accordion>
-  <Accordion title="How do I get out?">
-    **Sell** or **Withdraw**. What borrowers aren't using comes back right away, and the rest as loans are repaid.
+  <Accordion title="How do I get back to USDC?">
+    A **Sell** pays you in USDCn, which shows under **Save**. **Withdraw** on Save turns it into USDC.
   </Accordion>
   <Accordion title="Where do prices come from?">
-    Chainlink price feeds. A single jump above 20%, such as a stock split or a faulty print, is skipped rather than settled. See [Circuit breaker](/protocol/circuit-breaker).
+    Chainlink price feeds. There is no circuit breaker: the price the feed reports is the price used. Stock markets can use a feed adjusted for splits and dividends.
   </Accordion>
   <Accordion title="Is Null audited?">
-    Nethermind audited the core contracts in August 2026, and the report is public. Some newer contracts came after that review. See [Audits](/protocol/audits).
+    Nethermind audited an earlier version of the contracts in August 2026, and the report is public. The current contracts came after that review. See [Audits](/protocol/audits).
   </Accordion>
   <Accordion title="Which markets are live?">
-    The list on `/trade`. These docs use AAPLr, SPXr, BTCr and GOLDr as examples only.
+    The list on `/trade`. These docs use AAPLn, SPXn, BTCn and GOLDn as examples only.
   </Accordion>
 </AccordionGroup>

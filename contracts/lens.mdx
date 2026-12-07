@@ -1,14 +1,25 @@
 ---
-title: "NullV1Lens"
+title: "NullLens"
 sidebarTitle: "Lens"
-description: "Settlement-aware market simulation and collateral metrics for UIs and indexers."
+description: "Read-only market state, payer token values and collateral metrics for UIs and indexers."
 ---
 
-`NullV1Lens` projects market settlement without changing state. Prices passed to Lens must be nonzero and scaled by `1e36`.
+`NullLens` reads a market at a price without changing state. A market is passed by its id, the NullToken address, and the Lens finds `NullMidna` from the token. Prices are scaled by `1e36`.
+
+`NullLens` is not deployed on the published network. Run it with an `eth_call` state override that places its bytecode at an address of your choice. See [Frontend](/contracts/integration/frontend#read-with-a-state-override).
 
 ## Response types
 
 ```solidity
+struct NullSnapshot {
+    uint256 price;
+    uint256 units;
+    uint256 backing;
+    uint256 claim;
+    uint256 receiverAssets;
+    uint256 payerAssets;
+}
+
 struct MarketState {
     uint256 lastUpdate;
     uint256 receiverPool;
@@ -28,69 +39,117 @@ struct SimulateResponse {
 }
 ```
 
-- `state` is the projected settled state.
-- `totalAssets` is the collateral token balance held by the market before projection.
-- `receiverTotalSupply` and `payerTotalSupply` are the current pool share supplies.
-- `fundingRate` is the annualized funding APR from the market's FRM, WAD-scaled. Product copy treats this as yield share of collateral APR paid by receivers to payers.
-- `collateralRate` is the WAD-scaled supply APR computed for Morpho Vault V2 collateral (the vault yield that funds that product model).
-- `collateralSharePrice` is the WAD-scaled underlying-equivalent value of one collateral vault share.
+`NullSnapshot` is the native shape. Amounts are in collateral, except `price` and `units`.
 
-Within `simulateMarket`, each collateral metric is best-effort: a failed external walk produces zero for that field rather than reverting the whole response. Zero can therefore mean unavailable, not necessarily an economic value of zero.
+`MarketState` and `SimulateResponse` keep the tuple shape of the earlier Lens so existing readers keep decoding. Several fields have a new meaning:
 
-## State simulation
+| Field | Value |
+| --- | --- |
+| `state.lastUpdate` | `block.timestamp`. A market is always current. |
+| `state.receiverPool` | `receiverAssets` at the price. |
+| `state.payerPool` | `payerAssets` at the price. |
+| `state.protocolFees` | Always zero. |
+| `totalAssets` | `backing`. |
+| `receiverTotalSupply` | `units`. |
+| `payerTotalSupply` | `totalSupplyShares` of the current payer token. |
+| `fundingRate` | Equal to `collateralRate`. There is no funding model. |
+| `collateralRate` | WAD-scaled supply APR of the collateral vault. Zero when the read fails. |
+| `collateralSharePrice` | WAD-scaled value of one collateral share in its underlying. Zero when the read fails. |
+
+A zero collateral metric can mean unavailable, not an economic zero.
+
+## Market reads
 
 ```solidity
-function previewState(
-    address market
-) external view returns (MarketState memory);
+function previewSnapshot(address market) external view returns (NullSnapshot memory);
+function previewState(address market) external view returns (MarketState memory);
+function previewMarket(address market) external view returns (SimulateResponse memory);
 
-function simulateState(
-    address market,
-    uint256 externalPrice
-) external view returns (MarketState memory);
-
-function previewMarket(
-    address market
-) external view returns (SimulateResponse memory);
-
-function simulateMarket(
-    address market,
-    uint256 price
-) public view returns (SimulateResponse memory);
+function simulateState(address market, uint256 externalPrice) external view returns (MarketState memory);
+function simulateMarket(address market, uint256 price) public view returns (SimulateResponse memory);
 ```
 
-`previewState` and `previewMarket` use `market.oracle().priceView()`. The `simulate` variants use the caller-provided price. All four reconcile the current market collateral balance, read `frm.fundingRateView`, and apply funding and price settlement in memory.
+The `preview` functions use `oracle.price()` and revert while the oracle reverts, for example on a stale price. The `simulate` functions use the price you pass and revert with `ZeroOraclePrice()` for zero.
 
-These are projections at the block being queried. They do not update oracle storage or market state. A zero price reverts with `ZeroOraclePrice()`, and `priceView()` may retain the oracle implementation's own staleness and revert behavior.
+None of these simulate a settlement, because there is none. They read `units` and `backing` and compute the claim at the price.
+
+## Payer reads
+
+```solidity
+function previewPayerAssets(address market, address account) external view returns (uint256);
+function previewPayerShares(address market, uint256 shares) external view returns (uint256);
+```
+
+| Function | Returns |
+| --- | --- |
+| `previewPayerAssets` | The collateral `account`'s balance of the current payer token owns, at the current price. |
+| `previewPayerShares` | The collateral `shares` of the current payer token own, at the current price. |
+
+Both are before the Payer exit fee. Both revert while the oracle reverts and the market has NullToken in issue.
+
+## Oracle read
+
+```solidity
+struct BandResponse {
+    uint256 oraclePrice;
+    uint256 referencePrice;
+    uint256 pendingPrice;
+    uint256 pendingSince;
+    bool withinBand;
+}
+
+function previewBand(address market) external view returns (BandResponse memory);
+```
+
+Never reverts on the oracle. `oraclePrice` is zero when the oracle reverts, and `withinBand` is true when it returned a price. `referencePrice`, `pendingPrice` and `pendingSince` are always zero. There is no price band.
+
+## All markets
+
+```solidity
+function previewMidna(address midna) external view returns (
+    address[] memory markets,
+    NullSnapshot[] memory snapshots,
+    uint32[] memory caps,
+    address[] memory payers
+);
+```
+
+Returns every market of `midna` in creation order with its snapshot at the current price. For a market whose oracle reverts, the snapshot has only `units` and `backing`. `caps` is all zeros and `payers` is all zero addresses. Both are kept for the tuple shape.
 
 ## Collateral metrics
 
 ```solidity
-function computeCollateralSharePrice(
-    address collateral
-) external view returns (uint256);
+function computeCollateralSharePrice(address collateral) external view returns (uint256);
+function computeCollateralRate(address collateral) external view returns (uint256);
+function computeAdapterWeightedApr(address vault, address adapter)
+    external view returns (uint256 weightedApr, uint256 assets);
 ```
 
-Reads the ERC-4626 `asset()`, converts one whole collateral share using `convertToAssets`, and normalizes the result to `1e18` using the underlying token decimals. It reverts if the collateral does not provide the required ERC-20/ERC-4626 methods.
+| Function | Notes |
+| --- | --- |
+| `computeCollateralSharePrice` | Converts one whole share with `convertToAssets` and normalizes to `1e18` by the underlying's decimals. Reverts if the collateral is not an ERC-4626. |
+| `computeCollateralRate` | Allocation-weighted Morpho Vault V2 supply APR. Idle assets count at zero. Inspects at most 16 adapters and 64 markets per adapter, and skips adapters that revert, so it can understate. |
+| `computeAdapterWeightedApr` | Sum of `marketSupplyApr × expectedSupplyAssets` for one adapter, and the assets summed. Returns `(0, 0)` if the adapter does not belong to `vault`. |
+
+The Morpho market supply APR comes from the adaptive-curve IRM's per-second borrow rate, annualized over `31_536_000` seconds and multiplied by utilization. It does not subtract the Morpho market fee.
+
+## NullBalancesLib
+
+Solidity integrations can use the library the Lens is built on:
 
 ```solidity
-function computeCollateralRate(
-    address collateral
-) external view returns (uint256);
+using NullBalancesLib for INullMidna;
+
+midna.price(id);
+midna.priceAt(id, timestamp);
+midna.snapshot(id);
+midna.snapshotAt(id, price);
+midna.payerAssets(id);
+midna.payerSharesOf(id, account);
+midna.payerAssetsOf(id, account);
+midna.toPayerAssets(id, shares);
+midna.previewDeposit(id, assets, price); // (shares, fee)
+midna.previewRedeem(id, shares, price);
 ```
 
-Computes the allocation-weighted Morpho Vault V2 supply APR. It inspects at most 16 adapters and 64 market IDs per adapter. A vault with zero total assets returns zero; incompatible collateral can revert.
-
-```solidity
-function computeAdapterWeightedApr(
-    address vault,
-    address adapter
-) external view returns (
-    uint256 weightedApr,
-    uint256 assets
-);
-```
-
-Returns the sum of `marketSupplyApr * expectedSupplyAssets` and the summed expected supply assets for the inspected adapter markets. If `adapter.parentVault() != vault`, it returns `(0, 0)`. `computeCollateralRate` sums `weightedApr` and divides by the vault's total assets.
-
-Morpho market supply APR is derived from the adaptive-curve IRM's per-second borrow rate, annualized over `31_536_000` seconds and multiplied by utilization. The calculation does not subtract the Morpho market fee.
+`priceAt` returns the pinned price if a ticket already stored it, and the oracle's report otherwise. `previewDeposit` and `previewRedeem` are for the Receiver side.

@@ -1,192 +1,115 @@
 ---
 title: "Depositing"
 sidebarTitle: "Depositing"
-description: "Deposit collateral into Receiver and/or Payer pools via the router or direct ERC-4626, with previews, slippage, deadlines, and oracle update data."
+description: "Enter the Receiver or Payer side with a deposit or a mint ticket, through the router or NullMidna."
 ---
 
-Depositing supplies collateral to the Receiver pool, the Payer pool, or both. Use a router for production UIs. It supports both sides in one transaction, deadlines, minimum shares, oracle updates, and ERC-4626 collateral wrapping.
+Entering a side is a ticket that pays collateral in. A deposit fixes the collateral. A mint fixes the tokens. Both are committed first and settled at the report 12 seconds later. See [Tickets](/protocol/tickets).
 
-Use `NullV1Router`. Chainlink updates are fee-less. See [Router](/developers/router).
+## Choose the call
 
-## Choose the input token
+| You hold | You want | Call |
+| --- | --- | --- |
+| USDC | Spend an exact amount | `router.commitIn(market, side, usdcAmount, receiver)` |
+| USDC | Receive an exact token amount | `router.commitOut(market, side, shares, maxUsdc, receiver)` |
+| `USDCn` | Spend an exact amount | `midna.commit(market, side, Deposit, amount, 0, receiver)` |
+| `USDCn` | Receive an exact token amount | `midna.commit(market, side, Mint, shares, maxIn, receiver)` |
 
-Read the market's `collateral()` before building the transaction. Then probe that token's ERC-4626 `asset()` function:
+`side` is `0` for Receiver and `1` for Payer. The router pulls USDC from your Permit2 allowance. `NullMidna` pulls `USDCn` from a plain ERC-20 allowance.
 
-| Market collateral                   | Router input                           | Amount units      | Approval                                 |
-| ----------------------------------- | -------------------------------------- | ----------------- | ---------------------------------------- |
-| `asset()` reverts or is unavailable | Market collateral token                | Market collateral | Approve the router for market collateral |
-| `asset()` succeeds                  | Vault underlying returned by `asset()` | Vault underlying  | Approve the router for the underlying    |
+## What each side pays
 
-The router uses the same detection rule. A successful `asset()` call selects the ERC-4626 path. If another required vault call then fails, the transaction reverts rather than falling back to plain ERC-20 handling.
+| Side | Fee | Tokens minted |
+| --- | --- | --- |
+| Receiver | Receiver entry fee, from the market's Fee Rate Manager | NullToken at the pinned price |
+| Payer | None | Payer tokens at the payer token value |
 
-For generic ERC-4626 collateral, name the unit pipeline by role:
-
-```text
-underlying → collateralVault shares → Receiver or Payer pool shares
-```
-
-## Quote the complete unit pipeline
-
-For plain ERC-20 collateral:
-
-```text
-router input (collateral) → pool.previewDeposit(collateral) → pool shares
-```
-
-For ERC-4626 collateral:
-
-```text
-router input (underlying)
-  → collateralVault.previewDeposit(underlying)
-  → pool.previewDeposit(vault shares)
-  → pool shares
-```
-
-Apply slippage once, to the final pool-share quote:
+## Deposit: exact collateral in
 
 ```ts
-const BPS = 10_000n;
-const slippageBps = 50n; // 0.50%
-
-function applySlippageFloor(quotedOutput: bigint): bigint {
-  return (quotedOutput * (BPS - slippageBps)) / BPS;
-}
-```
-
-Pool previews include the entry fee but use the last settled market state. Execution settles first, so funding, price PnL, reconciliation, or another transaction can change the result. For a settlement projection, use `NullV1Lens.previewMarket`; still enforce router minimums.
-
-## ERC-4626 collateral example
-
-This example deposits `1,000` underlying units into the Receiver pool of a published market whose collateral is an ERC-4626 vault. It assumes configured `publicClient`, `walletClient`, and `account` objects. Populate every address from [Deployments](/developers/deployments); do not use placeholders in a transaction.
-
-```ts
-import { parseAbi, parseUnits, type Address } from "viem";
-
-interface DepositConfig {
-  market: Address;
-  router: Address;
-  collateralVault: Address;
-  underlying: Address;
-}
-
-declare const config: DepositConfig;
-
-const marketAbi = parseAbi([
-  "function collateral() view returns (address)",
-  "function receiverPool() view returns (address)",
-]);
-const erc20Abi = parseAbi([
-  "function decimals() view returns (uint8)",
-  "function balanceOf(address account) view returns (uint256)",
-  "function approve(address spender, uint256 amount) returns (bool)",
-]);
-const vaultAbi = parseAbi([
-  "function asset() view returns (address)",
-  "function previewDeposit(uint256 assets) view returns (uint256 shares)",
-]);
-const poolAbi = parseAbi([
-  "function previewDeposit(uint256 assets) view returns (uint256 shares)",
-  "function deposit(uint256 assets, address receiver) returns (uint256 shares)",
-]);
-const routerAbi = parseAbi([
-  "function depositMarket(address market, uint256 receiverAssets, uint256 payerAssets, uint256 minReceiverShares, uint256 minPayerShares, uint256 deadline, bytes[] updateData) returns (uint256 receiverShares, uint256 payerShares)",
-]);
-
-const [collateral, receiverPool, underlying] = await Promise.all([
-  publicClient.readContract({
-    address: config.market,
-    abi: marketAbi,
-    functionName: "collateral",
-  }),
-  publicClient.readContract({
-    address: config.market,
-    abi: marketAbi,
-    functionName: "receiverPool",
-  }),
-  publicClient.readContract({
-    address: config.collateralVault,
-    abi: vaultAbi,
-    functionName: "asset",
-  }),
-]);
-
-if (collateral.toLowerCase() !== config.collateralVault.toLowerCase()) {
-  throw new Error("Configured collateral vault does not match the market");
-}
-if (underlying.toLowerCase() !== config.underlying.toLowerCase()) {
-  throw new Error("Configured underlying does not match collateralVault.asset()");
-}
-
-const underlyingDecimals = await publicClient.readContract({
-  address: config.underlying,
-  abi: erc20Abi,
-  functionName: "decimals",
-});
-const receiverAssets = parseUnits("1000", underlyingDecimals);
-const payerAssets = 0n;
-const quotedVaultShares = await publicClient.readContract({
-  address: config.collateralVault,
-  abi: vaultAbi,
-  functionName: "previewDeposit",
-  args: [receiverAssets],
-});
-const quotedPoolShares = await publicClient.readContract({
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "previewDeposit",
-  args: [quotedVaultShares],
-});
-const minReceiverShares = (quotedPoolShares * (10_000n - 50n)) / 10_000n;
-
-const approvalHash = await walletClient.writeContract({
-  account,
-  address: config.underlying,
-  abi: erc20Abi,
-  functionName: "approve",
-  args: [config.router, receiverAssets],
-});
-await publicClient.waitForTransactionReceipt({ hash: approvalHash });
-
-const updateData: readonly `0x${string}`[] = []; // only when the stored price is usable
-await walletClient.writeContract({
+const hash = await walletClient.writeContract({
   account,
   address: config.router,
   abi: routerAbi,
-  functionName: "depositMarket",
+  functionName: "commitIn",
+  args: [config.market, Side.Receiver, parseUnits("100", 6), account],
+});
+```
+
+The router wraps the USDC into `USDCn` at the vault's rate when the commit is included, and commits a deposit of exactly those shares.
+
+<Warning>
+A deposit has no minimum output. The price is the report 12 seconds after the commit and the fee is worked out at the settle. Use a mint when you need a bound.
+</Warning>
+
+A deposit is refunded at the settle when it would mint nothing. On the Receiver side that happens when the fee is the whole amount, for example when the market has no Payers. On the Payer side it happens when the pot is short and the deposit does not cover the gap.
+
+## Mint: exact tokens out
+
+```ts
+const routerMintAbi = parseAbi([
+  "function commitOut(address market, uint8 side, uint256 shares, uint256 maxUsdc, address receiver) returns (uint256 ticketId)",
+]);
+
+const hash = await walletClient.writeContract({
+  account,
+  address: config.router,
+  abi: routerMintAbi,
+  functionName: "commitOut",
   args: [
     config.market,
-    receiverAssets,
-    payerAssets,
-    minReceiverShares,
-    0n,
-    BigInt(Math.floor(Date.now() / 1000) + 5 * 60),
-    updateData,
+    Side.Receiver,
+    parseUnits("0.05", 18), // 0.05 ETHn
+    parseUnits("200", 6),   // at most 200 USDC
+    account,
   ],
 });
 ```
 
-Set a side's assets and minimum shares to `0n` to skip it. A zero minimum on an active side disables slippage protection.
+The router wraps all of `maxUsdc` and escrows it. The settle uses what the trade needs and returns the rest to `receiver` as `USDCn`. If the escrow does not cover the trade, the whole ticket is refunded as `USDCn`.
 
-## Deadline and update data
+`maxUsdc` is your limit price. Size it from the current price and fee plus the move you accept.
 
-`deadline` is Unix time in seconds. The router reverts with `TransactionTooOld(deadline)` when `block.timestamp > deadline`.
+## Estimate before you commit
 
-Use nonempty `updateData` when the market requires a fresh push update. Fetch payloads from the oracle's data source:
+You cannot know the result at commit time. You can estimate it at the current price.
 
-- [Chainlink update requirements](/contracts/oracles/chainlink#nonpayable-fee-zero-routing)
+| Estimate | How |
+| --- | --- |
+| Receiver deposit | `NullLens.previewSnapshot(market)` for the split, then `frm.feeView(receiverAssets, payerAssets, amount, 0)`. NullToken out is `convertToAssets(amount − fee) × 10^(54 − quoteDecimals) / price`. |
+| Payer deposit | `amount × (totalSupplyShares + 1e6) / (payerAssets + 1)`, rounded down. |
 
-Pass `[]` only when the oracle's stored price is usable. Do not attach ETH to `depositMarket`.
+`NullBalancesLib.previewDeposit` does the Receiver calculation in Solidity. All amounts here are `USDCn`. Convert USDC with `usdcn.previewDeposit` first. See [Frontend](/contracts/integration/frontend).
 
-## Direct ERC-4626 deposit
+## Settle
 
-Direct pool calls always use **market collateral units**. For ERC-4626 collateral, deposit `underlying` into `collateralVault` first, then approve the selected pool to spend the resulting vault shares.
+```ts
+const report = await fetchReport(feedId, pin); // pin = commit block timestamp + 12
+await walletClient.writeContract({
+  account,
+  address: config.router,
+  abi: routerAbi,
+  functionName: "execute",
+  args: [market.oracle, [report], ticketId],
+});
+```
 
-After the vault deposit confirms, use the actual `collateralVault` share balance received as the pool's `assets` input. Do not reuse the original `underlying` amount: underlying units and vault-share units can differ.
+`execute` returns the tokens minted, or zero if the ticket was refunded. Read the outcome from the events:
 
-The direct call has no router deadline, output floor, oracle payload, or automatic vault wrap. Add those safeguards in your integration.
+| Event | Meaning |
+| --- | --- |
+| `Deposit(ticketId, id, owner, receiver, assets, shares)` | A Receiver entry traded. `assets` includes the fee. |
+| `Supply(ticketId, id, caller, onBehalf, assets, shares)` | A Payer entry traded. |
+| `TicketRefunded(ticketId, amount)` | The ticket did not trade. `amount` of `USDCn` went back to `receiver`. |
 
-A Receiver deposit, direct or through the router, reverts with `ERC4626ExceededMaxDeposit` if it would leave the Receiver pool larger than 5 times the Payer pool. Read `maxDeposit` on the Receiver pool first. See [Pool ratio cap](/contracts/pool#pool-ratio-cap).
+For a ticket committed through the router, `owner` and `caller` are the router. Use `receiver` to find the user.
 
-## Related
+## Checklist
 
-[Redeeming](/developers/redeeming) · [Pools](/developers/pools) · [Settlement](/protocol/settlement) · [Deployments](/developers/deployments)
+| Check | Why |
+| --- | --- |
+| The market's collateral is the router's collateral | Otherwise the router reverts with `WrongCollateral`. |
+| The Permit2 allowance covers the USDC | Otherwise the pull reverts. |
+| `receiver` is the user, not the router | Tokens and refunds go to `receiver`. |
+| The UI handles a refund | A refund arrives as `USDCn`, not USDC. |
+| The UI handles an expired ticket | After one hour only `refund` works. |

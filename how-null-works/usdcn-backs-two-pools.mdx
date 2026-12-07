@@ -1,50 +1,61 @@
 ---
 title: "USDCn backs two pools"
 sidebarTitle: "USDCn backs two pools"
-description: "Every Null market has two pools. Receivers follow the price. Payers take the other side, for interest and fees."
+description: "Every Null market is one pot of USDCn with two sides. Receivers follow the price. Payers take the other side, for interest and fees."
 ---
 
-This is the second layer. A market takes USDCn from the [Collateral Vault](/how-null-works/usdc-becomes-usdcn) and holds it in two pools. Receivers get the price return of an asset, such as Apple, without owning it. Payers take the other side. When the price rises, Payers pay Receivers. When it falls, Receivers pay Payers.
+This is the second layer. A market takes USDCn from the [Collateral Vault](/how-null-works/usdc-becomes-usdcn) and holds it in one pot. The pot has two sides, which the app shows as two pools. Receivers get the price return of an asset, such as Apple, without owning it. Payers take the other side. When the price rises, Payers pay Receivers. When it falls, Receivers pay Payers.
 
-<Frame>
-  <img className="block dark:hidden" src="/images/two-pools.svg" alt="Every Null market has two pools. The Receiver Pool gains when the price rises and the Payer Pool gains when it falls. Gains and losses move between them at the oracle price, and the interest on Receiver deposits, plus Receivers' opening and closing fees, goes to the Payer Pool." />
-  <img className="hidden dark:block" src="/images/two-pools-dark.svg" alt="Every Null market has two pools. The Receiver Pool gains when the price rises and the Payer Pool gains when it falls. Gains and losses move between them at the oracle price, and the interest on Receiver deposits, plus Receivers' opening and closing fees, goes to the Payer Pool." />
-</Frame>
+Nobody borrows the asset and nobody holds it for you. The pot is only ever divided in two.
 
-Nobody borrows the asset and nobody holds it for you. When the price moves, the market moves USDCn from one pool to the other.
+## How the pot is divided
+
+```text
+Receivers' share = synthetics in issue × price
+Payers' share    = the pot − Receivers' share
+```
+
+One synthetic is one unit of the asset: one AAPLn is one Apple share's worth of USDCn. The Receivers' share is whatever that comes to at the current price. Payers own the rest.
+
+Nothing has to move when the price changes. The same pot is simply read at the new price, so a market nobody touches is always up to date.
 
 ## The two sides
 
 | Side | You get | You give |
 | --- | --- | --- |
-| Receiver | The price return, as a token in your wallet. No borrowing, so no margin calls. | Your deposit's interest, and a fee each time you buy or sell. Both go to Payers. |
-| Payer | Interest on both pools, plus the Receivers' fees. See [Make](/products/make). | The price return: you pay Receivers when it rises. |
+| Receiver | The price return, as a token in your wallet. No borrowing, so no margin calls. | Your deposit's interest, and a fee when you buy. Both go to Payers. |
+| Payer | Interest on the whole pot, plus the fees. See [Make](/products/make). | The price return: you pay Receivers when it rises. |
 
 ## A price move
 
-A Receiver deposits $100 and a Payer $50. The asset rises 10%, so $10 moves from the Payer pool to the Receiver pool. The Receiver now has $110 and the Payer $40. If the asset falls, money moves the other way.
+A Receiver deposits $100 and a Payer $50. The asset rises 10%, so the Receivers' share of the pot grows by $10 and the Payers' share shrinks by $10. The Receiver now has $110 and the Payer $40. If the asset falls, it goes the other way.
 
 <Frame caption="Each dot is $1. Fees not included.">
   <img className="block dark:hidden" src="/images/price-move.svg" alt="A Receiver deposits 100 dollars and a Payer 50. The price rises 10 percent, so 10 dollars move from the Payer pool to the Receiver pool. The Receiver ends with 110 dollars and the Payer with 40." />
   <img className="hidden dark:block" src="/images/price-move-dark.svg" alt="A Receiver deposits 100 dollars and a Payer 50. The price rises 10 percent, so 10 dollars move from the Payer pool to the Receiver pool. The Receiver ends with 110 dollars and the Payer with 40." />
 </Frame>
 
-The $50 Payer was backing $100 of Receivers, so it lost twice the price move. That ratio, `R / P`, is the Receiver pool over the Payer pool. It sets how hard prices hit a Payer, and how much interest each Payer dollar earns.
+The $50 Payer was backing $100 of Receivers, so it lost twice the price move. That ratio, `R / P`, is the Receivers' share over the Payers' share. It sets how hard prices hit a Payer, how much interest each Payer dollar earns, and what the fees are.
 
-## The Receiver share is a synthetic
+## Two tokens
 
-What a Receiver holds is a Receiver Pool share, named after its asset: AAPLr for Apple, SPXr for the S&P 500. We call it a synthetic. It is an ordinary token, so a wallet, an exchange or a lending market can use it like any other. It is a claim on USDCn in the pool, not a share of Apple: no votes and no dividends, unless the price feed includes them.
+| Token | Example | What it is |
+| --- | --- | --- |
+| Synthetic | AAPLn, SPXn, ETHn | What a Receiver holds. One token follows one unit of the asset. |
+| Payer token | AAPLp1, ETHp1 | What a Payer holds. A slice of the Payers' share of the pot. |
+
+Both are ordinary tokens, so a wallet, an exchange or a lending market can use them like any other. A synthetic is a claim on USDCn in the pot, not a share of Apple: no votes and no dividends, unless the price feed includes them.
 
 ## How a market runs
 
 | Part | How it works |
 | --- | --- |
-| Prices | Chainlink price feeds, read fresh before every buy and sell. |
-| Settlement | Gains, losses and interest move between the pools at that price, then your trade goes through. |
-| Backing | Settlement only moves USDCn that is already in the pools. Nobody can end up owing money, and a Receiver can never gain more than the Payers hold. |
-| Pool ratio cap | The Receiver pool can be at most five times the Payer pool. A **Buy** on Invest or a **Sell** on Make that would go past that is blocked. See [Pool ratio cap](/protocol/pool-ratio-cap). |
-| If Payers run out | Returns stop until new Payers join. Missed moves are not made up. |
-| Big jumps | A single move of more than 20% is skipped, not settled. See [Circuit breaker](/protocol/circuit-breaker). |
-| Fixed rules | A market's collateral, price feed and funding model are set when it is created. |
+| Prices | Chainlink price feeds. |
+| Orders | A **Buy** or **Sell** is placed first, then filled a few seconds later at the price reported 12 seconds after you placed it. Nobody knows that price when the order is placed, so nobody can trade on a price the market hasn't seen. |
+| Unfilled orders | An order not filled within an hour can only be refunded. You get back what you put in. |
+| Fees | Charged when you buy a synthetic and when you leave the Payer side. They rise as Payers get scarce, and they stay in the pot for Payers. See [What it costs](/how-null-works/what-it-costs). |
+| Backing | Every position is paid from USDCn already in its own pot. Nobody can end up owing money, and one market can never draw on another. |
+| If the pot runs short | If the price rises so far that the pot holds less than Receivers are owed, Receivers share the whole pot and the Payer token is worth nothing. See [What can go wrong](/how-null-works/what-can-go-wrong). |
+| Fixed rules | A market's collateral, price feed and fee model are set when it is created and never change. There is no cap, no pause and no circuit breaker. |
 
-Next: [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho), where synthetics are lent and borrowed.
+Next: [What it costs](/how-null-works/what-it-costs).

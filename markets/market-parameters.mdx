@@ -1,62 +1,71 @@
 ---
 title: "Market parameters"
 sidebarTitle: "Market parameters"
-description: "A market is the pair (collateral, oracle). Fees are the only parameters the factory owner can change."
+description: "A market is the pair (collateral, oracle). Its Fee Rate Manager is fixed at creation."
 ---
 
-A market is uniquely identified by two addresses, fixed when the factory creates it:
+A market is uniquely identified by two addresses, fixed when Midna creates it:
 
 ```text
 (collateral, oracle)
 ```
 
-`factory.getMarket(collateral, oracle)` returns that market, or the zero address when the pair does not exist. A live market has no setter for either dependency. A different collateral or a different oracle is a different market.
+`midna.marketOf(collateral, oracle)` returns that market's NullToken address, or the zero address when the pair does not exist. A live market has no setter for either dependency. A different collateral or a different oracle is a different market.
 
 ## Identity
 
-<ParamField path="collateral" type="IERC20" required>
-  ERC-20 held by the market. Accounting is in raw units of this token. It is an ERC-4626 vault share with 18 decimals, because the pool floor `MIN_POOL_ASSETS` is a fixed `1e18` raw units. On the current deployment the collateral is `USDCn`, a Morpho Vault V2 over USDC.
+<ParamField path="collateral" type="IERC4626" required>
+  ERC-4626 vault share held in the pot. Accounting is in raw units of this token. On the current deployment the collateral is `USDCn`, a Morpho Vault V2 over USDC.
 </ParamField>
 
 <ParamField path="oracle" type="INullOracle" required>
-  Price of one Receiver unit, scaled by `1e36`. A zero price reverts. Crypto markets use `NullChainlinkOracleV3` (one 24/7 Data Streams feed). Equity markets use `NullChainlinkOracle` (schema v11). See [Oracles](/markets/oracles).
+  Price of one NullToken unit, scaled by `1e36`, in the collateral's underlying. A zero price reverts. Crypto markets use `NullChainlinkOracleV3`. Equity markets use `NullChainlinkOracle`. See [Oracles](/markets/oracles).
+</ParamField>
+
+<ParamField path="frm" type="address" required>
+  Fee Rate Manager set once at creation. It must already be enabled on Midna. `address(0)` charges no fee, and Midna does not call it. The reference model is `NullPotentialFrm`. See [Fees](/protocol/fees).
 </ParamField>
 
 <Warning>
-A market has no `asset()` accessor and no `frm()` accessor. Read `market.collateral()` for the collateral token. Each pool is an ERC-4626, so `pool.asset()` returns that same token.
+A market has no `asset()` accessor. Read `midna.market(id).collateral` for the vault share. The market id is the NullToken itself.
 </Warning>
 
-## Other fixed addresses
+## Other fixed fields
 
 | Field | Role |
 | --- | --- |
-| `factory` | Cloned and registered the market. Its owner sets fees. |
-| `receiverPool` | ERC-4626 whose shares are units of the tracked asset |
-| `payerPool` | ERC-4626 whose shares own the residual of the pot |
+| `id` | NullToken address. Derived from `(collateral, oracle)`. |
+| `payerToken` | ERC-20 share of the Payer side for the current generation |
+| `quoteDecimals` | Decimals of the collateral's underlying, stored at creation |
+| `generation` | Starts at 0. Advances when a Payer entry refills a short pot |
 
-Both pools are cloned at init and emitted in `CreateMarket`.
+Both tokens are cloned at creation and emitted in `CreateMarket` and `CreatePayerToken`.
 
 ## Fees
 
-The factory owner sets four fees with `setFees`. Each is capped at 250 bps. The contract default is 15 bps. The Sepolia ETH market is deployed at 20 bps on all four.
+There is no `setFees` and no protocol fee balance. The Fee Rate Manager prices Receiver entry and Payer exit only. Receiver redeem and Payer supply are free. Fees stay in the pot for Payers.
 
-| Accessor | Charged on |
-| --- | --- |
-| `receiverEntryFee()` | Receiver deposit |
-| `receiverExitFee()` | Receiver redeem |
-| `payerEntryFee()` | Payer deposit |
-| `payerExitFee()` | Payer redeem |
-
-Receiver fees increase the residual, so they accrue to Payers. Payer fees accrue to `protocolFees`, which the factory owner can sweep.
+The reference model uses `Phi = k · R⁴ / (4 · P³)` with `k = 5` bps. The rate rises with `R / P`. See [Fees](/protocol/fees) and [Potential FRM](/contracts/potential-frm).
 
 ## What Payers earn
 
-There is no funding-rate parameter. Payers earn the vault yield on the whole pot and the Receiver fees, and they pay the Receivers' price gain. See [Payer yield](/protocol/funding-rate-model).
+There is no funding-rate parameter. Payers own the residual of the pot: vault yield on the whole pot plus Receiver fees, minus the Receivers' price gain. See [Payer yield](/protocol/payer-yield).
 
 ```solidity
-address factory = market.factory();
-address collateral = market.collateral();
-address oracle = market.oracle();
-address receiverPool = market.receiverPool();
-address payerPool = market.payerPool();
+address id = midna.marketOf(collateral, oracle);
+Market memory m = midna.market(id);
+address nullToken = id;
+address payerToken = m.payerToken;
+address oracle = address(m.oracle);
+address frm = m.frm;
+IERC4626 collateral = m.collateral;
 ```
+
+## What Midna does not store per market
+
+| Absent field | Why |
+| --- | --- |
+| Entry and exit fee basis points | The FRM computes fees from the pot at settle |
+| `protocolFees` | Midna holds no protocol fee balance |
+| Last settled price | The claim is read at the pinned report. Nothing is written on a price move |
+| Pool ratio cap | There is no deposit or redeem cap |

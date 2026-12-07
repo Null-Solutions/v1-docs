@@ -8,68 +8,49 @@ Use these pages as source context when asking an assistant to reason about or ge
 
 ## Recommended context
 
-**Protocol**
-
-- [Protocol overview](/protocol/overview)
-- [Settlement](/protocol/settlement)
-- [Funding-rate model](/protocol/funding-rate-model)
-- [Collateral](/protocol/collateral)
-- [Morpho integration](/protocol/morpho-integration)
-- [Fees](/protocol/fees)
-- [Circuit breaker](/protocol/circuit-breaker)
-- [Audits](/protocol/audits)
-
-**Integration**
-
-- [Developer overview](/developers/overview)
-- [Quickstart](/developers/quickstart)
-- [Depositing](/developers/depositing)
-- [Redeeming](/developers/redeeming)
-- [Pools](/developers/pools)
-- [Router](/developers/router)
-- [Morpho router](/developers/morpho-router)
-- [Oracles](/markets/oracles)
-- [Chainlink Data Streams](/contracts/oracles/chainlink)
-- [Deployments](/developers/deployments)
-
-**Product language**
-
-- [Two pools](/how-null-works/usdcn-backs-two-pools) and [The big picture](/how-null-works/null-is-four-layers)
-- [Save](/products/save), [Invest](/products/invest), [Make](/products/make), [Trade](/products/trade)
+| Area | Pages |
+| --- | --- |
+| Protocol | [Protocol overview](/protocol/overview), [Accounting](/protocol/accounting), [Tickets](/protocol/tickets), [Payer yield](/protocol/payer-yield), [Collateral](/protocol/collateral), [Fees](/protocol/fees), [Audits](/protocol/audits) |
+| Integration | [Developer overview](/developers/overview), [Quickstart](/developers/quickstart), [Depositing](/developers/depositing), [Redeeming](/developers/redeeming), [Tokens](/developers/tokens), [Router](/developers/router), [Oracles](/markets/oracles), [Deployments](/developers/deployments) |
+| Reference | [NullMidna](/contracts/midna), [NullToken](/contracts/null-token), [NullRouter](/contracts/router), [NullPotentialFrm](/contracts/potential-frm), [Chainlink Data Streams](/contracts/oracles/chainlink) |
+| Product language | [The big picture](/how-null-works/null-is-two-layers), [Two pools](/how-null-works/usdcn-backs-two-pools), [Save](/products/save), [Invest](/products/invest), [Make](/products/make) |
 
 ## Terms to preserve
 
 | Term | Meaning |
 | --- | --- |
-| **Receiver** | Pool that receives the oracle return and pays collateral yield as funding |
-| **Payer** | Negative-size position in the Receiver pool, with the market's collateral inside it. Short scale is `R/P` |
-| **Coverage `P/R`** | Payer assets divided by Receiver assets |
-| **FRM** | Funding-rate model stored on the market. Current model pays vault yield to Payers and does not go negative |
-| **Funding** | Vault yield on the Receiver pool, paid to Payers |
-| **Buy / Sell** | App words for pool deposit and redeem |
+| **Midna** | `NullMidna`, the one contract that holds every market |
+| **Market** | The pair `(collateral, oracle)`. Its id is the address of its NullToken |
+| **Pot** | `backing`: the collateral one market holds |
+| **Receiver** | Holds the NullToken. Owed `units × price` out of the pot |
+| **Payer** | Holds the payer token. Owns the pot beyond the Receivers' claim |
+| **NullToken** | The Receiver token, symbol `<baseSymbol>n`, 18 decimals. One token is one unit of the asset |
+| **Payer token** | The Payer token, symbol `<baseSymbol>p<n>`. `n` is the generation, from one |
+| **Ticket** | A committed trade. Settled at the report 12 seconds after the commit, or refunded after one hour |
+| **Pin** | The commit timestamp plus 12 seconds. The second whose report prices the ticket |
+| **FRM** | Fee Rate Manager. Prices Receiver entries and Payer exits. It is not a funding-rate model |
+| **Coverage `P / R`** | Payer assets divided by Receiver assets |
+| **Short scale `R / P`** | Receiver assets divided by Payer assets |
 | **USDCn** | Share of the Null Collateral Vault, a Morpho Vault V2 over USDC. Collateral in every market |
-| **Null Savings Vault** | Morpho vault that holds `USDCn` and lends it into each market's long book |
-| **Long / short book** | Morpho markets per synthetic: `USDCn \| Xr` lends Receiver shares against `USDCn`; `lentXr \| USDCn` lends `USDCn` against `lentXr`, the share of a Null-curated Morpho vault that lends `Xr` into the short book |
-| **lentXr** | A synthetic while it is lent into its short book, as a vault share. Invest holdings are held this way by default; it is the long book's collateral |
-| **Trade** | Morpho long or short via `NullV1MorphoRouter` |
+| **Buy / Sell** | App words for a ticket that enters or leaves a side |
 
 ## Guardrails
 
-- Discover markets by `(collateral, oracle, frm)`. Do not invent pool addresses.
-- Read pool addresses from the market or from `CreateMarket`.
-- Keep coverage `P/R` distinct from short scale `R/P`. Neither is a funding rate. Do not describe Payer as a leverage slider.
-- Handle zero denominators. Do not report either ratio as finite when its denominator is zero.
-- Treat shares as ERC-4626. Share decimals equal collateral decimals plus 2. Only `deposit` and `redeem` work; `mint` and `withdraw` revert.
-- Assume every pool write settles the market first.
-- Pass slippage floors and deadlines on router calls.
-- Route Chainlink updates through `NullV1Router`. Do not attach `msg.value`.
-- Convert units when collateral is ERC-4626. The router takes underlying. Pool previews take vault shares.
-- Fetch signed oracle payloads from Chainlink. Never fabricate `updateData`.
-- Do not invent a Null SDK, a REST trading API, or unpublished addresses.
-- Copy constants from [Deployments](/developers/deployments) only after they are listed. If a constant is missing, stop.
+- Discover markets from `midna.markets()`, `midna.marketOf(collateral, oracle)` or `CreateMarket`. Do not invent addresses.
+- Read `payerToken` from `midna.market(id)` each time. It changes when the generation advances.
+- Treat every trade as two transactions: `commit`, then `settle` at least 12 seconds later. Never generate a single-transaction buy or sell.
+- Fetch the signed report for the pin from Chainlink Data Streams and push it before `settle`. Never fabricate `updateData`.
+- After one hour a ticket can only be refunded. Handle that state.
+- A deposit and a redeem have no minimum output. Use a mint or a withdraw with `maxIn` for a bound.
+- `NullMidna` takes and pays `USDCn`. Convert with the vault's own functions. Do not assume one share is one dollar or that decimals match.
+- The router pulls through Permit2 allowances, not ERC-20 allowances to the router.
+- A Payer exit goes to `midna.commit` directly. The router has no function for it.
+- Keep coverage `P / R` distinct from short scale `R / P`. Neither is a funding rate. Handle zero denominators.
+- Do not attach `msg.value` to any call.
+- Do not invent a Null SDK, a REST trading API, or unpublished addresses. If a constant is missing from [Deployments](/developers/deployments), stop.
 
 ## What not to invent
 
-There is no published partner API, no order book, and no Null liquidation engine. Invest gains move only from collateral already in the market. Trade liquidation is Morpho's, at that book's LLTV.
+There is no factory, no pool contract, no ERC-4626 pool share, no `depositMarket` or `redeemMarket`, no settlement call, no funding-rate model, no circuit breaker, no pool ratio cap, no protocol fee, no pause and no upgrade path. There is no lending or leverage layer in this stack.
 
-Factory `createMarket` does not take an allow-list argument. Do not generate approval checks that the current factory does not have.
+`createMarket` takes `(collateral, oracle, frm)`. The `frm` must be one the owner has enabled.

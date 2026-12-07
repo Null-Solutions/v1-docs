@@ -1,168 +1,183 @@
 ---
 title: "Indexer integration"
 sidebarTitle: "Indexer"
-description: "Discover Null markets from the factory, index pool events, and batch current-state reads with Lens or Multicall."
+description: "Discover Midna markets, index ticket and token events, and batch current-state reads with Lens or Multicall."
 ---
 
-Build integrations from public onchain interfaces. Discover markets from the factory, index market and pool events for history, and use Lens or Multicall for current projections.
+Build integrations from public onchain interfaces. Discover markets from Midna, index market and ticket events for history, and use Lens or Multicall for current projections.
 
 ## Discover markets
 
-Start at the canonical factory deployment block listed under [Deployments](/developers/deployments). Do not guess a start block or reuse one from another network.
+Start at the Midna creation block listed under [Deployments](/developers/deployments). Do not guess a start block or reuse one from another network.
 
 ```solidity
 event CreateMarket(
+    address indexed id,
     address indexed collateral,
     address indexed oracle,
-    address market,
-    address receiverPool,
-    address payerPool
+    address frm
+);
+
+event CreatePayerToken(
+    address indexed id,
+    address indexed payerToken,
+    uint32 generation
 );
 ```
 
-Persist every `CreateMarket` field. A market's identity is the exact `(collateral, oracle)` pair. Verify a record with `factory.getMarket(collateral, oracle)`.
+Persist every `CreateMarket` field. A market's identity is the exact `(collateral, oracle)` pair. Verify a record with `midna.marketOf(collateral, oracle)`.
 
-Subscribe to both pool addresses immediately so early share transfers are not missed. Do not hardcode per-market pools.
+Subscribe to the NullToken (`id`) and the current `payerToken` immediately so early transfers are not missed. Re-subscribe when `CreatePayerToken` fires for that market.
 
 ```ts
 import { parseAbiItem, type Address } from "viem";
+import { sepolia } from "viem/chains";
 
 interface IndexerConfig {
-  chainId: 1;
-  factory: Address;
-  factoryStartBlock: bigint;
+  chainId: typeof sepolia.id;
+  midna: Address;
+  midnaStartBlock: bigint;
 }
 
-// Populate from canonical published Ethereum deployment data.
 declare const config: IndexerConfig;
 
 const createMarketEvent = parseAbiItem(
-  "event CreateMarket(address indexed collateral, address indexed oracle, address market, address receiverPool, address payerPool)",
+  "event CreateMarket(address indexed id, address indexed collateral, address indexed oracle, address frm)",
 );
 
 const logs = await publicClient.getLogs({
-  address: config.factory,
+  address: config.midna,
   event: createMarketEvent,
-  fromBlock: config.factoryStartBlock,
+  fromBlock: config.midnaStartBlock,
   toBlock: "latest",
 });
 
 const discoveredMarkets = logs.flatMap((log) => {
-  const { collateral, oracle, market, receiverPool, payerPool } = log.args;
-  if (!collateral || !oracle || !market || !receiverPool || !payerPool) {
-    return [];
-  }
-
-  return [{ collateral, oracle, market, receiverPool, payerPool }];
+  const { id, collateral, oracle, frm } = log.args;
+  if (!id || !collateral || !oracle) return [];
+  return [{ id, collateral, oracle, frm: frm ?? null }];
 });
 ```
 
-Persist `discoveredMarkets` with idempotent writes keyed by chain ID, factory address, and market address. Handle chain reorganizations by retaining block number, block hash, transaction hash, and log index.
+Persist `discoveredMarkets` with idempotent writes keyed by chain ID, Midna address, and market id. Handle chain reorganizations by retaining block number, block hash, transaction hash, and log index.
 
-## Index market state
-
-The market does not emit a settlement or circuit-breaker event. Read the claim from the collateral balance and the oracle price. Fee changes are still logged:
+## Index tickets and fills
 
 ```solidity
-event SetFees(
-    uint16 receiverEntryFee,
-    uint16 receiverExitFee,
-    uint16 payerEntryFee,
-    uint16 payerExitFee
-);
-event CollectFees(uint256 fee);
-```
-
-`UpdateState` fires when a pool action or `setFees` settles the market. `sweepFees` does not settle: it emits only `CollectFees`, and the `protocolFees` value in the last `UpdateState` stays stale until the next settlement, so subtract swept amounts yourself. There is no periodic permissionless settlement call. When `circuitBreakerFired` is true, the market records the new price but skips price PnL; funding still settles.
-
-Prices are `1e36`-scaled. Pool assets and protocol fees are raw market-collateral units. If collateral is ERC-4626, use Lens `collateralSharePrice` or vault conversion for underlying terms.
-
-## Track positions
-
-Index ERC-20 `Transfer` on both pools, plus ERC-4626:
-
-```solidity
-event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares);
-event Withdraw(
-    address indexed sender,
-    address indexed receiver,
+event TicketCommitted(
+    uint256 indexed ticketId,
+    address indexed id,
     address indexed owner,
+    uint8 side,
+    uint8 kind,
+    uint256 amount,
+    uint256 maxIn,
+    address receiver
+);
+event TicketRefunded(uint256 indexed ticketId, uint256 amount);
+event PinPrice(address indexed id, uint64 indexed timestamp, uint256 price);
+
+event Deposit(
+    uint256 indexed ticketId,
+    address indexed id,
+    address indexed owner,
+    address receiver,
+    uint256 assets,
+    uint256 shares
+);
+event Redeem(
+    uint256 indexed ticketId,
+    address indexed id,
+    address indexed owner,
+    address receiver,
+    uint256 assets,
+    uint256 shares
+);
+event Supply(
+    uint256 indexed ticketId,
+    address indexed id,
+    address indexed caller,
+    address onBehalf,
+    uint256 assets,
+    uint256 shares
+);
+event Withdraw(
+    uint256 indexed ticketId,
+    address indexed id,
+    address indexed caller,
+    address receiver,
     uint256 assets,
     uint256 shares
 );
 ```
 
-Pool shares use `collateral.decimals() + 2` decimals. `Deposit` comes only from `deposit` and `Withdraw` only from `redeem`; `mint` and `withdraw` are disabled.
+There is no settlement or circuit-breaker event. The claim is read from the pot and the oracle price. `PinPrice` records the first fill of a pin. `Deposit` and `Redeem` are Receiver fills. `Supply` and `Withdraw` are Payer fills. `TicketRefunded` means the ticket did not trade.
 
-Use `Transfer` as the source of truth for current share balances. Use `Deposit` and `Withdraw` for action history and asset/share amounts. A router operation can emit vault, collateral, and pool events in the same transaction; filter by known contract address instead of symbol.
+Prices are `1e36`-scaled. Pot assets are raw market-collateral units. If you need underlying terms, use Lens `collateralSharePrice` or the vault's conversion functions.
+
+## Track positions
+
+Index ERC-20 `Transfer` on the NullToken and on every payer token generation:
+
+```solidity
+event Transfer(address indexed from, address indexed to, uint256 value);
+```
+
+NullToken decimals are 18. Payer token decimals are collateral decimals plus 6. Use `Transfer` as the source of truth for current balances. Use `Deposit`, `Redeem`, `Supply` and `Withdraw` for action history and asset amounts.
+
+`totalSupply()` on either token excludes tokens burned by open redeem and withdraw tickets. `market.units` and `market.totalSupplyShares` include them. Prefer the market fields for accounting.
 
 ## Projected state
 
-```solidity
-struct SimulateResponse {
-    MarketState state;
-    uint256 totalAssets;
-    uint256 receiverTotalSupply;
-    uint256 payerTotalSupply;
-    int256 fundingRate;
-    uint256 collateralRate;
-    uint256 collateralSharePrice;
-}
-```
-
-- `previewMarket(market)` projects settlement at `oracle.priceView()`.
-- `simulateMarket(market, price)` projects settlement at a caller-provided nonzero `1e36` price.
-
-For batches, call the public Multicall functions:
+Lens is not deployed. Run it with an `eth_call` state patch, or batch through Multicall the same way:
 
 ```solidity
 multicall.previewAll(lens, markets);
 multicall.simulateAll(lens, markets, externalPrices);
 ```
 
-Response order matches input order. A reverted per-market call yields an all-zero `SimulateResponse`. Treat that as unavailable, not empty. `simulateAll` reverts with `LengthMismatch` if array lengths differ.
+Response order matches input order. A reverted per-market call yields an all-zero response. Treat that as unavailable, not empty. `simulateAll` reverts with `LengthMismatch` if array lengths differ.
 
 Lens responses are current block snapshots, not historical records. They do not update oracle storage or market state. Store events for history and refresh projections at the cadence your application needs.
+
+For product APR display, treat `fundingRate` as equal to `collateralRate`: the collateral vault's supply APR. There is no separate funding-rate index.
 
 ## Metadata
 
 ```solidity
 oracle.baseName();
 oracle.baseSymbol();
-oracle.quoteName();
-oracle.quoteSymbol();
 ```
 
-Cache these values as display labels and handle individual RPC failures. Pool token names follow `<baseName> Receiver Share` / `<baseName> Payer Share`, with symbols `<baseSymbol>r` / `<baseSymbol>p`. Determine the side from the market's pool addresses or `poolKind()`, not from labels.
+Cache these values as display labels and handle individual RPC failures. A market's NullToken is named `<baseName>` with symbol `<baseSymbol>n`. A payer token is `<baseName> Payer <n>` with symbol `<baseSymbol>p<n>`. Determine the side from Midna's token addresses, not from labels alone.
 
 ## Collateral units
 
 Keep these units distinct in your schema:
 
 ```text
-market state assets = market collateral units
-pool totalAssets    = market collateral units
-pool balances       = Null pool share units
-router vault input  = ERC-4626 underlying units
+market backing / claim = market collateral units
+NullToken balances     = 18-decimal units of the asset
+payer token balances   = collateral decimals + 6
+router Save / commitIn = USDC (vault underlying)
 ```
 
-If `collateral.asset()` succeeds, the router treats collateral as ERC-4626:
-
 ```text
-underlying ↔ market collateral vault shares ↔ Null pool shares
+USDC ↔ USDCn ↔ NullToken or payer token
 ```
 
 Use `collateralVault` and `underlying` as generic schema roles. Resolve the underlying with `collateral.asset()` and store verified token metadata separately from contract identity.
 
 ## Reliability checklist
 
-- Backfill from the canonical factory deployment block before following the chain head.
+- Backfill from the Midna creation block before following the chain head.
 - Deduplicate logs and support rollback on reorganization.
-- Subscribe to newly discovered market and pool addresses without delay.
+- Subscribe to newly discovered NullToken and payer token addresses without delay.
+- Follow `CreatePayerToken` and treat older payer tokens as worthless.
 - Read token decimals onchain and store raw integer values.
 - Treat all-zero batch simulations as unavailable.
-- Reconcile indexed pool balances against `balanceOf` after backfills or reorgs.
+- Reconcile indexed balances against `balanceOf` after backfills or reorgs.
 
 ## Related
 
-[Settlement](/protocol/settlement) · [Frontend](/contracts/integration/frontend) · [Lens](/contracts/lens) · [Multicall](/contracts/multicall)
+[Tickets](/protocol/tickets) · [Frontend](/contracts/integration/frontend) · [Lens](/contracts/lens) · [Multicall](/contracts/multicall) · [Tokens](/developers/tokens)

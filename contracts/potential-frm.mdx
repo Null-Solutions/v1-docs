@@ -1,0 +1,88 @@
+---
+title: "NullPotentialFrm"
+sidebarTitle: "NullPotentialFrm"
+description: "The reference Fee Rate Manager: Receiver entry and Payer exit fees from one potential of the pool ratio."
+---
+
+`NullPotentialFrm` is the reference Fee Rate Manager. It is stateless, has no owner and no parameters to set. One deployment can serve every market.
+
+## Interface
+
+```solidity
+enum NullFrmKind { ReceiverEntry, PayerExit }
+
+function fee(
+    uint256 receiverAssets,
+    uint256 payerAssets,
+    uint256 tradeAssets,
+    NullFrmKind kind
+) external pure returns (uint256);
+
+function feeView(
+    uint256 receiverAssets,
+    uint256 payerAssets,
+    uint256 tradeAssets,
+    NullFrmKind kind
+) external pure returns (uint256);
+
+function kWad() external view returns (uint256); // 0.0005e18
+```
+
+`fee` and `feeView` return the same value. All amounts are in the market's collateral. The result is a fee amount, not a rate.
+
+## Formula
+
+With `R = receiverAssets`, `P = payerAssets` and `k = kWad / 1e18`:
+
+```text
+Phi(R, P) = k × R⁴ / (4 × P³)
+
+ReceiverEntry of d:   Phi(R + d, P) − Phi(R, P)
+PayerExit of w:       Phi(R, P − w) − Phi(R, P)
+```
+
+The result is capped at the trade and floored at zero. `Phi` is computed as `(k / 4) × R × x³` with `x = R / P` in WAD, rounding up at each step.
+
+## Special cases
+
+| Input | Result |
+| --- | --- |
+| `tradeAssets = 0` | `0` |
+| `R = 0` | `Phi = 0` |
+| `P = 0` with `R > 0` | `Phi` is infinite. The fee is the whole trade. |
+| `R / P > 1e6` | `Phi` is infinite. The fee is the whole trade. |
+| `R > type(uint128).max` | `Phi` is infinite. The fee is the whole trade. |
+| `PayerExit` with `tradeAssets >= P` and `R > 0` | The whole trade. |
+| `PayerExit` with `tradeAssets >= P` and `R = 0` | `0` |
+
+## Reading a fee
+
+```ts
+import { parseAbi } from "viem";
+
+const frmAbi = parseAbi([
+  "function feeView(uint256 receiverAssets, uint256 payerAssets, uint256 tradeAssets, uint8 kind) view returns (uint256)",
+]);
+
+const entryFee = await publicClient.readContract({
+  address: frm,
+  abi: frmAbi,
+  functionName: "feeView",
+  args: [receiverAssets, payerAssets, tradeAssets, 0], // 0 = ReceiverEntry, 1 = PayerExit
+});
+```
+
+Take `receiverAssets` and `payerAssets` from `NullLens.previewSnapshot(market)`. The fee a ticket pays is worked out at the settle, on the pot and the pinned price at that moment, so this is an estimate.
+
+## Writing another model
+
+A market can name any Fee Rate Manager the owner of `NullMidna` has enabled. A model must:
+
+| Rule | Why |
+| --- | --- |
+| Implement `fee` and `feeView` with the same answer | Mint and withdraw tickets solve with `feeView`, then record with `fee`. |
+| Never call back into `NullMidna` | `NullMidna` calls it mid-settle. |
+| Accept `fee(0, 0, 0, ReceiverEntry)` | `NullMidna` calls it once at market creation. |
+| Return collateral amounts | Not rates. |
+
+`NullMidna` caps the result at the trade for deposits and redeems. For the economics and worked numbers, see [Fees](/protocol/fees).

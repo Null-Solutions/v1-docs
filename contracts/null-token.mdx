@@ -1,0 +1,57 @@
+---
+title: "NullToken"
+sidebarTitle: "NullToken"
+description: "The ERC-20 clone used for a market's NullToken and for each payer token."
+---
+
+`NullToken` is a plain ERC-20 that only `NullMidna` can mint and burn. `NullMidna` clones it once per market for the Receiver token, and once per generation for the payer token.
+
+## Interface
+
+```solidity
+interface INullToken is IERC20Metadata {
+    function midna() external view returns (address);
+    function initialize(
+        address newMidna,
+        string calldata newName,
+        string calldata newSymbol,
+        uint8 newDecimals
+    ) external;
+    function mint(address to, uint256 amount) external;
+    function burn(address from, uint256 amount) external;
+}
+```
+
+| Function | Access | Notes |
+| --- | --- | --- |
+| `initialize` | Once, by `NullMidna` in the transaction that clones the token | Sets Midna, the name, the symbol and the decimals. |
+| `mint` | `NullMidna` only | Reverts with `NotMidna(caller)` otherwise. |
+| `burn` | `NullMidna` only | Burns from any holder without an allowance. Used when a ticket is committed. |
+| ERC-20 functions | Anyone | Standard `transfer`, `approve`, `transferFrom`. |
+
+The implementation contract has its initializer disabled.
+
+## Metadata
+
+| | NullToken | Payer token |
+| --- | --- | --- |
+| Name | `oracle.baseName()` | `oracle.baseName()`, then ` Payer `, then the generation number |
+| Symbol | `oracle.baseSymbol()`, then `n` | `oracle.baseSymbol()`, then `p`, then the generation number |
+| Decimals | 18 | `collateral.decimals() + 6` |
+
+The generation number in the name counts from one. Metadata is read from the oracle once and never changes.
+
+## What it does not have
+
+| Feature | Status |
+| --- | --- |
+| ERC-4626 functions | None. Enter and leave through tickets. |
+| ERC-2612 permit | None. |
+| Transfer hooks, blacklist, pause | None. |
+| Owner or upgrade path | None. |
+
+## Supply
+
+`totalSupply()` is the tokens in circulation. Tokens burned by an open redeem or withdraw ticket are not in it until the ticket is refunded. `NullMidna` keeps its own counts, `units` and `totalSupplyShares`, which include them.
+
+For addresses, generations and valuation, see [Tokens](/developers/tokens).

@@ -1,32 +1,29 @@
 ---
 title: "Frontend integration"
 sidebarTitle: "Frontend"
-description: "Read settlement-aware market data with Lens and submit slippage-protected deposits and redemptions with viem."
+description: "Read Midna markets with Lens and submit ticket trades through NullRouter with viem."
 ---
 
 Use public contract interfaces for reads and writes:
 
-- `NullV1Factory` and `CreateMarket` for discovery
-- `NullV1Lens` for settlement projections
-- ERC-20 and ERC-4626 pool functions for balances and quotes
-- the router matching the market's oracle fee model for writes
+- `NullMidna` and `CreateMarket` for discovery
+- `NullLens` for projections (run undeployed via `eth_call` state patch)
+- ERC-20 NullToken and payer token functions for balances
+- `NullRouter` for Save, commits, executes and refunds
 
-| Oracle                       | Router         |
-| ---------------------------- | -------------- |
-| Chainlink (fee-less updates) | `NullV1Router` |
-
-The router exposes deposit and redeem with the same deadline and slippage arguments. Do not send ETH with user calls. Copy canonical addresses from [Deployments](/developers/deployments) and keep them as required typed inputs.
+Copy canonical addresses from [Deployments](/developers/deployments) and keep them as required typed inputs. This page targets Sepolia while mainnet addresses are unpublished.
 
 ## Product copy
 
-The Invest screen calls a pool deposit **Buy** and a pool redemption **Sell**.
+| UI term | Contract action | Meaning |
+| --- | --- | --- |
+| **Add money** / **Withdraw** | `router.deposit` / `router.redeem` | Save: USDC to `USDCn` and back |
+| **Buy** on Invest | `commitIn` or `commitOut` on `Receiver` | Deposit or mint NullToken |
+| **Sell** on Invest | `commitRedeem` | Redeem NullToken for collateral |
+| **Buy** on Make | `commitIn` or `commitOut` on `Payer` | Supply payer tokens |
+| **Sell** on Make | `midna.commit` on `Payer` redeem or withdraw | Exit the Payer side. The router has no Payer exit helper |
 
-| UI term            | Contract action | Meaning                                |
-| ------------------ | --------------- | -------------------------------------- |
-| Buy Receiver/Payer | `depositMarket` | Deposit assets and receive pool shares |
-| Sell Receiver/Payer | `redeemMarket` | Redeem pool shares and receive assets  |
-
-Do not imply that Buy creates the tracked asset or that Sell destroys market collateral. Receiver and Payer are ERC-4626 share positions.
+Do not imply that Buy creates the tracked asset. A NullToken is a claim on the pot at the oracle price.
 
 ## Read a market
 
@@ -42,7 +39,11 @@ struct SimulateResponse {
 }
 ```
 
-`previewMarket(market)` projects settlement using `oracle.priceView()`. It does not write oracle or market state.
+`previewMarket(market)` projects the pot at the oracle's current `price()`. It does not write oracle or market state.
+
+## Read with a state override
+
+`NullLens` is not deployed. Place its bytecode at any address in an `eth_call` state override, then call that address. Multicall can wrap the same Lens address the same way. See [Lens](/contracts/lens).
 
 ```ts
 import { formatUnits, parseAbi, type Address } from "viem";
@@ -56,7 +57,9 @@ declare const config: FrontendReadConfig;
 
 const lensAbi = parseAbi([
   "function previewMarket(address market) view returns ((uint256 lastUpdate, uint256 receiverPool, uint256 payerPool, uint256 protocolFees, uint256 price) state, uint256 totalAssets, uint256 receiverTotalSupply, uint256 payerTotalSupply, int256 fundingRate, uint256 collateralRate, uint256 collateralSharePrice)",
+  "function previewSnapshot(address market) view returns (uint256 price, uint256 units, uint256 backing, uint256 claim, uint256 receiverAssets, uint256 payerAssets)",
 ]);
+
 const response = await publicClient.readContract({
   address: config.lens,
   abi: lensAbi,
@@ -69,107 +72,94 @@ const collateralAprPercent =
   Number(formatUnits(response.collateralRate, 18)) * 100;
 ```
 
-Keep values as `bigint` for calculations and round only for display. Lens fields use these formulas:
+`state.receiverPool` and `state.payerPool` are the Receiver and Payer assets at the price. Prefer `previewSnapshot` when you want the native field names. Keep values as `bigint` for calculations and round only for display.
 
 ```text
 funding APR %       = fundingRate / 1e18 × 100
 collateral APR %    = collateralRate / 1e18 × 100
 vault share value   = collateralSharePrice / 1e18 underlying units
-Payer short scale   = projectedReceiverAssets / projectedPayerAssets
-annual funding flow = fundingRate × projectedReceiverAssets / 1e18
+Payer short scale   = state.receiverPool / state.payerPool
 ```
 
-Handle a zero Payer denominator when displaying `R/P`. That ratio is the Payer short's scale vs Payer capital at the projected market state (negative-size Receiver position), not a funding rate.
+Handle a zero Payer denominator when displaying `R / P`. That ratio is the Payer short's scale vs Payer capital, not a funding rate.
 
-**Product display:** `fundingRate` and `collateralRate` are the same number, the collateral vault's supply APR. Payers earn that yield because they own the residual. There is no separate funding-rate index. A zero collateral metric can mean the read failed. Lens catches those failures.
+**Product display:** `fundingRate` and `collateralRate` are the same number, the collateral vault's supply APR. Payers earn that yield because they own the residual. There is no separate funding-rate index. A zero collateral metric can mean the read failed.
 
-App surfaces (Save, Invest, Make, Trade) are described in the product guides, starting with [Save](/products/save).
+## Ticket trade flow
 
-## Detect collateral units
+Every Invest or Make trade is two transactions:
 
-Read `market.collateral()`. If calling `asset()` on that token succeeds, the router uses the returned underlying. If it reverts, the router uses market collateral directly.
+1. **Commit.** Approve Permit2 once per token, then call `commitIn`, `commitOut` or `commitRedeem`.
+2. Wait at least 12 seconds for the pin.
+3. **Execute.** Fetch the Chainlink report for the pin and call `execute(oracle, updateData, ticketId)`.
+4. If nobody executes within an hour, call `refund(ticketId)`.
 
 ```ts
-import { parseAbi } from "viem";
+import { parseAbi, parseUnits, type Address, type Hex } from "viem";
 
-const marketAbi = parseAbi(["function collateral() view returns (address)"]);
-const collateralAbi = parseAbi(["function asset() view returns (address)"]);
-const marketCollateral = await publicClient.readContract({
-  address: config.market,
-  abi: marketAbi,
-  functionName: "collateral",
+interface TradeConfig {
+  router: Address;
+  market: Address;
+  oracle: Address;
+  usdc: Address;
+}
+
+declare const config: TradeConfig;
+declare const account: Address;
+
+const routerAbi = parseAbi([
+  "function commitIn(address market, uint8 side, uint256 usdcAmount, address receiver) returns (uint256 ticketId)",
+  "function execute(address oracle, bytes[] updateData, uint256 ticketId) returns (uint256 amountOut)",
+  "function refund(uint256 ticketId)",
+]);
+
+const usdcAmount = parseUnits("100", 6);
+const receiverSide = 0; // NullSide.Receiver
+
+const commitHash = await walletClient.writeContract({
+  account,
+  address: config.router,
+  abi: routerAbi,
+  functionName: "commitIn",
+  args: [config.market, receiverSide, usdcAmount, account],
 });
-let tokenToPull = marketCollateral;
-let isVaultCollateral = false;
+const commitReceipt = await publicClient.waitForTransactionReceipt({ hash: commitHash });
+// Read TicketCommitted from the receipt for ticketId.
 
-try {
-  tokenToPull = await publicClient.readContract({
-    address: marketCollateral,
-    abi: collateralAbi,
-    functionName: "asset",
-  });
-  isVaultCollateral = true;
-} catch {
-  // The router treats collateral without asset() as a plain ERC-20.
-}
+const updateData: Hex[] = []; // replace with the signed report for the pin
+await walletClient.writeContract({
+  account,
+  address: config.router,
+  abi: routerAbi,
+  functionName: "execute",
+  args: [config.oracle, updateData, ticketId],
+});
 ```
 
-Mirror this exact rule in approval and quote code. Do not identify vaults from token symbols or a frontend allowlist. If `asset()` succeeds but a later vault method fails, surface the error; the router will not silently switch to plain ERC-20 behavior.
+See [Depositing](/developers/depositing) and [Redeeming](/developers/redeeming) for complete Permit2 and exit examples. See [Router](/developers/router) for `commitOut` and Save.
 
-For ERC-4626 collateral, call the returned token `underlying` and the market collateral `collateralVault` in generic code. Use user-facing token labels only after reading and verifying their metadata.
+## Approvals
 
-## Quote and submit Buy
-
-Quote the same pipeline the router executes:
-
-```text
-payer, or a receiver deposit that skips lending:
-  underlying → collateral vault previewDeposit → pool previewDeposit → pool shares
-receiver deposit that lends:
-  that result → lendingVault.previewDeposit → lent shares
-```
-
-`depositMarket` takes the lending vault as its second argument. Pass the receiver pool to skip lending. On Invest, pass `lentETHr` so the buy lands in the lending vault.
-
-Approve `tokenToPull` for `receiverAssets + payerAssets`. Apply one 50 bps floor to each final pool-share quote:
-
-```ts
-const BPS = 10_000n;
-const slippageBps = 50n;
-
-function applySlippageFloor(quotedOutput: bigint): bigint {
-  return (quotedOutput * (BPS - slippageBps)) / BPS;
-}
-```
-
-Set `minReceiverShares = applySlippageFloor(quotedReceiverShares)` and do the same for an active Payer quote. Then call `depositMarket`. Set an unused side's amount and minimum to `0n`. See [Depositing](/developers/depositing) for a complete viem example.
-
-## Quote and submit Sell
-
-Quote:
-
-```text
-plain collateral: pool shares → pool.previewRedeem → output collateral
-vault collateral: pool shares → pool.previewRedeem → vault.previewRedeem → output underlying
-```
-
-Apply the same 50 bps floor to the final output. Approve the router to spend each active pool share token, even when `msg.sender` owns the shares. Then call `redeemMarket`.
-
-Set `minReceiverAssets = applySlippageFloor(quotedReceiverAssets)` and do the same for an active Payer quote. Set an unused side's shares and minimum to `0n`. See [Redeeming](/developers/redeeming) for a complete viem example.
+| Action | Approve |
+| --- | --- |
+| First use of a token | Approve the token to Permit2, then grant the router a Permit2 allowance |
+| Save deposit / Invest Buy / Make Buy | USDC through Permit2 |
+| Invest Sell | NullToken through Permit2 for `commitRedeem` |
+| Make Sell | Call `midna.commit` yourself. A redeem burns with no allowance. A withdraw burns with no allowance. |
 
 ## Preview caveats
 
-Pool `preview*` functions read the last settled state. Writes settle first. Refresh `previewMarket` and the full unit-pipeline quote near submission, then enforce router minimums.
+Lens and balance reads use the current oracle price. The ticket fills at the pinned report 12 seconds after commit. Refresh the estimate near submission, and show that the fill price is not known at commit.
 
-Do not pass underlying units directly to a pool preview. Pool ERC-4626 assets are always market collateral units.
+Do not call ERC-4626 `previewDeposit` on the NullToken. It is a plain ERC-20.
 
 ## Oracle update data
 
-Use nonempty `updateData` when the oracle requires a fresh push update. Fetch it according to the oracle implementation:
+Use nonempty `updateData` when settling a ticket whose pin is not yet stored. Fetch it according to the oracle implementation:
 
 - [Chainlink update requirements](/contracts/oracles/chainlink#nonpayable-fee-zero-routing)
 
-Pass `[]` only when the stored price is usable.
+Pass `[]` only when the oracle already holds the report for that pin.
 
 ## Error messages
 
@@ -179,11 +169,14 @@ Decode viem's `ContractFunctionRevertedError` and map exact public error names. 
 import { BaseError, ContractFunctionRevertedError } from "viem";
 
 const errorMessages: Record<string, string> = {
-  TransactionTooOld: "The quote expired. Refresh and try again.",
-  SlippageReceiverShares: "Receiver output moved beyond your limit.",
-  SlippagePayerShares: "Payer output moved beyond your limit.",
-  SlippageReceiverAssets: "Receiver proceeds moved beyond your limit.",
-  SlippagePayerAssets: "Payer proceeds moved beyond your limit.",
+  RequestNotReady: "The order is not ready to fill yet. Wait a few seconds.",
+  TicketExpired: "The order window passed. Refund it.",
+  TicketNotExpired: "The order can still be filled. Do not refund yet.",
+  ZeroOraclePrice: "The oracle returned a zero price. Refresh and try again.",
+  NotMarket: "That address is not a Null market.",
+  WrongCollateral: "This router cannot trade that market's collateral.",
+  ZeroAmount: "Enter a nonzero amount.",
+  ReportNotFound: "The oracle does not have the report for this order yet.",
   StalePrice: "Price data is stale. Refresh and try again.",
   ERC20InsufficientAllowance: "Approval is too low for this transaction.",
   ERC20InsufficientBalance: "Your token balance is too low.",

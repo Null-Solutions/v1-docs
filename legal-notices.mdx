@@ -52,9 +52,9 @@ back.
 
 ## Fees, gas, and costs elsewhere
 
-Entry and exit fees, where set, are charged on notional. Fees paid on the Receiver side credit the Payer pool rather than Null. Fees paid
-on the Payer side are protocol fees and reach the factory owner. There is no fee for holding a position. Funding moving between Receiver and Payer
-is part of protocol settlement, not a fee paid to Null.
+Fees, where a market charges them, are taken when you buy a synthetic and when you leave the Payer side. They stay in that market's
+collateral, so they go to Payers rather than to Null. There is no fee for holding a position. Interest that Payers keep on Receivers'
+deposits is part of how a market works, not a fee paid to Null.
 
 Everything else still costs money. You are responsible for Ethereum gas and for any wallet, transfer, onramp, off ramp, collateral,
 oracle, venue, hedging, tax, or third party costs your activity creates. A hedge held at an external venue, in particular, bills you
@@ -64,15 +64,16 @@ entirely outside Null's accounting.
 
 Position risk comes first. Receiver and Payer values can fall substantially, and a Payer position carries short scale, so thinner coverage
 means larger percentage exposure to every price move. Funding is paid from variable collateral yield, which means the rate that attracted
-you can shrink. Leveraged positions add Morpho and Margin risk, and a position that reaches its book's LLTV can be liquidated.
+you can shrink. If a market's collateral falls short of what its Receivers are owed, Receivers share what is left and the Payer position
+is worth nothing.
 
 The machinery carries its own risks. Smart contracts can contain bugs or behave in ways nobody intended. An oracle can report an incorrect
-or stale price, stop reporting, or diverge from the market you care about, and settlement can be affected or blocked as a result. The
+or stale price, stop reporting, or diverge from the market you care about, and an order can be mispriced or go unfilled as a result. The
 collateral and the Morpho vault behind it can lose value or become hard to redeem.
 
-Then there is the risk of simply being unable to act. Entry, exit, transfers, Savings withdrawals, lending recalls, and hedging liquidity
-can all be unavailable when you want them. Settlement, slippage, deadlines, and gas can change an outcome between preview and
-confirmation, and transactions can fail outright. A hedge adds its own funding, basis, margin, liquidation, custody, and operational
+Then there is the risk of simply being unable to act. Entry, exit, transfers, Save withdrawals, and hedging liquidity
+can all be unavailable when you want them. An order is priced after you sign it, so the price, the fee, and gas can change an outcome
+between preview and confirmation, and transactions can fail outright. A hedge adds its own funding, basis, margin, liquidation, custody, and operational
 risks. Finally, regulatory and tax treatment varies by person and jurisdiction and can change after you have acted.
 [Risks](/how-null-works/what-can-go-wrong) develops each of these in more depth.
 
@@ -80,7 +81,7 @@ risks. Finally, regulatory and tax treatment varies by person and jurisdiction a
 
 Nethermind Security reviewed a defined scope of the Null V1 contracts, and that scope is the whole story. A completed audit is evidence
 that specified code was examined, not a guarantee that the code is correct or that outcomes are safe. Immutability and onchain visibility
-do not change that. Later contracts, including Margin routing, can sit entirely outside the report, so read [Audits](/protocol/audits) and
+do not change that. Later contracts, including the ones the app uses now, can sit entirely outside the report, so read [Audits](/protocol/audits) and
 match its scope against the product you are actually using.
 
 ## No warranties, and no reliance
