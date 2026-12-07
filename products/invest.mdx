@@ -1,41 +1,37 @@
 ---
 title: "Invest"
 sidebarTitle: "Invest"
-description: "Buy a token that follows a price. It is lent to the shorts while you hold it, so it earns interest too. No leverage, no debt, no liquidation."
+description: "Buy a token that follows a price. No leverage, no debt, no liquidation."
 ---
 
-Invest puts a price in your wallet. You buy a token that follows a stock, index, commodity or coin. There is no borrowing and no liquidation price, and while you hold it, it earns interest.
-
-<Frame>
-  <img className="block dark:hidden" src="/images/spot-buy.svg" alt="Your USDC goes into the Null Collateral Vault and becomes USDCn. The USDCn goes into the Receiver Pool. Your Receiver Pool share, such as AAPLr, is lent to the shorts by default, so what lands in your own wallet is lentAAPLr." />
-  <img className="hidden dark:block" src="/images/spot-buy-dark.svg" alt="Your USDC goes into the Null Collateral Vault and becomes USDCn. The USDCn goes into the Receiver Pool. Your Receiver Pool share, such as AAPLr, is lent to the shorts by default, so what lands in your own wallet is lentAAPLr." />
-</Frame>
+Invest puts a price in your wallet. You buy a token that follows a stock, index, commodity or coin. There is no borrowing and no liquidation price.
 
 ## What happens when you buy
 
 | Step | What happens |
 | --- | --- |
-| Buy | Your USDC becomes USDCn and joins the market's Receiver pool. You get a synthetic, such as AAPLr, that rises and falls with Apple. See [USDCn backs two pools](/how-null-works/usdcn-backs-two-pools). |
-| Lend | The AAPLr goes into its lending vault, a Morpho vault curated by Null that lends only into the short market, `USDCn \| AAPLr`. |
-| Hold | You hold lentAAPLr, the vault's share. It follows Apple's price and earns the lend rate on top. |
+| Buy | Your USDC becomes USDCn and joins the market's pot. See [USDCn backs two pools](/how-null-works/usdcn-backs-two-pools). |
+| Hold | You get a synthetic, such as AAPLn, in your wallet. One AAPLn follows one Apple share. |
+| Sell | The synthetic is burned and you are paid its value in USDCn, which shows under **Save**. |
 
-You don't own Apple, and nobody holds it for you. The first time you buy a synthetic, your wallet may ask for one extra approval so the vault can take it.
+You don't own Apple, and nobody holds it for you.
 
-## What it earns, and what it gives up
+## What it costs to hold
 
 | | |
 | --- | --- |
-| You earn | The lend rate. Leverage Short traders borrow your AAPLr and pay interest, which shows up as your lentAAPLr being worth more AAPLr. The rate is high when many want to short and near zero when few do. |
 | You give up | The interest your deposit would earn in the Collateral Vault. It goes to Payers. On a perp, you would pay funding on the whole position instead. |
+| You pay | A fee when you buy. Selling is free. See [What it costs](/how-null-works/what-it-costs). |
 
-<Frame caption="Each figure is an example. Rates change.">
-  <img className="block dark:hidden" src="/images/short-lending.svg" alt="Your 1,000 of AAPLr is lent into the short market, USDCn | AAPLr, when you buy it, and you still follow Apple's price. A Leverage Short trader posts USDCn as collateral, borrows the AAPLr and sells it, and pays interest that comes back to you. At 2 percent a year, 1,000 of AAPLr becomes 1,020 if the price is flat, 1,122 if it rises 10 percent, and 918 if it falls 10 percent, against 1,000, 1,100 and 900 from just holding." />
-  <img className="hidden dark:block" src="/images/short-lending-dark.svg" alt="Your 1,000 of AAPLr is lent into the short market, USDCn | AAPLr, when you buy it, and you still follow Apple's price. A Leverage Short trader posts USDCn as collateral, borrows the AAPLr and sells it, and pays interest that comes back to you. At 2 percent a year, 1,000 of AAPLr becomes 1,020 if the price is flat, 1,122 if it rises 10 percent, and 918 if it falls 10 percent, against 1,000, 1,100 and 900 from just holding." />
-</Frame>
+## How an order fills
 
-Both are in the position's **Net APR**. Null takes no cut of the lend rate.
+An order is two steps. You place it, then it is filled at the price reported 12 seconds later. Nobody knows that price when the order is placed.
 
-Every synthetic is lent so that shorts can always borrow it. Each short sells what it borrows back to the Receiver pool, which keeps the Payer side liquid. See [Synthetics go on Morpho](/how-null-works/synthetics-go-on-morpho#why-the-long-market-takes-the-lent-synthetic).
+| | |
+| --- | --- |
+| Place | You sign the order. Your USDC, or the synthetic you are selling, is set aside. |
+| Fill | About 12 seconds later the app asks you to sign again. That fills the order at the reported price. Anyone can fill it, so it does not depend on you. |
+| Refund | An order not filled within an hour can only be refunded. **Refund** returns what was set aside. |
 
 ## Using Invest
 
@@ -43,26 +39,26 @@ Markets are listed at `/trade`. Your positions are under **Invest**.
 
 <Steps>
   <Step title="Pick a market">
-    Open a market on `/trade` and check its price and rates.
+    Open a market on `/trade` and check its price.
   </Step>
   <Step title="Buy or sell">
-    **Buy** opens or adds to a position and lends it. **Sell** takes it back from the short market and sells it, in one flow. **Receive** only shows your address so someone can send you assets.
+    **Buy** opens or adds to a position. **Sell** closes some or all of it. **Receive** only shows your address so someone can send you assets.
   </Step>
-  <Step title="Review, then confirm">
-    The fee is already in the amount you see. Set the minimum you will accept, then sign.
+  <Step title="Review, then sign">
+    The review screen shows an estimate of the fee and of what you get. Sign to place the order, then sign once more to fill it.
   </Step>
 </Steps>
 
 Selling is the whole exit. There is no expiry, no debt and no price that closes you out.
 
-Want the other side of the market? See [Make](/products/make). Want a bigger position? See [Trade](/products/trade).
+Want the other side of the market? See [Make](/products/make).
 
 ## Costs and risks
 
 | | |
 | --- | --- |
-| Fees | The market's fee on each **Buy** and **Sell**, paid to Payers. See [What it costs](/how-null-works/what-it-costs). |
-| Price | Your position falls when the price falls. Lending doesn't change that. |
-| Selling | You can take back the AAPLr that shorts aren't borrowing. If they are borrowing most of it, a large sale may come in parts, as loans are repaid. |
-| Bad debt | If a short is liquidated for less than it owes, lenders can lose some of what they lent. |
+| Fees | The market's fee on each **Buy**, kept in the pot for Payers. It rises as Payers get scarce. |
+| Price | Your position falls when the price falls. |
+| Your fill | The price is set after you sign. It can differ from the one on screen. |
+| A short pot | If the price rises so far that the pot holds less than Receivers are owed, a **Sell** pays your share of the pot, which is less than the price. |
 | Feeds and contracts | Oracles can misbehave and contracts can have bugs. See [What can go wrong](/how-null-works/what-can-go-wrong). |

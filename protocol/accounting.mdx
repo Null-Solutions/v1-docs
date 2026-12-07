@@ -1,0 +1,97 @@
+---
+title: "Accounting"
+sidebarTitle: "Accounting"
+description: "A market stores units and backing. The claim is read from them at a price. Nothing settles when the price moves."
+---
+
+A Null market does not settle. It stores two numbers per market and reads the split between Receivers and Payers from them whenever a price is given.
+
+## What a market stores
+
+```solidity
+struct Market {
+    INullOracle oracle;
+    uint32 generation;
+    uint256 units;
+    uint256 backing;
+    uint256 totalSupplyShares;
+    address frm;
+    uint8 quoteDecimals;
+    IERC4626 collateral;
+    address payerToken;
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `units` | NullToken in issue, in raw 18-decimal units. Tokens burned by open redeem and withdraw tickets are still counted. |
+| `backing` | The pot, in collateral. |
+| `totalSupplyShares` | Supply of the current payer token. Tokens burned by open redeem and withdraw tickets are still counted. |
+| `generation` | Advances when a Payer entry refills a short pot. |
+| `quoteDecimals` | Decimals of the collateral's underlying. |
+
+`backing` is a stored number, not `collateral.balanceOf(midna)`. It changes only when a ticket settles. Collateral escrowed by open tickets is not in it, and collateral sent to `NullMidna` directly is never counted.
+
+## The claim
+
+```text
+quote          = ceil(units × price / 10^(54 − quoteDecimals))
+claim          = collateral.previewWithdraw(quote)
+receiverAssets = min(claim, backing)
+payerAssets    = backing − receiverAssets
+```
+
+`price` is the oracle price of one whole NullToken in the collateral's underlying, scaled by `1e36`. `quote` is an amount of that underlying. `claim` is the collateral needed to withdraw it, rounded up by the vault.
+
+A higher price enlarges the claim and shrinks what Payers own. A higher vault share price shrinks the claim, in shares, and enlarges what Payers own. Both show on the next read.
+
+## What changes the stored numbers
+
+Only a settled ticket does.
+
+| Settled ticket | `units` | `backing` | `totalSupplyShares` |
+| --- | --- | --- | --- |
+| Receiver deposit or mint | Up by the tokens minted | Up by the collateral paid, fee included | |
+| Receiver redeem or withdraw | Down by the tokens burned | Down by the collateral paid out | |
+| Payer deposit or mint | | Up by the collateral paid | Up by the tokens minted |
+| Payer redeem or withdraw | | Down by the collateral paid out, net of the fee | Down by the tokens burned |
+
+A fee is never moved anywhere. It is the part of an entry that mints no NullToken, or the part of a Payer exit that is not paid out. Either way it stays in `backing`, above the claim, so it belongs to the payer token.
+
+## Payer token value
+
+The payer token converts like a vault share, with virtual shares so a first supplier cannot inflate the price by donating:
+
+```text
+assets = shares × (payerAssets + 1) / (totalSupplyShares + 1e6)
+shares = assets × (totalSupplyShares + 1e6) / (payerAssets + 1)
+```
+
+What a trade is given rounds down and what it is charged rounds up.
+
+## A short pot
+
+When `claim > backing`, the market is short.
+
+| | |
+| --- | --- |
+| Receivers | Hold the whole pot. A redeem pays `shares × backing / units`. |
+| Payers | `payerAssets` is zero. The payer token owns nothing, and a redeem of it is refunded. |
+| Other markets | Not affected. Each market reads only its own `backing`. |
+
+A Payer deposit into a short pot must first cover the gap, `claim − backing`. A deposit that does not cover it is refunded. One that does is priced on what is left, as the first supplier of an empty Payer side. `NullMidna` then advances `generation`, clones a new payer token and emits `CreatePayerToken`. The old payer token owns nothing from then on.
+
+## What this replaces
+
+| Earlier design | Now |
+| --- | --- |
+| Settlement before every pool action | No settlement. The claim is read at a price. |
+| A funding-rate model that charges Receivers | Payers own the residual, so they hold the yield already. |
+| Balance reconciliation for donations | `backing` is stored. Donations are not counted. |
+| A 20% circuit breaker | None. The oracle price is used as reported. |
+| `protocolFees` | None. `NullMidna` keeps no fee. |
+| `MIN_POOL_ASSETS` floor | None. Virtual shares protect the payer token instead. |
+
+## Reading it yourself
+
+`NullLens` and `NullBalancesLib` compute these values from `midna.market(id)` and a price. See [Lens](/contracts/lens). For the previews a trade needs, see [Tickets](/protocol/tickets).

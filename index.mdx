@@ -4,7 +4,7 @@ sidebarTitle: "Home"
 description: "Null turns the price of a stock, index, commodity or crypto asset into a token you can hold, back or build with."
 ---
 
-Null runs in open contracts on Ethereum. There is no broker, no custodian and no margin account. You keep your tokens in your own wallet, and every position is fully backed.
+Null runs in open contracts on Ethereum. There is no broker, no custodian and no margin account. You keep your tokens in your own wallet, and no position borrows anything.
 
 ## A building block for DeFi
 
@@ -19,18 +19,17 @@ For each market, Null turns USDC into two tokens. Receiver tokens get the price 
 
 | You want to | Use | What happens |
 | --- | --- | --- |
-| Earn on your USDC | [Save](/products/save) | Your USDC is lent to the long markets for two layers of interest. |
-| Hold a price | [Invest](/products/invest) | You buy a token that follows a stock, index, commodity or coin. It is lent to the shorts, so it earns while you hold it. |
+| Earn on your USDC | [Save](/products/save) | Your USDC becomes USDCn, which earns interest in the Null Collateral Vault. |
+| Hold a price | [Invest](/products/invest) | You buy a token that follows a stock, index, commodity or coin. |
 | Back the market | [Make](/products/make) | You take the other side for interest and fees. |
-| Take a bigger position | [Trade](/products/trade) | You borrow on Morpho to go long or short. |
 
-[Null is four layers](/how-null-works/null-is-four-layers) shows how these fit together.
+[Null is two layers](/how-null-works/null-is-two-layers) shows how these fit together.
 
 ## Where to start
 
 <CardGroup cols={2}>
-  <Card title="Null is four layers" icon="layers" href="/how-null-works/null-is-four-layers">
-    How the four layers fit together.
+  <Card title="Null is two layers" icon="layers" href="/how-null-works/null-is-two-layers">
+    How the two layers fit together.
   </Card>
   <Card title="USDCn backs two pools" icon="circle-dot" href="/how-null-works/usdcn-backs-two-pools">
     The one idea behind every market.
@@ -44,5 +43,5 @@ For each market, Null turns USDC into two tokens. Receiver tokens get the price 
 </CardGroup>
 
 <Note>
-Prices come from Chainlink oracles, and markets settle when someone uses them. A value on screen is the last settled state, not a live quote. Positions can lose value, leveraged ones can be wiped out, and Null is not offered in the United Kingdom. Read [Risks](/how-null-works/what-can-go-wrong) before you start.
+Prices come from Chainlink oracles. An order is priced a few seconds after you place it, so a value on screen is an estimate, not a quote. Positions can lose value, and Null is not offered in the United Kingdom. Read [What can go wrong](/how-null-works/what-can-go-wrong) before you start.
 </Note>

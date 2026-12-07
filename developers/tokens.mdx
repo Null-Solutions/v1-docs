@@ -1,0 +1,89 @@
+---
+title: "Tokens"
+sidebarTitle: "Tokens"
+description: "The NullToken and the payer token: decimals, naming, value, and what changes when a pot is refilled."
+---
+
+A market issues two ERC-20 tokens. Both are clones of `NullToken`. Neither is an ERC-4626 vault: there is no `deposit`, `redeem` or `previewDeposit` on the token. You enter and leave through tickets on `NullMidna`.
+
+| | NullToken | Payer token |
+| --- | --- | --- |
+| Side | Receiver | Payer |
+| Address | The market id | `midna.market(id).payerToken` |
+| Name | `<baseName>`, for example `Ether` | `<baseName> Payer <n>`, for example `Ether Payer 1` |
+| Symbol | `<baseSymbol>n`, for example `ETHn` | `<baseSymbol>p<n>`, for example `ETHp1` |
+| Decimals | 18 | Collateral decimals plus 6. `USDCn` has 18, so 24 |
+| Value | One token is owed one unit of the asset at the oracle price | A share of what the pot holds beyond the Receivers' claim |
+| Replaced | Never | When a Payer entry refills a short pot |
+
+`baseName` and `baseSymbol` come from the market's oracle and are read once, when the token is created.
+
+## Standard ERC-20 behavior
+
+Both tokens transfer freely and support `approve` and `transferFrom`. There is no permit function on the token, no transfer hook, no blacklist and no pause. Only `NullMidna` can mint and burn.
+
+```solidity
+function midna() external view returns (address);
+function decimals() external view returns (uint8);
+```
+
+`totalSupply()` excludes tokens burned by open redeem and withdraw tickets. `market.units` and `market.totalSupplyShares` include them, because those tickets may still be refunded. Use the `market` fields for accounting and `totalSupply()` for what is in circulation.
+
+## Valuing a NullToken
+
+```text
+quote      = amount × price / 10^(54 − quoteDecimals)     (underlying, for example USDC)
+collateral = amount × receiverAssets / units              (what a redeem pays, in USDCn)
+```
+
+While the pot covers the claim, the two agree up to rounding. In a short pot the second is lower: Receivers share the pot.
+
+## Valuing a payer token
+
+```text
+collateral = shares × (payerAssets + 1) / (totalSupplyShares + 1e6)
+```
+
+`payerAssets` depends on the price, so the value moves with every oracle update. It rises with vault yield and fees and when the asset's price falls. It falls when the asset's price rises. `NullLens.previewPayerAssets(market, account)` returns an account's value at the current price.
+
+A sell also pays the Payer exit fee, so the amount a holder can take out is lower than this value. See [Fees](/protocol/fees).
+
+## Generations
+
+If the claim grows past the pot, the payer token owns nothing. The next Payer entry that covers the gap starts a new generation:
+
+1. `market.generation` goes up by one.
+2. `market.totalSupplyShares` is reset to zero.
+3. A new payer token is cloned, with the next number in its name and symbol.
+4. `CreatePayerToken(id, payerToken, generation)` is emitted.
+
+The old token still exists and still transfers. It owns nothing, and a ticket that redeems it returns nothing.
+
+| Do | Why |
+| --- | --- |
+| Read `market(id).payerToken` on every use | The address can change. |
+| Index `CreatePayerToken` | It is the only signal that a generation advanced. |
+| Label older payer tokens as worthless | They can still appear in wallets. |
+
+`generation` in the event counts from zero. The number in the symbol is `generation + 1`.
+
+## Predicting addresses
+
+Both tokens are deterministic clones deployed by `NullMidna`.
+
+| Token | Salt |
+| --- | --- |
+| NullToken | `keccak256(abi.encode(collateral, oracle))` |
+| Payer token | `keccak256(abi.encode(midna, id, generation))` |
+
+`midna.marketOf(collateral, oracle)` returns the market id, or the zero address if the market does not exist.
+
+## Using the tokens elsewhere
+
+| Concern | Note |
+| --- | --- |
+| Pricing a NullToken | Use the market's oracle. A NullToken in a short pot is worth less than the oracle price. |
+| Pricing a payer token | Its value can go to zero, and the token can be superseded. |
+| Holding tokens in a contract | A contract can commit and settle like any account. It cannot enter and exit in one transaction. |
+
+For the contract surface, see [NullToken](/contracts/null-token).

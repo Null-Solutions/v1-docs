@@ -8,23 +8,45 @@ You can lose some or all of what you put in. This page covers the main risks. It
 
 | Risk | Who it affects | What it means |
 | --- | --- | --- |
-| The price moves against you | Invest, Payers | Invest follows the price down. A Payer moves the other way, scaled by `R / P`, so a thin Payer pool loses fast when the price rises. |
-| Liquidation | Trade | At the 96.5% LLTV, Morpho can sell your collateral. You may get back little or nothing. The **Liquidation price** shown is an estimate. |
-| You can't leave when you want | Payers, Trade | A **Sell** on Make can't leave the Receiver pool more than five times the Payer pool. The same line can block opening a long or closing a short. Interest and liquidation risk keep running while you wait. See [Pool ratio cap](/protocol/pool-ratio-cap). |
-| Lent money isn't free | Save, Invest, Trade longs | You can only take back what borrowers aren't using. A large withdrawal, **Sell** or long close may come in parts. |
-| Bad debt | Save, Invest | If a borrower is liquidated for less than the debt, lenders can lose principal. |
-| The collateral falls | Everyone | Every pool, the Savings Vault and every Morpho market hold USDCn. If the Collateral Vault loses value, they all do. |
-| Income disappoints | Payers, Save | Interest depends on the Collateral Vault earning, and fees on people trading. Either can be small for long periods. |
-| Hedges | Payers | A hedge on another venue has its own funding, fees and margin calls. It can cost more than Null pays. |
+| The price moves against you | Invest, Make | Invest follows the price down. A Payer moves the other way, scaled by `R / P`, so a thin Payer side loses fast when the price rises. |
+| The pot runs short | Invest, Make | If the price rises so far that a market's pot holds less than its Receivers are owed, the Payer token is worth nothing and Receivers share what is left. They get less than the price says. |
+| Leaving costs more | Make | The fee on a **Sell** on Make rises steeply as Payers get scarce. Taking out the whole Payer side while Receivers remain costs everything you take. |
+| The collateral falls | Everyone | Save and every market hold USDCn. If the Collateral Vault loses value, they all do. |
+| Withdrawals can wait | Save | The Collateral Vault lends its USDC out. You can withdraw what is free at the time. |
+| Income disappoints | Make, Save | Interest depends on the Collateral Vault earning, and fees on people trading. Either can be small for long periods. |
+| Hedges | Make | A hedge on another venue has its own funding, fees and margin calls. It can cost more than Null pays. |
 | You don't own the asset | Everyone holding a synthetic | No votes, no dividends, no investor protections. You hold a claim on collateral. |
 
-## Prices and settlement
+## When a pot runs short
 
-Every market depends on a Chainlink price feed. A feed can go stale, report a wrong price, or be unavailable when you want to trade. Markets settle when someone trades, so a preview can change before your transaction confirms. A single move of more than 20% is skipped rather than settled. That protects the pools from a bad print, but a real move that size is lost to whoever was positioned for it. See [Circuit breaker](/protocol/circuit-breaker).
+Each market has its own pot. Receivers are owed the price, and Payers own what is left. If the price rises faster than Payers can absorb, there may be nothing left.
+
+| | What happens |
+| --- | --- |
+| Receivers | Share the whole pot in proportion to what they hold. They are paid less than the price. |
+| Payers | Their token is worth nothing, and it stays worthless. |
+| Recovery | A new Payer can cover the gap. Receivers are then whole again, and a new Payer token replaces the old one. |
+| Other markets | Not affected. A pot can never draw on another pot. |
+
+The rising fees make this less likely. They do not rule it out.
+
+## Prices and orders
+
+Every market depends on a Chainlink price feed. A feed can report a wrong price, go stale or stop.
+
+| | |
+| --- | --- |
+| You don't know your price | An order is filled at the price reported 12 seconds after you place it. It can be better or worse than the one on screen. |
+| An order can go unfilled | If there is no report for that exact second, or nobody fills the order within an hour, it can only be refunded. Your money is tied up until then. |
+| No limit on a move | There is no circuit breaker. A wrong price that the feed signs is used as it is. |
+| A silent feed freezes | If a feed reports nothing for 15 days, its last price is used for good, so people can still leave. |
+| Splits and dividends | A stock market's feed can be adjusted for a split or a dividend by the feed's owner, with at least one day's notice. A mistake there changes the price you hold. |
 
 ## Contracts and settings
 
-Software can have bugs. Nethermind audited the core contracts in August 2026, and some newer contracts came after that review. [Audits](/protocol/audits) lists the exact scope. A market's collateral, price feed and funding model never change. The factory owner can enable new funding models and adjust fees within the published caps.
+Software can have bugs. Nethermind audited an earlier version of the contracts in August 2026. The current contracts came after that review. [Audits](/protocol/audits) lists the exact scope.
+
+A market's collateral, price feed and fee model never change. Nothing is upgradeable and nothing can be paused. The owner of the contract can do two things: approve new fee models for future markets, and hand ownership to someone else.
 
 ## Risks that are yours alone
 

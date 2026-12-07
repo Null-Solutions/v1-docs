@@ -1,62 +1,71 @@
 ---
 title: "Troubleshooting"
 sidebarTitle: "Troubleshooting"
-description: "What to check when a Buy, Sell, Save withdrawal or Trade order does not go through."
+description: "What to check when a Buy, Sell or Save withdrawal does not go through."
 ---
 
-Most failed transactions fail for a small number of ordinary reasons: the price moved, the balance is somewhere else, or a limit you cannot see on the ticket is doing its job. This page is organized by what you were trying to do and what you saw. Find your symptom, read why it happens, then try the fix in that order.
+Most failed transactions fail for a small number of ordinary reasons: the balance is somewhere else, an approval is missing, or the order is still waiting for its price. This page is organized by what you were trying to do and what you saw. Find your symptom, read why it happens, then try the fix in that order.
 
 One thing to know before you start. Transactions are sent from your wallet to Ethereum, and Null cannot replay, reverse, or rescue a failed one. A transaction that was included onchain still spends the gas your wallet quoted, even when the action itself reverts.
 
-## "The price I got is worse than the preview"
+## "I signed, and the app asked me to sign again"
 
-This is the most common complaint, and it usually is not an error. The preview is a read. Your actual transaction settles the market at the moment it lands, and anyone can trade, or the oracle can move, between the block you previewed and the block you are included in.
+That is expected. A **Buy** or **Sell** is two transactions. The first places your order and sets aside what you are trading. The second fills it, about 12 seconds later, at the price reported for that moment. If you close the app after the first, the order stays open and you can fill it when you come back.
 
-If the result is inside the slippage you set, the trade executed as designed. Only raise slippage if you genuinely accept the worse price. Otherwise refresh the quote and submit again. If you see a transaction expired message, the deadline simply passed while the transaction waited. Refresh and resubmit. Nothing about your position changed.
+## "The price I got is different from the preview"
 
-## "My Buy or Sell will not go through"
+This is usually not an error. The preview is an estimate. Your order is filled at the price reported 12 seconds after you place it, and the fee is worked out on the market as it is then. Nobody can know either number when you sign.
 
-Work through these in order. Almost every spot failure is one of them.
+## "My order is stuck"
 
-First, check what **Cash** actually is. Cash is USDC held in your connected wallet on Ethereum. USDC on another network, or USDC sitting inside a product, is not Cash and cannot fund a Buy. Move it to the wallet on Ethereum first.
+Work through these in order.
 
-Second, check the approval. Invest trades through the router spend USDC directly when the market collateral is a vault, not `USDCn`, and the router needs an allowance for the token it asks for. Approve the amount the wallet requests.
+First, wait for the price. An order cannot be filled before its price exists. If you try in the first 12 seconds, the fill reverts. Try again a moment later.
 
-Third, for a **Sell**, remember it spends the lentAAPLr, or pool shares, held by the connected wallet. If you bought from a different wallet, this wallet's balance is genuinely zero, and the Sell has nothing to spend. Connect the wallet that made the Buy.
+Second, consider the oracle. The fill needs the Chainlink report for one exact second. If that report is not available, the order cannot be priced. Stock markets do not report while the market is closed.
 
-Fourth, consider the oracle. If the feed's report is stale, the transaction reverts rather than pricing your trade from invented data. The app attaches an update when it has one. If the feed itself is down, waiting is the fix.
+Third, check the clock. An order can be filled for one hour after it is placed. After that it can only be refunded. Choose **Refund** to get back what the order set aside: USDCn for a **Buy**, your tokens for a **Sell**.
 
-Fifth, check the balance of the two pools. A **Buy** on Invest or a **Sell** on Make cannot leave the Receiver pool more than five times the Payer pool. If your trade would cross that line, it reverts. Try a smaller amount, or wait until Payers join or Receivers sell.
+## "My order was refunded instead of filled"
 
-Finally, the circuit breaker. A move larger than 20% in a single settlement skips the price transfer, and the trade still completes. Your share count changes with your deposit or redemption, but the skipped price move is not applied to you and is not paid later. This feels wrong the first time it happens to you. It is the protocol refusing to settle a violent move all at once. See [Circuit breaker](/protocol/circuit-breaker).
+An order is refunded at the fill when it could not trade as you asked. The common reasons:
+
+| What you were doing | Why it was refunded |
+| --- | --- |
+| A **Buy** for an exact amount | The price or the fee moved, and the most you agreed to pay no longer covered it. |
+| A **Buy** on Invest | The market had no Payers, so the fee was the whole amount. |
+| A **Buy** on Make | The pot was short, and your deposit did not cover the gap. |
+| A **Sell** on Make | Your Payer token was from before the pot ran short, so it owns nothing. This one returns nothing. |
+
+A refunded **Buy** comes back as USDCn, not USDC. It shows under **Save**.
+
+## "My Buy will not go through"
+
+First, check what **Cash** actually is. Cash is USDC held in your connected wallet on Ethereum. USDC on another network is not Cash and cannot fund a **Buy**.
+
+Second, check the approval. The first trade with a token asks you to approve it once and then sign a spending permit, which costs no gas. If you rejected either, the order cannot be placed.
+
+Third, check for ETH. Placing and filling an order are two transactions, and each needs gas.
+
+## "My Sell will not go through"
+
+A **Sell** spends the tokens held by the connected wallet. If you bought from a different wallet, this wallet's balance is zero. Connect the wallet that made the **Buy**.
+
+Tokens set aside by an open order are not in your balance until that order is filled or refunded.
+
+## "I sold, and no USDC arrived"
+
+A **Sell** pays you in USDCn. It shows under **Save** and keeps earning. Use **Withdraw** on Save to turn it into USDC.
 
 ## "Save will only let me withdraw part of my balance"
 
 **Add money** needs USDC in the wallet and ETH for gas. If it fails, one of those two is short.
 
-**Withdraw** is limited by free USDC actually sitting in the vault. The rest of the vault's money is lent out on Morpho and cannot be withdrawn until borrowers repay it. The panel is not miscalculating your balance. It is showing you the portion that is liquid today. Withdraw the smaller amount, or wait for loans to be repaid and try again.
+**Withdraw** is limited by the USDC free in the Collateral Vault. The rest is lent out and cannot be withdrawn until borrowers repay it. The panel is not miscalculating your balance. It is showing you the portion that is liquid today. Withdraw the smaller amount, or wait and try again.
 
-## "My Sell only went through in part"
+## "My Sell on Make paid much less than I expected"
 
-Synthetics are lent to the shorts by default, so a **Sell** first takes your synthetic back from its short market. You can only take back what shorts are not borrowing right now. If your sale is larger than that, sell the free amount now and the rest as shorts repay. The same limit applies to closing a Trade long, whose collateral is lent too.
-
-The first **Buy** of a synthetic can also ask for one extra approval, so its lending vault can take it. Reject it and the synthetic can't be lent. Accept it once and later buys lend without asking again.
-
-## "Trade says Not Enough Liquidity"
-
-On a long, this message means the long book does not have enough free USDC to lend at the size you asked for. It is a statement about the book, not about your wallet. A smaller size can fit, or you can wait for liquidity to return.
-
-If instead your equity is the problem, the ticket will say so: your wallet USDC is below the equity the position requires.
-
-## "My first Trade open asked for an extra signature"
-
-That signature is expected. Before the router can borrow or withdraw collateral for you, you must authorize `NullV1MorphoRouter` on Morpho. If you rejected that signature, the open cannot borrow, and it will keep failing until you accept it. It is a one time authorization per wallet, separate from token approvals.
-
-Closing a short surprises people in the opposite way. It does not need spare Receiver shares sitting in the book, because the router mints the shares it owes while repaying. If a short close still fails, check the deadline, check that the oracle update went through, and confirm the position actually belongs to the wallet you have connected.
-
-Opening a long and closing a short can also fail because of the balance of the two pools. Both buy the synthetic, and a buy cannot leave the Receiver pool more than five times the Payer pool. If the pools are at that limit, try a smaller long, or wait until Payers join or Receivers sell. A short keeps accruing interest while it waits, so watch its **Liq. price**.
-
-And a standing warning: a Trade position can be liquidated when its loan to value reaches LLTV, even if you never send another transaction. **Liq. price** is an estimate. It does not include interest that accrues later, so leave yourself room.
+Leaving the Payer side pays a fee that rises steeply as Payers get scarce. A **Sell** that takes out the whole Payer side while Receivers remain pays everything it takes as its fee. Check the amount on the review screen before you sign. See [Make](/products/make#leaving-has-a-price).
 
 ## "The app sent me to an unavailable page"
 

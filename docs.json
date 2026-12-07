@@ -88,7 +88,7 @@
     },
     {
       "source": "/products/margin",
-      "destination": "/products/trade"
+      "destination": "/products/invest"
     },
     {
       "source": "/products/lending",
@@ -268,7 +268,7 @@
     },
     {
       "source": "/learn/morpho",
-      "destination": "/how-null-works/synthetics-go-on-morpho"
+      "destination": "/how-null-works/usdcn-backs-two-pools"
     },
     {
       "source": "/learn/risks-and-parameters",
@@ -276,7 +276,7 @@
     },
     {
       "source": "/developers/settlement",
-      "destination": "/protocol/settlement"
+      "destination": "/protocol/accounting"
     },
     {
       "source": "/developers/fees",
@@ -284,7 +284,7 @@
     },
     {
       "source": "/security/circuit-breaker",
-      "destination": "/protocol/circuit-breaker"
+      "destination": "/how-null-works/what-can-go-wrong"
     },
     {
       "source": "/security/risks",
@@ -308,11 +308,11 @@
     },
     {
       "source": "/developers-tab/market-update",
-      "destination": "/protocol/settlement"
+      "destination": "/protocol/accounting"
     },
     {
       "source": "/developers-tab/pools-and-erc4626",
-      "destination": "/developers/pools"
+      "destination": "/developers/tokens"
     },
     {
       "source": "/developers-tab/router",
@@ -352,7 +352,7 @@
     },
     {
       "source": "/mechanics/price-returns",
-      "destination": "/protocol/settlement"
+      "destination": "/protocol/accounting"
     },
     {
       "source": "/mechanics/yield-bearing-collateral",
@@ -372,7 +372,7 @@
     },
     {
       "source": "/concepts/everything-app",
-      "destination": "/how-null-works/null-is-four-layers"
+      "destination": "/how-null-works/null-is-two-layers"
     },
     {
       "source": "/concepts/collateral-vault",
@@ -392,7 +392,7 @@
     },
     {
       "source": "/concepts/morpho-markets",
-      "destination": "/how-null-works/synthetics-go-on-morpho"
+      "destination": "/how-null-works/usdcn-backs-two-pools"
     },
     {
       "source": "/concepts/savings-vault",
@@ -445,6 +445,70 @@
     {
       "source": "/how-null-works/holders-lend-to-shorts",
       "destination": "/products/invest"
+    },
+    {
+      "source": "/how-null-works/null-is-four-layers",
+      "destination": "/how-null-works/null-is-two-layers"
+    },
+    {
+      "source": "/how-null-works/synthetics-go-on-morpho",
+      "destination": "/how-null-works/usdcn-backs-two-pools"
+    },
+    {
+      "source": "/products/trade",
+      "destination": "/products/invest"
+    },
+    {
+      "source": "/protocol/settlement",
+      "destination": "/protocol/accounting"
+    },
+    {
+      "source": "/protocol/funding-rate-model",
+      "destination": "/protocol/payer-yield"
+    },
+    {
+      "source": "/protocol/circuit-breaker",
+      "destination": "/how-null-works/what-can-go-wrong"
+    },
+    {
+      "source": "/protocol/pool-ratio-cap",
+      "destination": "/protocol/fees"
+    },
+    {
+      "source": "/protocol/morpho-integration",
+      "destination": "/protocol/overview"
+    },
+    {
+      "source": "/developers/pools",
+      "destination": "/developers/tokens"
+    },
+    {
+      "source": "/developers/morpho-router",
+      "destination": "/developers/router"
+    },
+    {
+      "source": "/contracts/factory",
+      "destination": "/contracts/midna"
+    },
+    {
+      "source": "/contracts/market",
+      "destination": "/contracts/midna"
+    },
+    {
+      "source": "/contracts/pool",
+      "destination": "/contracts/null-token"
+    },
+    {
+      "source": "/contracts/morpho-router",
+      "destination": "/contracts/router"
+    },
+    {
+      "source": "/contracts/yield-share-frm",
+      "destination": "/contracts/potential-frm"
+    },
+    {
+      "source": "/contracts/oracles/morpho",
+      "destination": "/contracts/oracles/overview"
     }
   ],
   "navigation": {
@@ -462,10 +526,9 @@
           {
             "group": "How Null works",
             "pages": [
-              "how-null-works/null-is-four-layers",
+              "how-null-works/null-is-two-layers",
               "how-null-works/usdc-becomes-usdcn",
               "how-null-works/usdcn-backs-two-pools",
-              "how-null-works/synthetics-go-on-morpho",
               "how-null-works/what-it-costs",
               "how-null-works/what-can-go-wrong"
             ]
@@ -475,8 +538,7 @@
             "pages": [
               "products/save",
               "products/invest",
-              "products/make",
-              "products/trade"
+              "products/make"
             ]
           },
           {
@@ -505,13 +567,11 @@
             "group": "Protocol",
             "pages": [
               "protocol/overview",
-              "protocol/settlement",
-              "protocol/funding-rate-model",
+              "protocol/accounting",
+              "protocol/tickets",
+              "protocol/payer-yield",
               "protocol/collateral",
-              "protocol/morpho-integration",
               "protocol/fees",
-              "protocol/circuit-breaker",
-              "protocol/pool-ratio-cap",
               "protocol/audits"
             ]
           },
@@ -520,9 +580,8 @@
             "pages": [
               "developers/depositing",
               "developers/redeeming",
-              "developers/pools",
+              "developers/tokens",
               "developers/router",
-              "developers/morpho-router",
               "contracts/integration/frontend",
               "contracts/integration/indexer"
             ]
@@ -539,17 +598,15 @@
           {
             "group": "Core contracts",
             "pages": [
-              "contracts/factory",
-              "contracts/market",
-              "contracts/pool"
+              "contracts/midna",
+              "contracts/null-token"
             ]
           },
           {
             "group": "Periphery",
             "pages": [
               "contracts/router",
-              "contracts/morpho-router",
-              "contracts/yield-share-frm",
+              "contracts/potential-frm",
               "contracts/lens",
               "contracts/multicall"
             ]
@@ -558,8 +615,7 @@
             "group": "Oracles",
             "pages": [
               "contracts/oracles/overview",
-              "contracts/oracles/chainlink",
-              "contracts/oracles/morpho"
+              "contracts/oracles/chainlink"
             ]
           }
         ]

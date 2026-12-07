@@ -1,49 +1,50 @@
 ---
-title: "NullV1Multicall"
+title: "NullMulticall"
 sidebarTitle: "Multicall"
-description: "Batch NullV1Lens previews and simulations for UIs and indexers."
+description: "Batch NullLens market reads in one call. Failed entries come back as zeros."
 ---
 
-`NullV1Multicall` batches read-only `NullV1Lens` calls while isolating failures by market.
+`NullMulticall` batches `NullLens` reads for indexers and UIs. It is read-only and holds no state. Like the Lens, it is not deployed on the published network. Run it with an `eth_call` state override.
 
-## Preview markets
+## Functions
 
 ```solidity
 function previewAll(
     address lens,
     address[] calldata markets
-) external view returns (
-    NullV1Lens.SimulateResponse[] memory
-);
-```
+) external view returns (NullLens.SimulateResponse[] memory);
 
-Calls `lens.previewMarket(markets[i])` for every market and returns responses in the same order.
-
-## Simulate markets
-
-```solidity
 function simulateAll(
     address lens,
     address[] calldata markets,
     uint256[] calldata externalPrices
-) external view returns (
-    NullV1Lens.SimulateResponse[] memory
-);
+) external view returns (NullLens.SimulateResponse[] memory);
 ```
 
-Calls `lens.simulateMarket(markets[i], externalPrices[i])` for each pair. Prices are `1e36`-scaled. If the array lengths differ, the call reverts with:
+| Function | Per market |
+| --- | --- |
+| `previewAll` | Calls `lens.previewMarket(market)`, at the oracle's current price. |
+| `simulateAll` | Calls `lens.simulateMarket(market, externalPrice)`, at the price you pass. |
 
-```solidity
-error LengthMismatch(
-    uint256 marketsLength,
-    uint256 externalPricesLength
-);
-```
+`lens` is supplied by the caller and trusted. `simulateAll` reverts with `LengthMismatch(marketsLength, externalPricesLength)` when the two arrays differ in length.
 
-## Failure behavior
+## Failed entries
 
-Each per-market call is wrapped in `try/catch`. A reverted preview or simulation does **not** revert the batch; its array entry remains a fully zero-initialized `SimulateResponse`.
+A market whose read reverts does not revert the batch. Its entry is a zero-initialized `SimulateResponse`.
 
-<Warning>
-Treat an all-zero response as unavailable, not as an empty market. The caller supplies `lens`, and the multicall contract does not verify that it is a canonical deployment.
-</Warning>
+| Entry | Meaning |
+| --- | --- |
+| All fields zero | Unavailable. The oracle is stale, the price was zero, or the address is not a market. |
+| `state.lastUpdate` nonzero | A real read. `lastUpdate` is the block timestamp. |
+
+Treat an all-zero entry as unavailable, not as an empty market.
+
+## When to use which
+
+| Need | Use |
+| --- | --- |
+| All markets when some oracles are stale | `simulateAll` with prices from your own feed |
+| All markets at stored prices | `previewAll`, or `NullLens.previewMidna(midna)` |
+| One market | `NullLens` directly |
+
+For the response fields, see [Lens](/contracts/lens).

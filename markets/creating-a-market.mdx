@@ -1,45 +1,44 @@
 ---
 title: "Creating a market"
 sidebarTitle: "Creating a market"
-description: "Create a Null V1 market from collateral, oracle, and an enabled funding-rate model."
+description: "Create a Null market on NullMidna from collateral, an oracle, and an enabled Fee Rate Manager."
 ---
 
-A market is identified by `(collateral, oracle, frm)`. The factory stores one market per exact tuple. Anyone can create a market, but the factory owner must enable its funding-rate model (FRM) first.
+A market is identified by `(collateral, oracle)`. `NullMidna` stores one market per pair. Anyone can create a market, but the Midna owner must enable its Fee Rate Manager first.
 
 ## Prerequisites
 
-- A nonzero ERC-20 `collateral` with 18 decimals (the factory does not check decimals, but the `1e18` pool floor assumes them)
-- A nonzero `INullV1Oracle` whose `price()` returns a nonzero `1e36`-scaled price during initialization
-- A nonzero `INullV1FundingRateModel` already enabled through `enableFrm(frm)`
+- A nonzero ERC-4626 `collateral` whose underlying has at most 36 decimals
+- A nonzero `INullOracle` whose `price()` returns a nonzero `1e36`-scaled quote during creation
+- An `frm` already enabled through `enableFrm(frm)`. Use `address(0)` for a zero-fee market. That address must still be enabled
 
 ```solidity
-if (!factory.isFrmEnabled(address(frm))) {
-    revert FrmNotEnabled(address(frm));
+if (!midna.isFrmEnabled(frm)) {
+    revert FrmNotEnabled(frm);
 }
-address existing =
-    factory.getMarket(address(collateral), address(oracle), address(frm));
+address existing = midna.marketOf(collateral, oracle);
 ```
 
-Only the factory owner can enable an FRM. Enabling is irreversible because the factory has no disable function.
+Only the Midna owner can enable an FRM. Enabling is irreversible. Midna has no disable function.
 
-## Update the oracle, then call the factory
+## Update the oracle, then call Midna
 
-Markets are created on the factory. `NullV1Router` has no market-creation function.
+Markets are created on Midna. `NullRouter` has no market-creation function.
 
-Factory initialization reads `oracle.price()`, and the factory does not update the oracle. All supported oracles are pull-based, so the stored price must be fresh when `createMarket` runs:
+Creation reads `oracle.price()`, and Midna does not update the oracle. Pull oracles need a fresh stored price when `createMarket` runs:
 
 ```solidity
 oracle.update(updateData); // fee-less, anyone can call it
-INullV1Market market = factory.createMarket(collateral, oracle, frm);
+address id = midna.createMarket(collateral, oracle, frm);
 ```
 
-A stored report stays readable only for the oracle's freshness window (`maxValidFromAge()` seconds). Send the two calls close together, or run them in one transaction from your own contract or a batching wallet. If the price goes stale between them, `createMarket` reverts and nothing is created.
+A stored report stays readable only for the oracle's freshness window. Send the two calls close together, or run them in one transaction. If the price goes stale between them, `createMarket` reverts and nothing is created.
 
 Skip the update only when the oracle's stored price is already readable.
 
 ## Create with viem
 
-On Ethereum mainnet, resolve every dependency from a verified deployment source before signing. The example takes the factory, collateral, oracle, enabled FRM, chain, and configured clients as required inputs; it does not assume that any particular deployment or collateral exists. Fetch `updateData` as described in [Oracles](/markets/oracles).
+Resolve every dependency from [Deployments](/developers/deployments) before signing. Fetch `updateData` as described in [Oracles](/markets/oracles).
 
 ```ts
 import {
@@ -47,78 +46,65 @@ import {
   parseAbi,
   zeroAddress,
   type Address,
-  type Chain,
   type Hex,
   type PublicClient,
   type WalletClient,
 } from "viem";
+import { sepolia } from "viem/chains";
 
-const oracleAbi = parseAbi([
-  "function update(bytes[] updateData)",
-]);
-const factoryAbi = parseAbi([
-  "function createMarket(address collateral, address oracle, address frm) returns (address market)",
+const oracleAbi = parseAbi(["function update(bytes[] updateData)"]);
+const midnaAbi = parseAbi([
+  "function createMarket(address collateral, address oracle, address frm) returns (address id)",
   "function isFrmEnabled(address frm) view returns (bool)",
-  "function getMarket(address collateral, address oracle, address frm) view returns (address market)",
+  "function marketOf(address collateral, address oracle) view returns (address id)",
+  "function market(address id) view returns (address oracle, uint32 generation, uint256 units, uint256 backing, uint256 totalSupplyShares, address frm, uint8 quoteDecimals, address collateral, address payerToken)",
 ]);
-const marketAbi = parseAbi([
-  "function collateral() view returns (address)",
-  "function oracle() view returns (address)",
-  "function frm() view returns (address)",
-  "function receiverPool() view returns (address)",
-  "function payerPool() view returns (address)",
-]);
+const tokenAbi = parseAbi(["function midna() view returns (address)"]);
 
 interface CreateNullMarketConfig {
-  factory: Address;
+  midna: Address;
   collateral: Address;
   oracle: Address;
   frm: Address;
-  chain: Chain;
   publicClient: PublicClient;
   walletClient: WalletClient;
   updateData: Hex[];
 }
 
 export async function createNullMarket({
-  factory,
+  midna,
   collateral,
   oracle,
   frm,
-  chain,
   publicClient,
   walletClient,
   updateData,
 }: CreateNullMarketConfig) {
-  if (chain.id !== 1) throw new Error("Expected Ethereum mainnet");
-  if (publicClient.chain?.id !== chain.id || walletClient.chain?.id !== chain.id) {
-    throw new Error("Clients must use the requested chain");
+  if (publicClient.chain?.id !== sepolia.id || walletClient.chain?.id !== sepolia.id) {
+    throw new Error("Clients must use Sepolia while mainnet addresses are unpublished");
   }
 
   const [account] = await walletClient.getAddresses();
   if (!account) throw new Error("Connect a wallet");
 
-  const [isFrmEnabled, existingMarket] = await Promise.all([
+  const [isFrmEnabled, existing] = await Promise.all([
     publicClient.readContract({
-      address: factory,
-      abi: factoryAbi,
+      address: midna,
+      abi: midnaAbi,
       functionName: "isFrmEnabled",
       args: [frm],
     }),
     publicClient.readContract({
-      address: factory,
-      abi: factoryAbi,
-      functionName: "getMarket",
-      args: [collateral, oracle, frm],
+      address: midna,
+      abi: midnaAbi,
+      functionName: "marketOf",
+      args: [collateral, oracle],
     }),
   ]);
 
   if (!isFrmEnabled) throw new Error("FRM is not enabled");
-  if (existingMarket !== zeroAddress) {
-    throw new Error(`Market already exists: ${existingMarket}`);
-  }
+  if (existing !== zeroAddress) throw new Error(`Market already exists: ${existing}`);
 
-  // Step 1: store a fresh price. Skip only when the stored price is still readable.
   if (updateData.length > 0) {
     const { request: updateRequest } = await publicClient.simulateContract({
       account,
@@ -132,96 +118,96 @@ export async function createNullMarket({
     if (updateReceipt.status !== "success") throw new Error("Oracle update reverted");
   }
 
-  // Step 2: create the market while that price is still fresh (oracle.maxValidFromAge() seconds).
-  const { request, result: simulatedMarket } =
-    await publicClient.simulateContract({
-      account,
-      address: factory,
-      abi: factoryAbi,
-      functionName: "createMarket",
-      args: [collateral, oracle, frm],
-    });
+  const { request, result: simulatedId } = await publicClient.simulateContract({
+    account,
+    address: midna,
+    abi: midnaAbi,
+    functionName: "createMarket",
+    args: [collateral, oracle, frm],
+  });
 
   const hash = await walletClient.writeContract(request);
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error("Market creation reverted");
 
-  const registeredMarket = await publicClient.readContract({
-    address: factory,
-    abi: factoryAbi,
-    functionName: "getMarket",
-    args: [collateral, oracle, frm],
+  const id = await publicClient.readContract({
+    address: midna,
+    abi: midnaAbi,
+    functionName: "marketOf",
+    args: [collateral, oracle],
   });
-  if (getAddress(registeredMarket) !== getAddress(simulatedMarket)) {
-    throw new Error("Factory registry does not match the simulated market");
+  if (getAddress(id) !== getAddress(simulatedId)) {
+    throw new Error("Midna registry does not match the simulated market");
   }
 
-  const [storedCollateral, storedOracle, storedFrm, receiverPool, payerPool] =
-    await Promise.all([
-      publicClient.readContract({ address: registeredMarket, abi: marketAbi, functionName: "collateral" }),
-      publicClient.readContract({ address: registeredMarket, abi: marketAbi, functionName: "oracle" }),
-      publicClient.readContract({ address: registeredMarket, abi: marketAbi, functionName: "frm" }),
-      publicClient.readContract({ address: registeredMarket, abi: marketAbi, functionName: "receiverPool" }),
-      publicClient.readContract({ address: registeredMarket, abi: marketAbi, functionName: "payerPool" }),
-    ]);
+  const [stored, tokenMidna] = await Promise.all([
+    publicClient.readContract({ address: midna, abi: midnaAbi, functionName: "market", args: [id] }),
+    publicClient.readContract({ address: id, abi: tokenAbi, functionName: "midna" }),
+  ]);
 
   if (
-    getAddress(storedCollateral) !== getAddress(collateral) ||
-    getAddress(storedOracle) !== getAddress(oracle) ||
-    getAddress(storedFrm) !== getAddress(frm)
+    getAddress(stored.collateral) !== getAddress(collateral) ||
+    getAddress(stored.oracle) !== getAddress(oracle) ||
+    getAddress(stored.frm) !== getAddress(frm) ||
+    getAddress(tokenMidna) !== getAddress(midna)
   ) {
     throw new Error("Market dependencies do not match the requested tuple");
   }
-  if (receiverPool === zeroAddress || payerPool === zeroAddress) {
-    throw new Error("Market pool address is zero");
+  if (stored.payerToken === zeroAddress) {
+    throw new Error("Payer token address is zero");
   }
 
   return {
     hash,
-    market: registeredMarket,
-    dependencies: { collateral: storedCollateral, oracle: storedOracle, frm: storedFrm },
-    receiverPool,
-    payerPool,
+    id,
+    dependencies: {
+      collateral: stored.collateral,
+      oracle: stored.oracle,
+      frm: stored.frm,
+    },
+    payerToken: stored.payerToken,
   };
 }
 ```
 
 Both calls are nonpayable. Do not attach ETH. If the second call reverts because the price went stale, fetch a new report and start again from the update.
 
-## Factory behavior
+## What Midna does
 
-Creation reverts for invalid dependencies, a disabled FRM, an existing tuple, or an unusable initial oracle price. The factory uses these custom errors:
+Creation reverts for invalid dependencies, a disabled FRM, an existing pair, or an unusable initial oracle price:
 
 | Error | Condition |
 | --- | --- |
-| `ZeroCollateral()` | `collateral` is the zero address |
-| `ZeroOracle()` | `oracle` is the zero address |
-| `ZeroFrm()` | `frm` is the zero address |
-| `FrmNotEnabled(address frm)` | The factory owner has not enabled the FRM |
-| `MarketExists(address collateral, address oracle, address frm)` | The exact tuple is already registered |
+| `ZeroAddress()` | `collateral` or `oracle` is the zero address |
+| `FrmNotEnabled(address frm)` | The Midna owner has not enabled the FRM |
+| `MarketExists(address id)` | The pair is already registered |
 | `ZeroOraclePrice()` | Initialization reads a zero oracle price |
-| `NoDelegateCall()` | `createMarket` runs through `delegatecall` |
+| `InvalidQuoteDecimals(uint8 decimals)` | The collateral underlying has more than 36 decimals |
 
-Otherwise the factory:
+Otherwise Midna:
 
-1. Clones and initializes `NullV1Market`
-2. Clones and initializes Receiver and Payer pools
-3. Reads the initial oracle price and initializes the FRM
-4. Records `getMarket[collateral][oracle][frm]`
+1. Clones and initializes the NullToken at `keccak256(abi.encode(collateral, oracle))`
+2. Clones and initializes the first payer token
+3. Reads the initial oracle price and stores the market
+4. Emits `CreateMarket` and `CreatePayerToken`
 
 ```solidity
 event CreateMarket(
+    address indexed id,
     address indexed collateral,
     address indexed oracle,
-    address indexed frm,
-    address market,
-    address receiverPool,
-    address payerPool
+    address frm
+);
+
+event CreatePayerToken(
+    address indexed id,
+    address indexed payerToken,
+    uint32 generation
 );
 ```
 
-After the receipt succeeds, read `getMarket(collateral, oracle, frm)` from the same factory and verify the market's `collateral()`, `oracle()`, `frm()`, `receiverPool()`, and `payerPool()`. Do not trust only a simulated return value or a user-supplied market address.
+After the receipt succeeds, read `marketOf(collateral, oracle)` and verify `market(id)`, `NullToken(id).midna()`, and `payerToken`. Do not trust only a simulated return value or a user-supplied market address.
 
-The dependency addresses on a live market cannot change. Enabling another FRM only permits new tuples that use it; it does not replace the FRM on an existing market.
+The collateral, oracle and Fee Rate Manager on a live market cannot change. Enabling another FRM only permits new markets that use it.
 
-See [Factory](/contracts/factory) · [Oracles](/markets/oracles) · [Deployments](/developers/deployments).
+See [NullMidna](/contracts/midna) · [Market parameters](/markets/market-parameters) · [Deployments](/developers/deployments).

@@ -1,306 +1,233 @@
 ---
 title: "Integrator quickstart"
 sidebarTitle: "Quickstart"
-description: "Configure an Ethereum integration, discover a market, preview shares, and use the Null V1 router."
+description: "Read a market, buy the NullToken through the router, settle the ticket, then sell and unwrap."
 ---
 
-This guide targets Ethereum mainnet and shows an ERC-4626 collateral flow using the generic names `collateralVault` and `underlying`.
-
-Take every address and deployment block from [Deployments](/developers/deployments). Never substitute addresses, deployment blocks, collateral, markets, or oracles from another network.
+This guide buys and sells a NullToken on the Sepolia deployment with `viem`. It uses the only published addresses. Mainnet addresses are not published, so do not substitute values from another network.
 
 ## Prerequisites
 
-- A browser wallet connected to Ethereum mainnet
-- `viem` installed in your app
-- Published Ethereum infrastructure constants and a published market tuple
-- The verified oracle type and any required signed update payload
+| You need | Why |
+| --- | --- |
+| A wallet on Sepolia with ETH | Every step is a transaction. |
+| Mock USDC | The router pulls USDC and wraps it into `USDCn`. |
+| `viem` | The examples use it. |
+| Chainlink Data Streams access | A settle needs the signed report for one exact second. |
 
-This page uses minimal inline ABIs because no ABI package is assumed. For production, use the verified Etherscan ABI linked from [Deployments](/developers/deployments) and confirm the contract name and compiler metadata before generating types.
+The examples use minimal inline ABIs because no ABI package is published.
 
-## 1. Build typed configuration
-
-Copy published values from [Deployments](/developers/deployments). Keep infrastructure and selected-market data typed and explicit:
+## 1. Configure
 
 ```ts
-import type { Address } from "viem";
-
-interface PublishedEthereumDeployment {
-  chainId: 1;
-  factory: Address;
-  router: Address;
-  morphoRouter: Address;
-}
-
-interface PublishedMarket {
-  collateralVault: Address;
-  underlying: Address;
-  oracle: Address;
-  frm: Address;
-  oracleKind: "chainlink";
-}
-
-interface IntegrationConfig
-  extends PublishedEthereumDeployment,
-    PublishedMarket {}
-
-// Populate these only from canonical published Ethereum deployment data.
-declare const publishedEthereumDeployment: PublishedEthereumDeployment;
-declare const selectedPublishedMarket: PublishedMarket;
+import type { Address, Hex } from "viem";
 
 const config = {
-  ...publishedEthereumDeployment,
-  ...selectedPublishedMarket,
-} satisfies IntegrationConfig;
+  midna: "0x501BE66E3570Ab1977013d50134dBd9090eD13d4",
+  router: "0x9F53Ba8db2d5d2f6B3fe0E8137D3e5E07640d4d3",
+  permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  usdc: "0x5A316865F2C9c261aD1B254C46788b6356d2F135",
+  usdcn: "0xfD12E21A7a3ec596E254f9eb7ae0baefaC5F43FC",
+  market: "0x1d8bCa926661F7ED93CC266BAB36AfDC8b30ef13",
+} satisfies Record<string, Address>;
+
+// Your own Chainlink Data Streams client. It returns the signed report whose
+// validFromTimestamp is `timestamp`. Never fabricate these bytes.
+declare function fetchReport(feedId: Hex, timestamp: bigint): Promise<Hex>;
 ```
 
-These are required inputs, not suggested constants. If any field is unavailable, stop configuration.
-
-## 2. Create clients and minimal ABIs
+## 2. Create clients and ABIs
 
 ```ts
-import {
-  createPublicClient,
-  createWalletClient,
-  custom,
-  http,
-  parseAbi,
-} from "viem";
-import { mainnet } from "viem/chains";
+import { createPublicClient, createWalletClient, custom, http, parseAbi } from "viem";
+import { sepolia } from "viem/chains";
 
-if (config.chainId !== mainnet.id) {
-  throw new Error("IntegrationConfig must contain Ethereum mainnet data");
-}
+const provider = (window as Window & { ethereum?: Parameters<typeof custom>[0] }).ethereum;
+if (!provider) throw new Error("Connect a browser wallet");
 
-const injectedProvider = (
-  window as Window & { ethereum?: Parameters<typeof custom>[0] }
-).ethereum;
-if (!injectedProvider) throw new Error("Connect a browser wallet");
-
-const publicClient = createPublicClient({
-  chain: mainnet,
-  transport: http(),
-});
-const walletClient = createWalletClient({
-  chain: mainnet,
-  transport: custom(injectedProvider),
-});
+const publicClient = createPublicClient({ chain: sepolia, transport: http() });
+const walletClient = createWalletClient({ chain: sepolia, transport: custom(provider) });
 const [account] = await walletClient.requestAddresses();
-if (!account) throw new Error("Approve a wallet account");
 
-const factoryAbi = parseAbi([
-  "function getMarket(address collateral, address oracle, address frm) view returns (address market)",
-]);
-const marketAbi = parseAbi([
-  "function collateral() view returns (address)",
-  "function receiverPool() view returns (address)",
-  "function payerPool() view returns (address)",
-  "function state() view returns (uint256 lastUpdate, uint256 receiverPoolAssets, uint256 payerPoolAssets, uint256 protocolFees, uint256 price)",
-]);
-const poolAbi = parseAbi([
-  "function previewDeposit(uint256 assets) view returns (uint256 shares)",
-  "function previewRedeem(uint256 shares) view returns (uint256 assets)",
-  "function balanceOf(address owner) view returns (uint256)",
-  "function approve(address spender, uint256 amount) returns (bool)",
-]);
-const vaultAbi = parseAbi([
-  "function asset() view returns (address)",
-  "function previewDeposit(uint256 assets) view returns (uint256 shares)",
-  "function previewRedeem(uint256 shares) view returns (uint256 assets)",
-]);
-const erc20Abi = parseAbi([
-  "function decimals() view returns (uint8)",
-  "function approve(address spender, uint256 amount) returns (bool)",
+const midnaAbi = parseAbi([
+  "struct Market { address oracle; uint32 generation; uint256 units; uint256 backing; uint256 totalSupplyShares; address frm; uint8 quoteDecimals; address collateral; address payerToken; }",
+  "function market(address id) view returns (Market)",
+  "function commit(address id, uint8 side, uint8 kind, uint256 amount, uint256 maxIn, address receiver) returns (uint256 ticketId)",
+  "event TicketCommitted(uint256 indexed ticketId, address indexed id, address indexed owner, uint8 side, uint8 kind, uint256 amount, uint256 maxIn, address receiver)",
 ]);
 const routerAbi = parseAbi([
-  "function depositMarket(address market, uint256 receiverAssets, uint256 payerAssets, uint256 minReceiverShares, uint256 minPayerShares, uint256 deadline, bytes[] updateData) returns (uint256 receiverShares, uint256 payerShares)",
-  "function redeemMarket(address market, uint256 receiverShares, uint256 payerShares, uint256 minReceiverAssets, uint256 minPayerAssets, uint256 deadline, bytes[] updateData) returns (uint256 receiverAssets, uint256 payerAssets)",
+  "function commitIn(address market, uint8 side, uint256 usdcAmount, address receiver) returns (uint256 ticketId)",
+  "function execute(address oracle, bytes[] updateData, uint256 ticketId) returns (uint256 amountOut)",
+  "function redeem(uint256 shares, address receiver) returns (uint256 assets)",
 ]);
+const oracleAbi = parseAbi(["function priceId() view returns (bytes32)"]);
+const erc20Abi = parseAbi([
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function balanceOf(address owner) view returns (uint256)",
+]);
+const permit2Abi = parseAbi([
+  "function approve(address token, address spender, uint160 amount, uint48 expiration)",
+]);
+
+const Side = { Receiver: 0, Payer: 1 } as const;
+const Kind = { Deposit: 0, Mint: 1, Withdraw: 2, Redeem: 3 } as const;
 ```
 
-## 3. Resolve and validate the market
+## 3. Read the market
 
 ```ts
-import { zeroAddress, type Hex } from "viem";
-
 const market = await publicClient.readContract({
-  address: config.factory,
-  abi: factoryAbi,
-  functionName: "getMarket",
-  args: [config.collateralVault, config.oracle, config.frm],
+  address: config.midna,
+  abi: midnaAbi,
+  functionName: "market",
+  args: [config.market],
 });
-if (market === zeroAddress) {
-  throw new Error("No market exists for the configured tuple");
+if (market.collateral.toLowerCase() !== config.usdcn.toLowerCase()) {
+  throw new Error("Market collateral is not USDCn");
 }
 
-const [marketCollateral, receiverPool, payerPool, state, vaultUnderlying] =
-  await Promise.all([
-    publicClient.readContract({
-      address: market,
-      abi: marketAbi,
-      functionName: "collateral",
-    }),
-    publicClient.readContract({
-      address: market,
-      abi: marketAbi,
-      functionName: "receiverPool",
-    }),
-    publicClient.readContract({
-      address: market,
-      abi: marketAbi,
-      functionName: "payerPool",
-    }),
-    publicClient.readContract({
-      address: market,
-      abi: marketAbi,
-      functionName: "state",
-    }),
-    publicClient.readContract({
-      address: config.collateralVault,
-      abi: vaultAbi,
-      functionName: "asset",
-    }),
-  ]);
-
-if (marketCollateral.toLowerCase() !== config.collateralVault.toLowerCase()) {
-  throw new Error("Configured collateralVault does not match the market");
-}
-if (vaultUnderlying.toLowerCase() !== config.underlying.toLowerCase()) {
-  throw new Error("Configured underlying does not match collateralVault.asset()");
-}
-
-const [, receiverPoolAssets, payerPoolAssets] = state;
-const coverageWad =
-  receiverPoolAssets === 0n
-    ? undefined
-    : (payerPoolAssets * 10n ** 18n) / receiverPoolAssets; // P/R
-const payerShortScaleWad =
-  payerPoolAssets === 0n
-    ? undefined
-    : (receiverPoolAssets * 10n ** 18n) / payerPoolAssets; // R/P: Payer short scale vs capital
-
-const router = config.router;
-const updateData: Hex[] = []; // Only while the stored oracle price is usable.
+const feedId = await publicClient.readContract({
+  address: market.oracle,
+  abi: oracleAbi,
+  functionName: "priceId",
+});
 ```
 
-Coverage is `P/R`. `R/P` is the magnitude of Payer's negative Receiver size relative to Payer capital at this market state. It is not a funding rate. Each ratio is undefined when its denominator is zero.
+`market.units` is the NullToken supply and `market.backing` is the pot in `USDCn`. To split the pot into Receiver and Payer parts you need a price. See [Frontend](/contracts/integration/frontend).
 
-For a fresh update, fetch signed payloads before submitting. Follow [Oracle update flow](/markets/oracles#update-flow) and the [Chainlink](/contracts/oracles/chainlink) instructions. Never fabricate payload bytes.
+## 4. Grant the router a Permit2 allowance
 
-## 4. Preview and deposit
-
-This example deposits into Receiver only. The router wraps `underlying` into `collateralVault` shares; pool previews accept those vault-share units.
+The router pulls tokens through Permit2. Approve USDC to Permit2 once, then give the router an allowance inside Permit2.
 
 ```ts
-import { parseUnits } from "viem";
+import { maxUint160, maxUint256, parseUnits } from "viem";
 
-const underlyingDecimals = await publicClient.readContract({
-  address: config.underlying,
-  abi: erc20Abi,
-  functionName: "decimals",
-});
-const receiverAssets = parseUnits("100", underlyingDecimals);
-const collateralShares = await publicClient.readContract({
-  address: config.collateralVault,
-  abi: vaultAbi,
-  functionName: "previewDeposit",
-  args: [receiverAssets],
-});
-const estimatedReceiverShares = await publicClient.readContract({
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "previewDeposit",
-  args: [collateralShares],
-});
+const usdcAmount = parseUnits("100", 6);
+const expiration = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
 
-const slippageBps = 50n;
-const minReceiverShares =
-  (estimatedReceiverShares * (10_000n - slippageBps)) / 10_000n;
-
-const approvalHash = await walletClient.writeContract({
+const approveHash = await walletClient.writeContract({
   account,
-  address: config.underlying,
+  address: config.usdc,
   abi: erc20Abi,
   functionName: "approve",
-  args: [router, receiverAssets],
+  args: [config.permit2, maxUint256],
 });
-await publicClient.waitForTransactionReceipt({ hash: approvalHash });
+await publicClient.waitForTransactionReceipt({ hash: approveHash });
 
-const depositHash = await walletClient.writeContract({
+const allowHash = await walletClient.writeContract({
   account,
-  address: router,
-  abi: routerAbi,
-  functionName: "depositMarket",
-  args: [
-    market,
-    receiverAssets,
-    0n,
-    minReceiverShares,
-    0n,
-    BigInt(Math.floor(Date.now() / 1000) + 5 * 60),
-    updateData,
-  ],
+  address: config.permit2,
+  abi: permit2Abi,
+  functionName: "approve",
+  args: [config.usdc, config.router, maxUint160, expiration],
 });
-await publicClient.waitForTransactionReceipt({ hash: depositHash });
+await publicClient.waitForTransactionReceipt({ hash: allowHash });
 ```
 
-Pool previews use the last settled state. Execution settles first, so keep a nonzero minimum on every active side.
+To skip the second transaction, sign a Permit2 `PermitSingle` and pass it to `router.permit` in a `multicall` with the trade. See [Router](/developers/router#permit2).
 
-## 5. Preview and redeem
-
-For ERC-4626 collateral, convert the pool's vault-share quote to `underlying` before setting the router minimum.
+## 5. Commit a buy
 
 ```ts
-const receiverShares = await publicClient.readContract({
-  address: receiverPool,
-  abi: poolAbi,
+import { parseEventLogs } from "viem";
+
+const commitHash = await walletClient.writeContract({
+  account,
+  address: config.router,
+  abi: routerAbi,
+  functionName: "commitIn",
+  args: [config.market, Side.Receiver, usdcAmount, account],
+});
+const commitReceipt = await publicClient.waitForTransactionReceipt({ hash: commitHash });
+
+const [committed] = parseEventLogs({
+  abi: midnaAbi,
+  eventName: "TicketCommitted",
+  logs: commitReceipt.logs,
+});
+const ticketId = committed.args.ticketId;
+
+const commitBlock = await publicClient.getBlock({ blockNumber: commitReceipt.blockNumber });
+const pin = commitBlock.timestamp + 12n;
+```
+
+The router wrapped the USDC into `USDCn` and committed a Receiver deposit. No price was read. The ticket will trade at the report for `pin`.
+
+## 6. Settle the ticket
+
+```ts
+async function settle(ticketId: bigint, pin: bigint) {
+  const report = await fetchReport(feedId, pin);
+  const hash = await walletClient.writeContract({
+    account,
+    address: config.router,
+    abi: routerAbi,
+    functionName: "execute",
+    args: [market.oracle, [report], ticketId],
+  });
+  return publicClient.waitForTransactionReceipt({ hash });
+}
+
+await settle(ticketId, pin);
+```
+
+Wait until chain time reaches `pin` and the report exists before you send it. `execute` pushes the report to the oracle, then calls `midna.settle`. The NullToken is minted to the ticket's `receiver`.
+
+Anyone can settle any ticket. If nobody settles within one hour of the commit, the ticket can only be refunded with `router.refund(ticketId)`.
+
+## 7. Sell
+
+A redeem burns the NullToken from the caller, so it needs no allowance. Commit it on `NullMidna` directly.
+
+```ts
+const balance = await publicClient.readContract({
+  address: config.market,
+  abi: erc20Abi,
   functionName: "balanceOf",
   args: [account],
 });
-const estimatedCollateralShares = await publicClient.readContract({
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "previewRedeem",
-  args: [receiverShares],
-});
-const estimatedUnderlying = await publicClient.readContract({
-  address: config.collateralVault,
-  abi: vaultAbi,
-  functionName: "previewRedeem",
-  args: [estimatedCollateralShares],
-});
-const minReceiverAssets =
-  (estimatedUnderlying * (10_000n - slippageBps)) / 10_000n;
 
-const shareApprovalHash = await walletClient.writeContract({
+const sellHash = await walletClient.writeContract({
   account,
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "approve",
-  args: [router, receiverShares],
+  address: config.midna,
+  abi: midnaAbi,
+  functionName: "commit",
+  args: [config.market, Side.Receiver, Kind.Redeem, balance, 0n, account],
 });
-await publicClient.waitForTransactionReceipt({ hash: shareApprovalHash });
+const sellReceipt = await publicClient.waitForTransactionReceipt({ hash: sellHash });
+const [sold] = parseEventLogs({ abi: midnaAbi, eventName: "TicketCommitted", logs: sellReceipt.logs });
+const sellBlock = await publicClient.getBlock({ blockNumber: sellReceipt.blockNumber });
+
+await settle(sold.args.ticketId, sellBlock.timestamp + 12n);
+```
+
+The settle pays `USDCn` to the receiver, not USDC.
+
+## 8. Unwrap to USDC
+
+`router.redeem` pulls `USDCn` through Permit2, so approve `USDCn` to Permit2 and grant the router an allowance for it, as in step 4. Then:
+
+```ts
+const usdcnBalance = await publicClient.readContract({
+  address: config.usdcn,
+  abi: erc20Abi,
+  functionName: "balanceOf",
+  args: [account],
+});
 
 const redeemHash = await walletClient.writeContract({
   account,
-  address: router,
+  address: config.router,
   abi: routerAbi,
-  functionName: "redeemMarket",
-  args: [
-    market,
-    receiverShares,
-    0n,
-    minReceiverAssets,
-    0n,
-    BigInt(Math.floor(Date.now() / 1000) + 5 * 60),
-    updateData,
-  ],
+  functionName: "redeem",
+  args: [usdcnBalance, account],
 });
 await publicClient.waitForTransactionReceipt({ hash: redeemHash });
 ```
 
 ## Next
 
-1. Read [Settlement](/protocol/settlement) to understand why previews can move.
-2. Review every parameter in [Depositing](/developers/depositing) and [Redeeming](/developers/redeeming).
+1. Read [Tickets](/protocol/tickets) for the timing rules and every refund case.
+2. Review [Depositing](/developers/depositing) and [Redeeming](/developers/redeeming) for exact-out trades and bounds.
 3. Read [Router](/developers/router) and [Oracles](/markets/oracles) before handling user funds.
-4. Add position reads with [Frontend integration](/contracts/integration/frontend) or history with [Indexer integration](/contracts/integration/indexer).
+4. Add position reads with [Frontend](/contracts/integration/frontend).

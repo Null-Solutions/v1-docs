@@ -1,0 +1,206 @@
+---
+title: "NullMidna"
+sidebarTitle: "NullMidna"
+description: "The singleton that creates markets, holds every pot, and commits, settles and refunds tickets."
+---
+
+`NullMidna` is the core contract. It holds one pot per market, mints and burns the market's tokens, and prices trades through tickets. It is not upgradeable and has no pause.
+
+## Types
+
+```solidity
+enum NullSide { Receiver, Payer }
+enum NullTicketKind { Deposit, Mint, Withdraw, Redeem }
+
+struct Market {
+    INullOracle oracle;
+    uint32 generation;
+    uint256 units;
+    uint256 backing;
+    uint256 totalSupplyShares;
+    address frm;
+    uint8 quoteDecimals;
+    IERC4626 collateral;
+    address payerToken;
+}
+
+struct NullTicket {
+    address owner;
+    NullSide side;
+    NullTicketKind kind;
+    uint40 timestamp;
+    uint32 generation;
+    address market;
+    address receiver;
+    uint256 amount;
+    uint256 maxIn;
+}
+```
+
+| `Market` field | Meaning |
+| --- | --- |
+| `oracle` | Prices one NullToken in the collateral's underlying, `1e36` scale. Set once. |
+| `generation` | Advances when a Payer entry refills a short pot. |
+| `units` | NullToken in issue, open redeem and withdraw tickets included. |
+| `backing` | The pot, in collateral. |
+| `totalSupplyShares` | Supply of `payerToken`, open redeem and withdraw tickets included. |
+| `frm` | Fee Rate Manager. Zero charges no fee. Set once. |
+| `quoteDecimals` | Decimals of the collateral's underlying. Set once. |
+| `collateral` | The ERC-4626 vault share the pot is held in. Set once. |
+| `payerToken` | The payer token of the current generation. |
+
+| `NullTicket` field | Meaning |
+| --- | --- |
+| `owner` | Who committed. For a routed ticket, the router. |
+| `timestamp` | Block timestamp of the commit. |
+| `generation` | The market's generation at the commit. |
+| `receiver` | Who receives what the trade pays, and the escrow on a refund. |
+| `amount` | The exact side of the trade. |
+| `maxIn` | The most a mint or a withdraw may use. Zero on a deposit or a redeem. |
+
+## Constants
+
+| Constant | Value |
+| --- | --- |
+| `ORACLE_UPDATE_DELTA` | 12 seconds |
+| `REQUEST_WINDOW` | 1 hour |
+| `UNIT_DECIMALS` | 18 |
+| `PAYER_DECIMALS_OFFSET` | 6 |
+| `PAYER_VIRTUAL_SHARES` | `1e6` |
+| `PAYER_VIRTUAL_ASSETS` | 1 |
+| `MAX_QUOTE_DECIMALS` | 36 |
+| `FEE_SOLVE_ROUNDS` | 12 |
+
+## Views
+
+```solidity
+function owner() external view returns (address);
+function isFrmEnabled(address frm) external view returns (bool);
+function markets() external view returns (address[] memory);
+function marketOf(IERC4626 collateral, address oracle) external view returns (address id);
+function market(address id) external view returns (Market memory);
+function ticket(uint256 ticketId) external view returns (NullTicket memory);
+function pinPrice(address id, uint64 timestamp) external view returns (uint256);
+```
+
+`marketOf` returns the zero address when the market does not exist. `ticket` returns an empty struct for a ticket that was never committed or is already closed. `pinPrice` is zero until a ticket of that pin settles.
+
+## Owner functions
+
+```solidity
+function setOwner(address newOwner) external;
+function enableFrm(address frm) external;
+```
+
+| Function | Notes |
+| --- | --- |
+| `setOwner` | One step. `newOwner` can be the zero address. Reverts with `AlreadySet` if unchanged. |
+| `enableFrm` | Lets new markets name `frm`. Cannot be undone. The zero address, for a market with no fee, must be enabled like any other. Reverts with `AlreadySet` if already enabled. |
+
+Both revert with `NotOwner(caller)` for anyone else. The owner has no other power.
+
+## Market creation
+
+```solidity
+function createMarket(
+    IERC4626 collateral,
+    INullOracle oracle,
+    address frm
+) external returns (address id);
+```
+
+Permissionless. It clones the NullToken at an address fixed by `(collateral, oracle)`, stores the market, calls `frm.fee(0, 0, 0, ReceiverEntry)` once when `frm` is not zero, and clones the first payer token.
+
+| Revert | Condition |
+| --- | --- |
+| `ZeroAddress()` | `collateral` or `oracle` is zero. |
+| `FrmNotEnabled(frm)` | The owner has not enabled `frm`. |
+| `MarketExists(collateral, oracle)` | The pair already has a market, with any `frm`. |
+| `ZeroOraclePrice()` | `oracle.price()` returned zero. A reverting oracle reverts the creation. |
+| `InvalidQuoteDecimals(decimals)` | The collateral's underlying has more than 36 decimals. |
+
+See [Creating a market](/markets/creating-a-market).
+
+## Tickets
+
+```solidity
+function commit(
+    address id,
+    NullSide side,
+    NullTicketKind kind,
+    uint256 amount,
+    uint256 maxIn,
+    address receiver
+) external returns (uint256 ticketId);
+
+function settle(uint256 ticketId) external returns (uint256 amountOut);
+function refund(uint256 ticketId) external;
+```
+
+| Function | Who | When | Reverts |
+| --- | --- | --- | --- |
+| `commit` | The trader | Any time | `ZeroRequestAmount`, `ZeroAddress`, `InvalidMaxIn(maxIn)`, `NotMarket(id)` |
+| `settle` | Anyone | From the commit plus 12 seconds to the commit plus 1 hour | `NoTicket`, `RequestNotReady(pin)`, `TicketExpired`, `ZeroOraclePrice`, and any revert of `oracle.priceAt` |
+| `refund` | Anyone | After the commit plus 1 hour | `NoTicket`, `TicketNotExpired` |
+
+`commit` transfers collateral from the caller for a deposit or a mint, and burns the caller's tokens for a redeem or a withdraw. `settle` returns the tokens minted or the collateral paid, and zero when it refunds the ticket. Ticket ids count up from one across all markets.
+
+All three are guarded against reentrancy. For the rules, see [Tickets](/protocol/tickets).
+
+## Events
+
+```solidity
+event SetOwner(address indexed newOwner);
+event EnableFrm(address indexed frm);
+event CreateMarket(address indexed id, address indexed collateral, address indexed oracle, address frm);
+event CreatePayerToken(address indexed id, address indexed payerToken, uint32 generation);
+event PinPrice(address indexed id, uint64 indexed timestamp, uint256 price);
+
+event TicketCommitted(
+    uint256 indexed ticketId,
+    address indexed id,
+    address indexed owner,
+    NullSide side,
+    NullTicketKind kind,
+    uint256 amount,
+    uint256 maxIn,
+    address receiver
+);
+event TicketRefunded(uint256 indexed ticketId, uint256 amount);
+
+event Deposit(uint256 indexed ticketId, address indexed id, address indexed owner, address receiver, uint256 assets, uint256 shares);
+event Redeem(uint256 indexed ticketId, address indexed id, address indexed owner, address receiver, uint256 assets, uint256 shares);
+event Supply(uint256 indexed ticketId, address indexed id, address indexed caller, address onBehalf, uint256 assets, uint256 shares);
+event Withdraw(uint256 indexed ticketId, address indexed id, address indexed caller, address receiver, uint256 assets, uint256 shares);
+```
+
+| Event | Emitted when |
+| --- | --- |
+| `Deposit` | A Receiver deposit or mint settles. `assets` includes the fee. |
+| `Redeem` | A Receiver redeem or withdraw settles. |
+| `Supply` | A Payer deposit or mint settles. `onBehalf` is the ticket's receiver. |
+| `Withdraw` | A Payer redeem or withdraw settles. `assets` is what was paid, net of the fee. |
+| `TicketRefunded` | A ticket is refunded, by `refund` or inside `settle`. `amount` is the escrow. |
+| `PinPrice` | The first ticket of a market settles for a pin. |
+
+`owner` and `caller` are the ticket's `owner`. No event carries the fee. For a Receiver entry it is `assets` minus the collateral value of `shares` at the pinned price.
+
+## Errors
+
+```solidity
+error ZeroAddress();
+error ZeroOraclePrice();
+error NotOwner(address caller);
+error NotMidna(address caller);
+error NotMarket(address id);
+error MarketExists(address collateral, address oracle);
+error FrmNotEnabled(address frm);
+error AlreadySet();
+error InvalidQuoteDecimals(uint8 decimals);
+error ZeroRequestAmount();
+error InvalidMaxIn(uint256 maxIn);
+error NoTicket(uint256 ticketId);
+error RequestNotReady(uint64 pinTimestamp);
+error TicketExpired(uint256 ticketId);
+error TicketNotExpired(uint256 ticketId);
+```

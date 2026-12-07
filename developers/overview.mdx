@@ -1,148 +1,122 @@
 ---
 title: "Developer overview"
 sidebarTitle: "Overview"
-description: "Integrate fixed-claim Null markets, pools, the router, oracles, and read surfaces."
+description: "Integrate Null markets on NullMidna: tickets, tokens, the router, oracles and read surfaces."
 ---
 
-Null V1 is a **contracts-first** protocol. Integrators discover markets, read state, and deposit or redeem through Solidity interfaces, typically via `viem`, `ethers`, or a wallet SDK. There is no published Null npm SDK and no partner trading API with API keys.
+Null V1 is a contracts-first protocol. You discover markets, read state and trade through Solidity interfaces, typically with `viem`. There is no published Null npm SDK and no partner trading API with API keys.
 
-These integration guides target **Ethereum mainnet**. Copy addresses only from [Deployments](/developers/deployments). If a constant is not listed there yet, treat it as unknown.
+Copy addresses only from [Deployments](/developers/deployments). Mainnet addresses are not published. If a constant is not listed there, treat it as unknown.
 
 <Note>
-The app uses Buy / Sell for Invest deposit and redeem flows. Onchain and in these docs, use ERC-4626 `deposit` / `redeem` (and router `depositMarket` / `redeemMarket`).
+The app says **Buy** and **Sell**. Onchain, each is a ticket: a `commit` followed by a `settle`.
 </Note>
 
 ## What you are integrating
 
-A Null market is a fully collateralized pooled total-return swap. Users deposit collateral into one or both of two ERC-4626 pools:
+One contract, `NullMidna`, holds every market. A market is one pot of collateral with two tokens issued against it.
 
-| Side | Role |
+| Side | Token | Role |
+| --- | --- | --- |
+| Receiver | NullToken, for example `ETHn` | Follows the oracle price. 18 decimals. One token is one unit of the asset. |
+| Payer | Payer token, for example `ETHp1` | Owns what the pot holds beyond the Receivers' claim: vault yield and fees, minus the Receivers' price gain. |
+
+A market has no loans and no liquidations. Gains are paid from collateral the market already holds.
+
+A market is the pair `(collateral, oracle)`, and its id is the address of its NullToken:
+
+| Part | Meaning |
 | --- | --- |
-| **Receiver** | Synthetic long on the oracle-tracked price |
-| **Payer** | Owns the residual of the collateral pot: vault yield and Receiver fees, minus the Receivers' price gain |
+| `collateral` | ERC-4626 vault share the pot is held in. On this deployment, `USDCn`. |
+| `oracle` | Price of one NullToken in the collateral's underlying, scaled by `1e36`. |
 
-Invest has no Null-native loans or liquidations. Settlement redistributes collateral the market already holds. Leveraged positions are separate periphery. See [Morpho integration](/protocol/morpho-integration).
+Let `R` be what Receivers are owed and `P` what Payers own:
 
-A market is uniquely identified by an immutable tuple:
+| Ratio | Meaning |
+| --- | --- |
+| `P / R` | Coverage: backing relative to Receiver assets. |
+| `R / P` | Short scale: the short exposure each unit of Payer capital carries. It drives the fee. |
 
-```text
-(collateral, oracle)
-```
-
-- `collateral`: ERC-20 held by the market. On this deployment it is the `USDCn` vault share.
-- `oracle`: price source, always scaled to `1e36`
-
-For market-level metrics, let `R` be Receiver pool assets and `P` be Payer pool assets:
-
-- **Coverage** is `P/R`: backing relative to Receiver assets.
-- A **Payer** is a negative-size position in the Receiver pool, with the market's collateral held inside that structure. The magnitude of that short relative to Payer capital is `R/P` at the current market state (inverse of coverage).
-
-Handle a zero denominator explicitly. Neither ratio is defined when its denominator is zero.
-`R/P` is not a funding rate. Payers own the residual of the pot, which includes the vault yield. See [Payer yield](/protocol/funding-rate-model).
+Handle a zero denominator explicitly. Neither ratio is a funding rate. See [Payer yield](/protocol/payer-yield).
 
 ## Architecture
 
-<CardGroup cols={2}>
-  <Card title="Core" icon="boxes">
-    `NullFactory` deploys and registers markets.
+| Contract | Layer | Role |
+| --- | --- | --- |
+| `NullMidna` | Core | Creates markets, holds every pot, takes and settles tickets. |
+| `NullToken` | Core | ERC-20 clone used for each NullToken and each payer token. Only `NullMidna` mints and burns. |
+| `NullRouter` | Periphery | Wraps USDC into `USDCn` through Permit2, commits tickets, pushes oracle reports and settles. |
+| `NullPotentialFrm` | Periphery | Reference Fee Rate Manager. |
+| `NullChainlinkOracleV3`, `NullChainlinkOracle` | Periphery | Chainlink Data Streams pull oracles with per-second history. |
+| `NullLens`, `NullMulticall` | Periphery | Read-only previews and batch reads. |
 
-    `NullMarket` owns the collateral pot and the fixed claim.
+Most integrations need four rules:
 
-    `NullV1Pool` (×2) exposes Receiver and Payer ERC-4626 shares.
-  </Card>
-  <Card title="Periphery" icon="route">
-    `NullV1Router` wraps create, deposit, redeem, deadlines, slippage, and Chainlink `updateData`. `NullV1MorphoRouter` opens and closes Margin.
-
-    `NullV1Lens` / `NullV1Multicall` provide read-only previews and batch simulation.
-  </Card>
-</CardGroup>
-
-<Frame>
-  <img className="block dark:hidden" src="/images/architecture.svg" alt="Null V1 architecture: the factory creates markets, each market owns Receiver and Payer ERC-4626 pools, routers write to both pools, and Lens with Multicall read the market" />
-  <img className="hidden dark:block" src="/images/architecture-dark.svg" alt="Null V1 architecture: the factory creates markets, each market owns Receiver and Payer ERC-4626 pools, routers write to both pools, and Lens with Multicall read the market" />
-</Frame>
-
-Most integrations need three rules:
-
-1. Resolve the market with `factory.getMarket(collateral, oracle, frm)` (or index `CreateMarket`).
-2. Enter and exit through a pool or through the matching router.
-3. Every state-changing pool action **settles the market first**, so previews can diverge from execution.
+1. A market id is a NullToken address. Read it from `midna.markets()`, `midna.marketOf(collateral, oracle)` or the `CreateMarket` event.
+2. Every trade is two transactions: `commit`, then `settle` at least 12 seconds later. A ticket not settled within one hour can only be refunded.
+3. The price is the oracle report for the commit timestamp plus 12 seconds. Whoever settles must push that report first.
+4. `NullMidna` takes and pays `USDCn`, never USDC. The router wraps on the way in. Unwrapping is a separate call.
 
 ## Surfaces at a glance
 
-### Factory
+### Midna
 
 ```solidity
-function getMarket(address collateral, address oracle, address frm)
-    external view returns (address market);
+function markets() external view returns (address[] memory);
+function marketOf(IERC4626 collateral, address oracle) external view returns (address id);
+function market(address id) external view returns (Market memory);
+function ticket(uint256 ticketId) external view returns (NullTicket memory);
 
-function createMarket(
-    IERC20 collateral,
-    INullV1Oracle oracle,
-    INullV1FundingRateModel frm
-) external returns (INullV1Market market);
-```
-
-### Market
-
-```solidity
-function receiverPool() external view returns (INullV1Pool);
-function payerPool() external view returns (INullV1Pool);
-function state() external view returns (
-    uint256 lastUpdate,
-    uint256 receiverPoolAssets,
-    uint256 payerPoolAssets,
-    uint256 protocolFees,
-    uint256 price
-);
-```
-
-Pools call `updateState()`. External integrators normally do not.
-
-### Pools
-
-Standard ERC-4626 entry points on each side:
-
-```solidity
-deposit / redeem
-previewDeposit / previewRedeem
-
-`mint` and `withdraw` revert. Use `deposit` and `redeem`.
+function commit(
+    address id,
+    NullSide side,
+    NullTicketKind kind,
+    uint256 amount,
+    uint256 maxIn,
+    address receiver
+) external returns (uint256 ticketId);
+function settle(uint256 ticketId) external returns (uint256 amountOut);
+function refund(uint256 ticketId) external;
 ```
 
 ### Router
 
-Protected combined flows:
-
 ```solidity
-depositMarket(market, receiverAssets, payerAssets, minReceiverShares, minPayerShares, deadline, updateData)
-redeemMarket(market, receiverShares, payerShares, minReceiverAssets, minPayerAssets, deadline, updateData)
+function deposit(uint256 usdcAmount, address receiver) external returns (uint256 shares);
+function redeem(uint256 shares, address receiver) external returns (uint256 assets);
+function commitIn(address market, NullSide side, uint256 usdcAmount, address receiver) external returns (uint256 ticketId);
+function commitOut(address market, NullSide side, uint256 shares, uint256 maxUsdc, address receiver) external returns (uint256 ticketId);
+function commitRedeem(address market, uint256 amount, address receiver) external returns (uint256 ticketId);
+function execute(address oracle, bytes[] calldata updateData, uint256 ticketId) external returns (uint256 amountOut);
+function refund(uint256 ticketId) external;
 ```
 
-Use `NullV1Router` for Chainlink updates. Do not attach `msg.value`. Margin writes go through [NullV1MorphoRouter](/developers/morpho-router).
+No function is payable. Do not attach `msg.value`.
 
 ## What is not available
 
 | Expectation | Reality |
 | --- | --- |
-| Published Null SDK | Use ABIs + `viem` / `ethers` against the contracts |
-| Public partner REST API / webhooks | Reads are onchain (Lens) or your own indexer; the product indexer is not a keyed public API |
-| Ethereum deployment constants | Copy them from [Deployments](/developers/deployments); do not guess |
-| Order book / MM credentials | Markets are pooled deposit and redeem, not a central limit order book |
+| Published Null SDK | Use ABIs and `viem` against the contracts. |
+| Public partner REST API or webhooks | Reads are onchain or from your own indexer. |
+| Mainnet addresses | Not published. Do not guess. |
+| Order book | Markets are pooled. A ticket trades against the pot at the oracle price. |
+| Atomic trades | A trade is priced after it is committed. No contract can enter and exit in one transaction. |
+| Slippage floor on a deposit or redeem | None. Use a mint or a withdraw with `maxIn` for a bound. |
 
 ## Recommended path
 
 <Steps>
   <Step title="Understand the payoff">
-    Read [Protocol overview](/protocol/overview), then [Funding-rate model](/protocol/funding-rate-model). Use [Risks](/how-null-works/what-can-go-wrong) for the limits.
+    Read [Protocol overview](/protocol/overview), then [Accounting](/protocol/accounting) and [Tickets](/protocol/tickets). Use [What can go wrong](/how-null-works/what-can-go-wrong) for the limits.
   </Step>
   <Step title="Build the first transaction">
-    Follow the [Quickstart](/developers/quickstart). It resolves a market, reads both pools, previews a deposit, and submits router calls.
+    Follow the [Quickstart](/developers/quickstart). It reads a market, commits a buy through the router and settles it.
   </Step>
   <Step title="Learn execution details">
-    Read [Settlement](/protocol/settlement), [Depositing](/developers/depositing), [Redeeming](/developers/redeeming), and [Oracles](/markets/oracles).
+    Read [Depositing](/developers/depositing), [Redeeming](/developers/redeeming), [Tokens](/developers/tokens) and [Oracles](/markets/oracles).
   </Step>
   <Step title="Prepare for production">
-    Add the [Router](/developers/router), then build a [Frontend](/contracts/integration/frontend) or [Indexer](/contracts/integration/indexer). Revisit [Audits](/protocol/audits) and [Risks](/how-null-works/what-can-go-wrong) before shipping.
+    Read [Router](/developers/router), then build a [Frontend](/contracts/integration/frontend) or [Indexer](/contracts/integration/indexer). Revisit [Audits](/protocol/audits) before shipping.
   </Step>
 </Steps>

@@ -1,50 +1,98 @@
 ---
 title: "Oracles"
-sidebarTitle: "Oracles"
-description: "Chainlink Data Streams oracles for Null markets, plus the Morpho oracles used by Margin books."
+sidebarTitle: "Overview"
+description: "The oracle interface a market needs, the Chainlink Data Streams oracles, and the adjusted oracle for corporate actions."
 ---
 
-Every Null market is created with one oracle address, and it keeps that oracle for its entire life. When the market settles, it calls `oracle.price()` and receives a `1e36` scaled price for the tracked asset. Everything downstream, pool pricing, funding, and the circuit breaker, is built on that single number. Choosing and feeding the right oracle is therefore part of creating a market, not an afterthought.
+A market is created with one oracle and keeps it for life. `NullMidna` asks the oracle two things: the price now, and the price reported for one exact second.
 
-Null supports two families of oracle, and confusing them is the most common integration mistake. Chainlink Data Streams oracles price the tracked asset for the market itself. Morpho oracles price Receiver pool shares for the Margin books. This page covers the first family and points to the second.
+## Interface
 
-## Chainlink Data Streams
+```solidity
+interface INullOracle {
+    function price() external view returns (uint256);
+    function priceAt(uint64 timestamp) external view returns (uint256);
+    function baseName() external view returns (string memory);
+    function baseSymbol() external view returns (string memory);
+}
+```
 
-Market oracles are Chainlink Data Streams feeds, in two schemas:
+| Function | Used by | Meaning |
+| --- | --- | --- |
+| `price()` | `createMarket`, Lens reads | The price served now, `1e36` scale. Must be nonzero at market creation. |
+| `priceAt(timestamp)` | `settle` | The price reported for `timestamp`. Reverts while the oracle holds no report for that second. |
+| `baseName()`, `baseSymbol()` | Token creation | Name and symbol of the NullToken and the payer token. |
 
-- **V3** serves a single feed for assets that trade around the clock, 24/7 markets such as crypto.
-- **V11** serves session based feeds, split into regular, extended, and overnight sessions, for assets that do not trade all week.
+The price is whole units of the collateral's underlying per one whole NullToken, times `1e36`. For a USDC vault and an asset at 3,000 dollars, `price` is `3000 × 10^36`. Token decimals are handled by `NullMidna`, not by the oracle.
 
-Both are pull oracles. Nothing updates on its own. A signed report must be submitted with `update(bytes[])` before the market reads `price()`, and the report that is stored is the price settlement will use. Your trade therefore carries its own price evidence with it, in the `updateData` argument.
+Trades never use `price()`. A ticket trades at `priceAt(pin)`, where the pin is the commit timestamp plus 12 seconds. See [Tickets](/protocol/tickets).
 
-## Updates are fee-less through the router
+## Updatable oracles
 
-Chainlink Data Streams normally involves an update fee. Through Null it does not. The fee reported to `NullV1Router` is zero, and the router's update path is nonpayable.
+Pull oracles also implement:
 
-Route market trades through `NullV1Router` and attach no ETH to the call. Sending ETH is not a tip and does not improve the update. It simply does not belong in the transaction. If you are used to paying for Data Streams verification elsewhere, drop that habit here.
+```solidity
+interface INullUpdatableOracle is INullOracle {
+    function quoteName() external view returns (string memory);
+    function quoteSymbol() external view returns (string memory);
+    function update(bytes[] calldata updateData) external;
+    function getUpdateFee(bytes[] calldata updateData) external view returns (uint256);
+    function priceId() external view returns (bytes32);
+}
+```
 
-## Freshness, and what happens when it fails
+`update` is not payable and `getUpdateFee` returns zero on the Chainlink oracles. `NullRouter.execute` calls `update` before it settles a ticket.
 
-A stored report is only usable inside the oracle's accepted window. If `price()` reverts, settlement reverts with it, and the trade does not land at all. Null never falls back to an estimated price.
+## Implementations
 
-So pass a fresh `updateData` whenever the stored report may have aged out. Pass an empty array only when you know the stored price is still valid, for example when a trade moments ago already updated it. And never fabricate report bytes. Reports are verified, so invented data fails verification rather than quietly pricing your trade.
+| Contract | For | Notes |
+| --- | --- | --- |
+| `NullChainlinkOracleV3` | Assets that trade around the clock, such as crypto | One Data Streams feed, report schema V3. |
+| `NullChainlinkOracle` | Assets that trade in sessions, such as US equities | Three Data Streams feeds, report schema V11. |
+| `NullAdjustedOracle` | Stocks with splits and dividends | Wraps another oracle and multiplies its price by a scheduled factor. |
 
-## Choosing between V3 and V11
+The first two are clones created by `NullChainlinkOracleFactory`. See [Chainlink Data Streams](/contracts/oracles/chainlink).
 
-The choice is made by the asset, not by preference. If the tracked asset trades continuously, it belongs on a V3 feed with a single price stream. If it trades in sessions, with overnight gaps and distinct regular, extended, and overnight periods, it belongs on V11, which carries a separate feed for each session and lets the report itself state which session it belongs to.
+## Adjusted oracle
 
-That choice is fixed when the market is created, because the market stores one oracle address for life. There is no migration path that swaps a live market from one schema to the other. Markets that need a different feed are new markets, with their own pools and their own history.
+A stock split halves the stock's price without changing what a holder owns. `NullAdjustedOracle` keeps a NullToken following the holding, not the raw quote:
 
-## What to pass, in practice
+```text
+price()            = base.price() × factor / 1e18
+priceAt(timestamp) = base.priceAt(timestamp) × factor in force at timestamp / 1e18
+```
 
-Treat `updateData` as part of your quote, not as boilerplate. Fetch a current signed report for the market's feed, attach it, and submit promptly. If your transaction sits in the mempool long enough for the report to age out, the failure will look like an oracle revert, because that is what it is. Refresh the report and resubmit rather than raising gas on a payload that can no longer verify.
+```solidity
+function base() external view returns (INullOracle);
+function factor() external view returns (uint256);
+function scheduleAdjustment(uint256 newFactor, uint256 at) external; // owner
+function cancelAdjustment() external;                                 // owner
+```
 
-An empty `updateData` is a positive claim that the stored price is still inside its window. Make that claim only when you have checked, for example immediately after another of your transactions updated the same oracle.
+| Rule | Value |
+| --- | --- |
+| Starting factor | `1e18` |
+| Notice | `at` must be at least `MIN_NOTICE`, 1 day, ahead. Else `NoticeTooShort`. |
+| Step | The new factor must be nonzero and within `MAX_STEP`, 100 times, of the current one, up or down. Else `InvalidFactor`. |
+| Cancel | Only before the change takes effect. Else `NothingToCancel`. |
+| Pending changes | One at a time. Scheduling again replaces a pending change. |
 
-## The Morpho oracles are a separate system
+A ticket pinned before a change keeps the factor that was in force at its pin, so tickets around the change settle correctly.
 
-Margin books do not hand Morpho the Chainlink price. Morpho lends against pool shares, so it needs a share price, and the Chainlink feed says nothing about shares. The books instead use dedicated oracles that convert Receiver shares through the pool's own deposit and redeem previews. Those are documented in [Morpho oracles](/contracts/oracles/morpho).
+The oracle is `Ownable2Step`. Its owner can move the price a market uses by up to 100 times per change, with one day's notice. That is a trust assumption of any market built on it. Events are `ScheduleAdjustment(factor, effectiveAt)` and `CancelAdjustment(factor, effectiveAt)`.
 
-If you take one rule from this page, take this one: the market oracle prices the asset, and the Morpho oracles price the shares. Handing one system the other system's price is the mistake to design against.
+`update`, `getUpdateFee`, `priceId` and the names pass through to the base oracle.
 
-For report level detail on schemas, session selection, and staleness windows, read [Chainlink Data Streams](/contracts/oracles/chainlink). For market creation parameters, read [Oracles](/markets/oracles).
+## Writing another oracle
+
+`createMarket` accepts any contract with this interface. An oracle must:
+
+| Requirement | Why |
+| --- | --- |
+| Serve `priceAt` for exactly one report per second | A neighboring report would let whoever settles first choose between prices. |
+| Accept the report for a pin for at least one hour | A ticket can settle for one hour after its commit. |
+| Not have the report for a second before that second | The commit must not be able to know its price. |
+| Return a nonzero `price()` at market creation | `createMarket` reverts on zero. |
+| Have stable `baseName` and `baseSymbol` | Later payer tokens read them again. |
+
+`NullMidna` checks none of this beyond the nonzero price. See [Oracles](/markets/oracles).

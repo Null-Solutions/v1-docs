@@ -1,48 +1,61 @@
 ---
 title: "What it costs"
 sidebarTitle: "What it costs"
-description: "A fee when you buy or sell, set per market and capped at 2.5%. Nothing while you hold. Gas is separate."
+description: "A fee when you buy a synthetic, and a fee when you leave the Payer side. Nothing while you hold. Gas is separate."
 ---
 
-Null charges one thing: a fee when you buy or sell. Nothing is charged while you hold. Ethereum charges gas on every transaction, and that goes to the network, not to Null.
+Null charges a fee on two actions only. Nothing is charged while you hold. Ethereum charges gas on every transaction, and that goes to the network, not to Null.
 
 ## The fee
 
+| Action | Fee |
+| --- | --- |
+| **Buy** on Invest | Yes |
+| **Sell** on Invest | None |
+| **Buy** on Make | None |
+| **Sell** on Make | Yes |
+| **Add money** and **Withdraw** on Save | None |
+
 | | |
 | --- | --- |
-| When | On every buy and every sell, including the ones Trade makes for you when it opens and closes a position. |
-| How much | Set per market, separately for Receivers and Payers, and shown as the **Entry fee** and **Exit fee**. No fee can go above 2.5%. A change never touches trades already made. |
-| Charged on | The size of the position you open or close. |
-| How it's taken | Out of the amount you trade. The review screen shows the amount after the fee. |
-| Where it goes | A Receiver's fee goes to the Payer pool. A Payer's fee goes to the protocol. |
+| How much | Set by the market's fee model from the pot at that moment. It is small while Payers are plentiful and rises steeply as they get scarce. |
+| How it's taken | Out of the amount you trade. The review screen shows the estimate. |
+| Where it goes | It stays in the market's pot, so it belongs to the Payers. Null takes none of it. |
+| Can it change | No. A market keeps the fee model it was created with. |
 
-At 0.15% each way, 1,000 in and straight back out comes to about 997, before gas.
+## How the rate moves
 
-## Why there is a fee
+The fee depends on `R / P`: what Receivers are owed, over what Payers hold. Both of the charged actions push that ratio up, and the further up it is, the more they cost. These are the rates for a small trade on the standard fee model:
 
-Prices reach a market in steps. For a moment, a trader can see a move the pools haven't settled yet, step in at the old price and back out at the new one, taking the difference from everyone else. A fee on the way in and on the way out makes that cost more than it pays. See [Fees](/protocol/fees).
+| `R / P` | **Buy** on Invest | **Sell** on Make |
+| ---: | ---: | ---: |
+| 0.5 | 0.006% | 0.002% |
+| 1 | 0.05% | 0.04% |
+| 2 | 0.40% | 0.60% |
+| 3 | 1.35% | 3.04% |
+| 4 | 3.20% | 9.60% |
+| 5 | 6.25% | 23.4% |
 
-## Why a Payer's fee looks bigger
+A large trade moves the ratio as it goes, so it pays a little more than the rate at the start. Splitting it into smaller trades costs the same in total.
 
-A Payer backs the whole Receiver pool, so its position is its deposit times `R / P`. The same rate is charged on that bigger position.
+With equal sides, 1,000 in on Invest and straight back out comes to about 999.50, before gas.
 
-| You post 1,000 as | Position | Fee at 0.15% |
-| --- | ---: | ---: |
-| Receiver | about 1,000 | 1.50 |
-| Payer, `R / P` = 1 | about 1,000 | 1.50 |
-| Payer, `R / P` = 5 | about 5,000 | 7.50 |
+## Why the fee rises
+
+Every gain a Receiver makes is paid from the Payers' share of the pot. A market where Receivers far outweigh Payers can run short on a sharp rise. So the two actions that thin the Payer side cost more the thinner it gets, and the fee goes to the Payers who stay. A market cannot stop you trading. It can only price it.
+
+A **Sell** on Make that would take out the whole Payer side while Receivers remain pays everything it takes as its fee. Check the amount on the review screen before you sign.
 
 ## While you hold
 
 | You hold | What holding costs or earns |
 | --- | --- |
 | Save | You earn the **AER**. No Null fee. |
-| Invest | You give up your deposit's interest to Payers, and earn the lend rate on your lentAAPLr. |
-| Make | You earn the interest on both pools, plus the Receivers' fees. See [Make](/products/make). |
-| Trade | You pay the borrow APR on your loan. See [Trade](/products/trade#what-a-position-earns-and-pays). |
+| Invest | You give up your deposit's interest to Payers. Nothing else. |
+| Make | You earn the interest on the whole pot, plus the fees. See [Make](/products/make). |
 
 ## At the review screen
 
-Check the amount after the fee: that is the position you are really opening or closing. Then set the minimum you will accept. Pools can move between the preview and your transaction. If the result would be worse than your minimum, the transaction fails, and the gas is still spent.
+The price is not known when you sign. Your order is filled at the price reported 12 seconds later, and the fee is worked out on the pot as it is then. The review screen shows an estimate of both. Each order is two transactions, one to place it and one to fill it, so it costs gas twice.
 
 Next: [What can go wrong](/how-null-works/what-can-go-wrong).

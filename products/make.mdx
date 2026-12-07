@@ -1,12 +1,12 @@
 ---
 title: "Make"
 sidebarTitle: "Make"
-description: "Back a market from its Payer Pool. You earn interest and the Receivers' fees, and you pay or collect the price move."
+description: "Back a market from its Payer side. You earn interest and fees, and you pay or collect the price move."
 ---
 
 Make is the other side of [Invest](/products/invest). On Invest you hold a price. On Make you back the people who hold it, as a Payer. When the price rises, you pay them. When it falls, they pay you. For carrying that risk, you are paid interest and fees.
 
-## The Payer Pool's P&L
+## The Payer side's P&L
 
 ```text
 Payer P&L = interest + fees − what Receivers make on the price
@@ -14,59 +14,56 @@ Payer P&L = interest + fees − what Receivers make on the price
 
 | Line | Where it comes from |
 | --- | --- |
-| Interest | Both pools hold USDCn, which earns in the [Collateral Vault](/how-null-works/usdc-becomes-usdcn). Payers own the residual of the pot, so they keep the interest on their own deposit and the interest earned on the Receivers' deposits. The app calls that second part **funding**. There is no funding-rate contract. |
-| Fees | Every deposit into and withdrawal from the Receiver pool pays a fee to the Payer Pool. |
-| Price | The Payer Pool is short the whole Receiver pool. With 10,000 of Receivers, a 10% rise costs it 1,000 and a 10% fall pays it 1,000. |
+| Interest | The whole pot is USDCn, which earns in the [Collateral Vault](/how-null-works/usdc-becomes-usdcn). Receivers are owed the price and nothing more, so Payers keep the interest on their own deposit and the interest earned on the Receivers' deposits. The app calls that second part **funding**. There is no funding-rate contract. |
+| Fees | Every **Buy** on Invest pays a fee, and so does every **Sell** on Make. The fees stay in the pot, so they belong to the Payers who remain. |
+| Price | The Payer side is short everything the Receivers hold. With 10,000 of Receivers, a 10% rise costs it 1,000 and a 10% fall pays it 1,000. |
 
-<Frame caption="Example only. Rates, fees and volume vary by market.">
-  <img className="block dark:hidden" src="/images/payer-pnl.svg" alt="The Payer pool's year. 5,000 dollars of Payers back 10,000 dollars of Receivers at 5 percent interest. The Receivers' interest, 500 dollars, goes to the Payer pool, and so do the fees on 200,000 dollars of Receiver deposits and withdrawals: 0.15 percent, or 300 dollars. The Payer pool's own 5,000 dollars earns 250. Before the price, that is 1,050 dollars, or 21 percent. If the price is flat, the Payer pool keeps 1,050. Up 10 percent, it pays Receivers 1,000 and keeps 50, or 1 percent. Down 10 percent, it collects 1,000 and makes 2,050, or 41 percent. A hedged Payer pays the hedge's cost instead of the price move." />
-  <img className="hidden dark:block" src="/images/payer-pnl-dark.svg" alt="The Payer pool's year. 5,000 dollars of Payers back 10,000 dollars of Receivers at 5 percent interest. The Receivers' interest, 500 dollars, goes to the Payer pool, and so do the fees on 200,000 dollars of Receiver deposits and withdrawals: 0.15 percent, or 300 dollars. The Payer pool's own 5,000 dollars earns 250. Before the price, that is 1,050 dollars, or 21 percent. If the price is flat, the Payer pool keeps 1,050. Up 10 percent, it pays Receivers 1,000 and keeps 50, or 1 percent. Down 10 percent, it collects 1,000 and makes 2,050, or 41 percent. A hedged Payer pays the hedge's cost instead of the price move." />
-</Frame>
-
-Interest only ever flows to Payers, and only interest the vault has actually earned. Null takes none of the Receivers' fees. Your own **Buy** and **Sell** on Make pay their fee to the protocol.
+Interest only ever flows to Payers, and only interest the vault has actually earned. Null takes no fee from either side.
 
 ## Your share of it
 
-**Buy** on Make gets you a Payer Pool share, a slice of the pool. Your P&L is the pool's P&L times your slice. The pool is short the whole Receiver pool, so each Payer dollar carries `R / P` dollars of short. `R` and `P` are the Receiver and Payer pools, in USDCn.
+**Buy** on Make gets you a Payer token, such as ETHp1: a slice of the Payers' share of the pot. Your P&L is the Payer side's P&L times your slice. The Payer side is short everything Receivers hold, so each Payer dollar carries `R / P` dollars of short. `R` is what Receivers are owed and `P` is what Payers hold, in USDCn.
 
 ```text
 your short    = your position × R / P
 your interest ≈ vault rate × (1 + R / P)
 ```
 
-The `1` is your own deposit earning. The `R / P` is the Receivers' interest, shared across the Payer Pool. Fees are shared the same way.
+The `1` is your own deposit earning. The `R / P` is the Receivers' interest, shared across the Payer side. Fees are shared the same way.
 
 ## Why scarce Payers earn more
 
-When the Payer Pool is thin, the same interest and fees are split across less capital. Each Payer dollar earns more, and carries more short. At 5% interest with 5,000,000 of Receivers:
+When the Payer side is thin, the same interest is split across less capital. Each Payer dollar earns more, and carries more short. Buying a synthetic also costs more, and that fee goes to Payers. At 5% interest with 5,000,000 of Receivers:
 
-| Payer pool | `R / P` | Interest on Payer capital | Short per Payer dollar |
-| ---: | ---: | ---: | ---: |
-| 5,000,000 | 1 | 10% | 1 |
-| 2,500,000 | 2 | 15% | 2 |
-| 1,000,000 | 5, the cap | 30% | 5 |
+| Payer side | `R / P` | Interest on Payer capital | Short per Payer dollar | Fee on a **Buy** on Invest |
+| ---: | ---: | ---: | ---: | ---: |
+| 5,000,000 | 1 | 10% | 1 | 0.05% |
+| 2,500,000 | 2 | 15% | 2 | 0.40% |
+| 1,000,000 | 5 | 30% | 5 | 6.25% |
 
-Fees come on top and scale the same way. A Payer who hedges wants to post as little capital as it can, so Payers are drawn in exactly when they are needed.
+A Payer who hedges wants to post as little capital as it can, so Payers are drawn in exactly when they are needed.
 
 ## Share price and rate
 
-Make shows the **Share price**, the dollar value of one Payer Pool share, not the asset's price. It is the P&L above, per share: interest and fees lift it a little all the time, a falling asset price lifts it, and a rising one pulls it down.
+Make shows the **Share price**, the dollar value of one Payer token, not the asset's price. It is the P&L above, per token: interest and fees lift it a little all the time, a falling asset price lifts it, and a rising one pulls it down.
 
-The rate next to it is the last 7 days' interest and fees as a yearly rate. Asset price moves are left out, so a rally does not print a negative yield and a dump does not inflate it. The share price itself still moves with the asset; only the rate strips that out. A pool with less than a week of history is rated from its first reading to now, so its rate can swing widely at first.
+The rate next to it is the last 7 days' interest and fees as a yearly rate. Asset price moves are left out, so a rally does not print a negative yield and a dump does not inflate it. The share price itself still moves with the asset; only the rate strips that out. A market with less than a week of history is rated from its first reading to now, so its rate can swing widely at first.
 
 ## Using Make
 
 <Steps>
   <Step title="Pick a market">
-    The **Make** tab, between **Invest** and **Trade**, lists every market's Payer Pool with its share price and weekly rate. Open one for its chart, and switch from **Price** to **Yield** to see the rate over time.
+    The **Make** tab lists every market's Payer side with its share price and weekly rate. Open one for its chart, and switch from **Price** to **Yield** to see the rate over time.
   </Step>
-  <Step title="Read the pools">
-    The two pool sizes tell you how short you will be, `R / P`, and how much room there is to sell later.
+  <Step title="Read the two sides">
+    The two sizes tell you how short you will be, `R / P`, and what leaving will cost.
   </Step>
   <Step title="Buy or sell">
-    The fee is already in the amount you review. Your positions show on Make, and **Overview** adds everything up.
+    An order is two steps: you sign to place it, then sign again about 12 seconds later to fill it at the price reported then. An order not filled within an hour can only be refunded. Your positions show on Make, and **Overview** adds everything up.
   </Step>
 </Steps>
+
+A **Sell** pays you in USDCn, which shows under **Save**.
 
 ## Hedging
 
@@ -76,22 +73,27 @@ Most Payers don't want the price risk. They buy the asset, or a perp on it, on a
 hedged Payer P&L = interest + fees − the hedge's cost
 ```
 
-Your short moves with flows: every Receiver deposit grows it, and every withdrawal shrinks it. Each one is volume you rehedge, and it is the same volume the Receivers' fees are charged on. So the fees pay for the rehedging, one for one. Recheck your hedge after large flows.
+Your short moves with flows: every **Buy** on Invest grows it, and every **Sell** there shrinks it. Recheck your hedge after large flows.
 
 Null doesn't open, size or manage the hedge. Its funding, fees and margin are yours, and none of them show in the app. An unhedged Payer position is a deliberate short.
 
-## Selling can wait
+## Leaving has a price
 
-The Receiver pool can be at most five times the Payer Pool. A **Sell** on Make that would take it past that line does not go through, so you can sell the part above it now and the rest when Receivers sell or new Payers join. A rising price can push the pools past the line with nobody trading, so this bites most after the price has moved against you. See [Pool ratio cap](/protocol/pool-ratio-cap).
+A **Buy** on Make is free. A **Sell** on Make pays a fee that depends on `R / P`. It is close to nothing while Payers are plentiful and steep when they are scarce: about 0.04% at `R / P` of 1, 3% at 3 and 23% at 5. A rising price pushes `R / P` up with nobody trading, so leaving costs most after the price has moved against you.
+
+Nothing blocks a **Sell**. But a **Sell** that would take out the whole Payer side while Receivers remain pays everything it takes as its fee. Check the amount on the review screen before you sign. See [What it costs](/how-null-works/what-it-costs).
+
+## If the pot runs short
+
+If the price rises so far that the pot holds less than Receivers are owed, the Payers' share is zero and the Payer token is worth nothing. It does not recover. When a new Payer covers the gap, the market issues a new Payer token, such as ETHp2, and the old one stays worthless.
 
 ## Costs and risks
 
 | | |
 | --- | --- |
-| Price | You are short, scaled by `R / P`. A position can lose most of its value in a rally when Payers are scarce. Interest and fees soften that. They do not cap it. |
-| Fees | Your own fee is charged on your short, not on the cash you post, so it grows with `R / P`. See [What it costs](/how-null-works/what-it-costs). |
+| Price | You are short, scaled by `R / P`. A position can lose all of its value in a rally when Payers are scarce. Interest and fees soften that. They do not cap it. |
+| Fees | Leaving costs more the scarcer Payers are. |
 | Hedging | A hedge elsewhere can cost more than Null pays. |
-| Selling | The pool ratio cap can make you wait. |
 | Rate | It describes the past week, not the year ahead. One large price move can dominate it. |
 
 <Warning>

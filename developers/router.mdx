@@ -1,143 +1,138 @@
 ---
 title: "Router"
 sidebarTitle: "Router"
-description: "Use NullV1Router for deposit, redeem, deadlines, slippage, Permit2, and Chainlink oracle updates."
+description: "NullRouter wraps USDC into USDCn through Permit2, commits tickets, and pushes oracle reports before a settle."
 ---
 
-`NullV1Router` is the Spot router. It is stateless, ownerless, and nonpayable. Chainlink Data Streams updates are fee-less: the router calls `update(bytes[])` and forwards no ETH.
+`NullRouter` is a convenience contract. It holds no funds between calls and has no owner. It does four things `NullMidna` does not:
 
-`depositMarket`, `redeemMarket`, and their Permit2 forms are not payable. Do not attach `msg.value`.
+| Job | Functions |
+| --- | --- |
+| Save: move between USDC and `USDCn` | `deposit`, `redeem` |
+| Wrap USDC and commit an entry | `commitIn`, `commitOut` |
+| Pull a NullToken and commit a Receiver redeem | `commitRedeem` |
+| Push an oracle report, then settle | `execute` |
 
-The router does not create markets. Call the factory for that. See [Creating a market](/markets/creating-a-market).
-
-Margin opens and closes go through [`NullV1MorphoRouter`](/developers/morpho-router), not this router.
-
-## Oracle update data
-
-The router applies nonempty `updateData` before a deposit or redemption by calling the fee-less `update(updateData)` interface.
-
-Fetch and encode data from Chainlink:
-
-- [Chainlink update requirements](/contracts/oracles/chainlink#nonpayable-fee-zero-routing)
-
-Pass `[]` only when the stored oracle price is usable.
-
-The router does **not** verify that a `market` address comes from a canonical Null deployment. Resolve markets from the factory in [Deployments](/developers/deployments) and validate untrusted configuration.
-
-## Deposit
-
-```solidity
-function depositMarket(
-    INullV1Market market,
-    uint256 receiverAssets,
-    uint256 payerAssets,
-    uint256 minReceiverShares,
-    uint256 minPayerShares,
-    uint256 deadline,
-    bytes[] calldata updateData
-) external returns (uint256 receiverShares, uint256 payerShares);
-```
-
-Flow:
-
-1. Check `deadline`
-2. Optionally update the oracle
-3. Pull collateral (wrapping ERC-4626 underlying when needed)
-4. Deposit into each side where assets `> 0`, Payer pool first, then Receiver pool
-5. Enforce `minReceiverShares` / `minPayerShares`
-
-Reverts: `TransactionTooOld`, `SlippageReceiverShares`, `SlippagePayerShares`. A Receiver deposit above the [pool ratio cap](/contracts/pool#pool-ratio-cap) reverts with the pool's `ERC4626ExceededMaxDeposit`. The Payer leg of the same call counts toward the cap because it runs first.
-
-## Redeem
-
-```solidity
-function redeemMarket(
-    INullV1Market market,
-    uint256 receiverShares,
-    uint256 payerShares,
-    uint256 minReceiverAssets,
-    uint256 minPayerAssets,
-    uint256 deadline,
-    bytes[] calldata updateData
-) external returns (uint256 receiverAssets, uint256 payerAssets);
-```
-
-Flow:
-
-1. Check `deadline`
-2. Optionally update the oracle
-3. Redeem each side where shares `> 0`
-4. Push collateral (unwrapping ERC-4626 when needed)
-5. Enforce asset minimums
-
-Reverts: `TransactionTooOld`, `SlippageReceiverAssets`, `SlippagePayerAssets`.
-
-A Payer redemption that would break the pool ratio cap reverts with the pool's `ERC4626ExceededMaxRedeem`.
-
-The router redeems pool shares owned by `msg.sender`. The caller must approve the router to spend each active Receiver or Payer pool token.
+One router serves one `NullMidna`, one USDC and one collateral vault. Read them from `midna()`, `usdc()` and `collateral()`. A market with a different collateral reverts with `WrongCollateral`.
 
 ## Permit2
 
-`depositMarketWithPermit2` and `redeemMarketWithPermit2` take the same arguments as the plain calls plus a `Permit2Signature { nonce, signature }`. The router pulls the tokens through the canonical Permit2 contract, so it needs no ERC-20 allowance of its own. Approve Permit2 once for each token instead.
+The router never uses an ERC-20 allowance to itself. Every pull goes through Permit2, from the caller only.
 
-| Call | Sign a Permit2 transfer for |
-| --- | --- |
-| `depositMarketWithPermit2` | `receiverAssets + payerAssets` of the token you pay (vault underlying for ERC-4626 collateral) |
-| `redeemMarketWithPermit2` | A batch: Receiver pool shares first, then Payer pool shares. Leave out a side whose amount is zero |
+<Steps>
+  <Step title="Approve the token to Permit2">
+    One ERC-20 `approve(permit2, amount)` per token, once.
+  </Step>
+  <Step title="Give the router a Permit2 allowance">
+    Either call `permit2.approve(token, router, amount, expiration)`, or sign a Permit2 `PermitSingle` naming the router as spender and pass it to `router.permit`.
+  </Step>
+  <Step title="Trade">
+    Later calls need no signature until the allowance runs out or expires.
+  </Step>
+</Steps>
 
-The spender is the router and the permit deadline must equal the call's `deadline`. See [Permit2 variants](/contracts/router#permit2-variants).
-
-## Collateral detection and units
-
-The router probes `market.collateral().asset()` using the ERC-4626 interface:
-
-| Probe result                        | Deposit amounts   | Redeem results and minimums |
-| ----------------------------------- | ----------------- | --------------------------- |
-| `asset()` succeeds                  | Vault underlying  | Vault underlying            |
-| `asset()` reverts or is unavailable | Market collateral | Market collateral           |
-
-A successful `asset()` call selects the vault path. The router does not fall back if a later underlying transfer, vault deposit, or vault redeem fails.
-
-For ERC-4626 collateral:
-
-```text
-deposit: underlying → collateral vault shares → Null pool shares
-redeem:  Null pool shares → collateral vault shares → underlying
+```solidity
+function permit(
+    address token,
+    uint160 amount,
+    uint48 expiration,
+    uint48 nonce,
+    uint256 sigDeadline,
+    bytes calldata signature
+) external;
 ```
 
-Use `collateralVault` and `underlying` in generic integration code. Resolve both from canonical market configuration and `collateralVault.asset()`; do not assume a particular token pair.
+`nonce` is the caller's next Permit2 nonce for that token and the router. A permit that fails is ignored, because anyone can submit the same signature to Permit2 first. The pull that follows still reverts if no allowance is set.
 
-## Approvals
-
-| Collateral type      | Approve router to spend                     |
-| -------------------- | ------------------------------------------- |
-| Plain ERC-20         | Market collateral                           |
-| ERC-4626 vault share | Vault **underlying**                        |
-| Redeem               | Receiver and/or Payer **pool share** tokens |
-
-Approve the sum of active Receiver and Payer deposit amounts. For redemption, approve each pool token independently.
-
-## Slippage and deadlines
-
-Use one convention across deposits and redemptions:
+`multicall(bytes[])` runs several router calls in one transaction, so `permit` and the first trade can share one:
 
 ```ts
-const BPS = 10_000n;
-const slippageBps = 50n; // 0.50%
+import { encodeFunctionData, parseAbi } from "viem";
 
-function applySlippageFloor(quotedOutput: bigint): bigint {
-  return (quotedOutput * (BPS - slippageBps)) / BPS;
-}
+const routerAbi = parseAbi([
+  "function permit(address token, uint160 amount, uint48 expiration, uint48 nonce, uint256 sigDeadline, bytes signature)",
+  "function commitIn(address market, uint8 side, uint256 usdcAmount, address receiver) returns (uint256 ticketId)",
+  "function multicall(bytes[] data) returns (bytes[] results)",
+]);
+
+const hash = await walletClient.writeContract({
+  account,
+  address: router,
+  abi: routerAbi,
+  functionName: "multicall",
+  args: [[
+    encodeFunctionData({
+      abi: routerAbi,
+      functionName: "permit",
+      args: [usdc, amount, expiration, nonce, sigDeadline, signature],
+    }),
+    encodeFunctionData({
+      abi: routerAbi,
+      functionName: "commitIn",
+      args: [market, 0, usdcAmount, account],
+    }),
+  ]],
+});
 ```
 
-Apply it to the final output unit:
+## Which token each call pulls
 
-- deposit: final Receiver or Payer pool shares;
-- redeem with plain collateral: market collateral;
-- redeem with ERC-4626 collateral: vault underlying.
+| Call | Pulls | Commits |
+| --- | --- | --- |
+| `deposit(usdcAmount, receiver)` | USDC | Nothing. Mints `USDCn` to `receiver`. |
+| `redeem(shares, receiver)` | `USDCn` | Nothing. Pays USDC to `receiver`. |
+| `commitIn(market, side, usdcAmount, receiver)` | USDC | A deposit of the wrapped `USDCn` on `side`. |
+| `commitOut(market, side, shares, maxUsdc, receiver)` | USDC | A mint of `shares` with the wrapped `USDCn` as `maxIn`. |
+| `commitRedeem(market, amount, receiver)` | The market's NullToken | A Receiver redeem of `amount`. |
 
-Set the amount and minimum to zero for a skipped side. A zero minimum on an active side disables protection.
+A zero amount reverts with `ZeroAmount`.
 
-`deadline` is Unix time in seconds. Calls revert with `TransactionTooOld(deadline)` only when `block.timestamp > deadline`.
+## What the router does not do
 
-Deep dives: [Depositing](/developers/depositing) · [Redeeming](/developers/redeeming) · [Router reference](/contracts/router) · [Oracles](/contracts/oracles/overview)
+| Trade | Use instead |
+| --- | --- |
+| Payer redeem or withdraw | `midna.commit` from the wallet. The burn needs no allowance. |
+| Receiver withdraw | `midna.commit` from the wallet. |
+| Unwrap at the settle | Nothing does. A settle or a refund pays `USDCn`. Call `redeem` afterward. |
+| Create a market | `midna.createMarket`. See [Creating a market](/markets/creating-a-market). |
+
+## Who owns a routed ticket
+
+For a ticket committed through the router, the ticket's `owner` is the router. That does not matter for funds: tokens, collateral and refunds all go to the ticket's `receiver`. It matters for indexing. Attribute a routed ticket to its `receiver`, or to the sender of the commit transaction.
+
+Pass the user as `receiver`. Anything sent to the router itself is not recoverable.
+
+## Settling
+
+```solidity
+function execute(
+    address oracle,
+    bytes[] calldata updateData,
+    uint256 ticketId
+) external returns (uint256 amountOut);
+```
+
+`execute` calls `oracle.update(updateData)` when `updateData` is not empty, then `midna.settle(ticketId)`. Anyone can call it for any ticket.
+
+| Input | Rule |
+| --- | --- |
+| `oracle` | The market's oracle: `midna.market(id).oracle`. The router does not check it. |
+| `updateData` | The signed Chainlink report whose `validFromTimestamp` is the ticket's pin. Pass an empty array if that report is already stored. |
+| `ticketId` | From `TicketCommitted`. |
+
+The router does not check that `oracle` belongs to the ticket's market. Passing a wrong one only wastes the update: the settle still reads the market's own oracle.
+
+`refund(ticketId)` forwards to `midna.refund`. Anyone can call it once the ticket's hour has passed.
+
+## Failure modes
+
+| Revert | Cause |
+| --- | --- |
+| `WrongCollateral(market)` | The market does not use the router's collateral, or the market does not exist. |
+| `ZeroAmount()` | A zero amount. |
+| Permit2 `InsufficientAllowance` or `AllowanceExpired` | No usable Permit2 allowance from the caller to the router. |
+| `RequestNotReady(pin)` | `execute` before the pin. |
+| `ReportNotFound(timestamp)` | The oracle has no report for the pin and none was passed. |
+| `TicketExpired(ticketId)` | The hour has passed. Call `refund`. |
+
+For the full contract surface, see [NullRouter](/contracts/router).

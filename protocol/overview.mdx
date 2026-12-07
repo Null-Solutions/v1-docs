@@ -1,63 +1,81 @@
 ---
 title: "Protocol overview"
 sidebarTitle: "Overview"
-description: "How a Null V1 market settles: two ERC-4626 pools, one collateral token, yield-share funding."
+description: "How Null V1 works: one contract, one pot per market, a fixed claim for Receivers, and trades priced by tickets."
 ---
 
-A Null market exists to turn an oracle price into a transfer between two groups of holders, without either group having to find the other. One side, the Receiver pool, is long the tracked return. The other side, the Payer pool, backs that exposure and takes the opposite return. Both pools hold the same collateral token and issue their own fungible ERC-4626 shares, so a position is simply a share of a pool rather than a private contract with a named counterparty.
+Null V1 is one contract, `NullMidna`. It holds one pot of collateral per market and issues two tokens against it. Receivers hold the NullToken, which follows an oracle price. Payers hold the payer token, which owns whatever the pot holds beyond what Receivers are owed.
 
-That pooled design is the whole protocol in miniature. The market never lends the tracked asset, never holds it, and never liquidates a spot holder. It holds collateral, watches a price, and periodically rewrites how much of that collateral belongs to each pool. Everything else in Null, including leveraged positions through Morpho, is built around that single act of redistribution. For the product level explanation, start with [Two pools](/how-null-works/usdcn-backs-two-pools).
+The market never lends the tracked asset, never holds it and never liquidates anyone. It holds collateral and reads a price. For the product-level explanation, start with [USDCn backs two pools](/how-null-works/usdcn-backs-two-pools).
 
 ## What a market is
 
-A market is fixed at creation by three addresses, its collateral, its oracle, and its funding rate model, usually shortened to FRM. Change any one of them and you have a different market, with different pools and a different history. The two pool addresses are derived from that identity, and the dependencies themselves never change afterwards.
+A market is the pair `(collateral, oracle)`. Its id is the address of its NullToken, a clone deployed at an address fixed by that pair.
 
-Creation is permissionless. Anyone can call the factory to create a market for a tuple that does not exist yet, and in this deployment there is no deposit whitelist and no pause standing in the way of using it once created. The one gate sits earlier, at the level of models rather than markets: the factory owner must enable a funding rate model before any market can point at it, and enabling is irreversible. That asymmetry is deliberate. Markets should be free to form, but the code that decides how money moves on every settlement should be admitted once, carefully, and never quietly withdrawn.
+| Part | What it is |
+| --- | --- |
+| `collateral` | An ERC-4626 vault share. The pot is held in it. On the current stack it is `USDCn`. See [Collateral](/protocol/collateral). |
+| `oracle` | Prices one NullToken in the collateral's underlying, scaled by `1e36`. See [Oracles](/markets/oracles). |
+| `frm` | The Fee Rate Manager. Chosen at creation, and can be the zero address for no fee. See [Fees](/protocol/fees). |
+| NullToken | The Receiver side. 18 decimals. One whole token is one unit of the asset. Symbol `<baseSymbol>n`. |
+| Payer token | The Payer side. Symbol `<baseSymbol>p<n>`, where `n` is the generation, counted from one. |
 
-On the current stack the collateral is `USDCn`, a Morpho Vault V2 share over USDC, which is why funding and collateral cannot really be understood apart. See [Collateral](/protocol/collateral) and [Collateral in the markets section](/markets/collateral).
+All five are fixed for the life of the market, except the payer token, which is replaced if the pot ever runs short and is refilled.
 
-## How value moves
+Creation is permissionless. Anyone can call `createMarket(collateral, oracle, frm)` for a pair that does not exist yet, as long as the owner has enabled `frm`. See [Creating a market](/markets/creating-a-market).
 
-When the accepted oracle price rises, collateral moves from the Payer pool to the Receiver pool. When it falls, the same amount of logic runs in reverse. The size of the transfer is set by the Receiver side: it is the price change, expressed through the `1e36` price scale, applied to the Receiver assets that are actually available to settle. Receivers therefore gain or lose roughly in proportion to the price move itself.
-
-Payers feel the identical transfer through a smaller or larger base, which is where their leverage comes from. If Receiver assets are `R` and Payer assets are `P`, a transfer that is a modest percentage of `R` can be a large percentage of `P`, and the ratio `R / P` is the Payer short scale. Nobody chooses that number at entry. It drifts as the pools grow, shrink, and settle against each other, and following it is most of what it means to hold the Payer side responsibly.
-
-Deposits and redemptions cannot push that ratio without limit. A Receiver deposit or a Payer redemption may not leave the Receiver pool larger than five times the Payer pool (`MAX_POOL_RATIO = 5`), and it reverts if it would. Payer deposits and Receiver redemptions lower the ratio and are never limited. Settlement can still carry the ratio above five, and while it is above, the two limited flows stay closed until the ratio comes back down. Why the cap exists and what it does not do are in [Pool ratio cap](/protocol/pool-ratio-cap). The function-level rules are in [Pool](/contracts/pool#pool-ratio-cap).
-
-Funding runs alongside price, and on this stack it has a specific source. The collateral vault earns yield, and the yield share funding model measures that yield and charges it to Receivers, paying it across to Payers. Payers thus earn the yield on their own vault shares and the yield on the Receiver pool as well, while Receivers keep the price return and give the yield away. That exchange is the economic bargain at the centre of the market, and it is covered in [Funding rate model](/protocol/funding-rate-model).
-
-## Settlement in one paragraph
-
-Nothing in a market moves until someone interacts with it. A deposit or redemption first settles the market up to the present moment, and only then mints or burns shares at the settled values. Settlement reconciles the collateral the market actually holds, asks the funding model for a rate, works out the price transfer, nets the two together, and applies a single bounded transfer between the pools. The details, including the floor that bounds every transfer and the breaker that can skip a price move entirely, are in [Settlement](/protocol/settlement), [Fees](/protocol/fees), and [Circuit breaker](/protocol/circuit-breaker).
-
-Two properties are worth holding onto throughout. First, settlement only ever redistributes collateral already inside the market, which is captured by an identity that must hold after every update:
+## How the pot is divided
 
 ```text
-receiverPool + payerPool + protocolFees == collateral.balanceOf(market)
+claim       = ceil(units × price), in collateral
+receivers   = min(claim, backing)
+payers      = backing − receivers
 ```
 
-Second, shares are percentages, not prices. Settlement changes the collateral standing behind each share and leaves the share count untouched, so gains and losses arrive as a changing claim on a pool rather than as cash paid out to anyone.
+`units` is the NullToken supply. `backing` is the pot. Receivers are owed the claim. Payers own the rest.
 
-## What holding a share means
+Nothing is written when the price moves. There is no settlement transaction, no funding-rate contract and no keeper. The same two stored numbers are read at a new price. A market nobody touches is always current, and the result does not depend on the path the price took. See [Accounting](/protocol/accounting).
 
-Because both pools are ordinary ERC-4626 vaults over the market collateral, entering a market is a deposit and leaving it is a redemption. The app calls those actions Buy and Sell in its spot flow, but onchain there is no order, no matching engine, and no counterparty waiting on the other side. Your shares are minted against the pool as it stands after settlement, and they entitle you to the same fraction of that pool whatever happens next.
+If the claim exceeds the pot, the market is short. Receivers share the pot pro rata and the payer token owns nothing. A short market affects only its own pot.
 
-That also means every holder of a side shares its fate exactly. A large depositor entering the Payer pool dilutes the short scale for everyone already there, and a large exit concentrates it for those who remain. Settlement transfers are shared pro rata, fees credited to a pool lift all of its holders together, and nobody inside a pool has a private entry price, a separate tranche, or a claim senior to anyone else's. If that pooled character matters to your strategy, the pool ratios before you enter are as much a part of the price as the oracle quote itself.
+## How trades are priced
 
-The pools implement `deposit` and `redeem` as their entry and exit paths. The ERC-4626 `mint` and `withdraw` forms are not implemented, so integrations should not assume the full vault interface is available simply because the share token reports itself as ERC-4626. What is available is documented pool by pool in the contract reference.
+Every trade is a ticket with two steps.
 
-## How the pieces depend on each other
+| Step | Call | What happens |
+| --- | --- | --- |
+| Commit | `commit(id, side, kind, amount, maxIn, receiver)` | Escrows the collateral or burns the tokens. No price is read. |
+| Settle | `settle(ticketId)` | Anyone can call it. The ticket trades at the oracle report for the commit timestamp plus 12 seconds. |
+| Refund | `refund(ticketId)` | Anyone can call it once an hour has passed. Returns what the ticket reserved. |
 
-Read as a dependency graph, a market sits at the centre of four relationships. The oracle tells it what the tracked asset did. The collateral token tells it what it holds, and on this stack quietly earns the yield that keeps the economics turning. The funding model tells it what that yield was worth over the interval just ended. And the factory records that this particular combination of the three was deliberately created, under a funding model its owner chose to admit.
+The report that prices a ticket does not exist when the commit is included, so nobody who commits can know the price. That replaces the entry and exit fees the earlier design used to price a stale oracle. See [Tickets](/protocol/tickets).
 
-Each dependency is also a distinct failure mode. An oracle can print badly, a vault can lose value or pause withdrawals, and a funding model can mismeasure, and settlement has no way to know which of its inputs has misled it. The protocol's defences are mostly bounds rather than judgements: a floor below which pools stop settling against each other, a breaker that refuses to honour very large single moves, and fee caps that limit how expensive entry and exit can be made after the fact. Those bounds are the subject of the pages that follow, and they reward close reading, because they define the worst settlement the contracts are actually willing to perform.
+## Where the yield goes
+
+The collateral is a yield-bearing vault share. The claim is fixed in the vault's underlying, so as each share becomes worth more, the claim needs fewer shares and the Payers' part of the pot grows. Payers therefore earn the vault yield on the whole pot. Receivers keep the price return and give the yield away. See [Payer yield](/protocol/payer-yield).
+
+## What limits the pool ratio
+
+Nothing blocks a trade. There is no pool ratio cap, no deposit cap, no circuit breaker and no pause. The Fee Rate Manager prices the two flows that thin the Payer side: a Receiver entry and a Payer exit. On the reference model both fees grow steeply with `R / P`, and they stay in the pot for the Payers who remain. See [Fees](/protocol/fees).
+
+## What the owner can do
+
+| Function | Effect |
+| --- | --- |
+| `setOwner(newOwner)` | Hands over ownership in one step. The owner can be set to the zero address. |
+| `enableFrm(frm)` | Allows new markets to name `frm`. It cannot be undone. |
+
+That is the whole list. The owner cannot change a live market, set or collect a fee, pause, or upgrade anything. `NullMidna` holds no protocol fee.
 
 ## Where the protocol ends
 
-The market contract is deliberately narrow. It does not offer margin, and it does not decide what happens when a leveraged position runs out of room. Leverage is arranged outside the market by borrowing against pool shares on Morpho, through a router that the market itself knows nothing about. That separation keeps the settlement engine small enough to reason about, at the cost of making leveraged holders answerable to two systems at once. See [Morpho integration](/protocol/morpho-integration).
+`NullMidna` and the NullToken are the core. Everything else is periphery that anyone could replace:
 
-The pages that follow take each mechanism in turn. They are written to be read in order the first time, and used as reference afterwards.
+| Contract | Role |
+| --- | --- |
+| `NullRouter` | Wraps USDC into the collateral through Permit2, commits tickets, and pushes oracle reports before a settle. See [Router](/developers/router). |
+| `NullPotentialFrm` | The reference Fee Rate Manager. See [NullPotentialFrm](/contracts/potential-frm). |
+| Chainlink oracles | Data Streams pull oracles that keep a report for each second. See [Oracles](/contracts/oracles/overview). |
+| `NullLens`, `NullMulticall` | Read-only helpers. See [Lens](/contracts/lens). |
 
-A useful way to keep the whole system in mind is to ask, of any event, which of three things it changes. Some events change the price the market has settled to, and so move value between the pools. Some change the collateral balance, and are absorbed by reconciliation and funding. And some, like deposits, redemptions, and fees, change who holds what fraction of a pool. Every behaviour of the protocol, including the surprising ones, is a combination of those three, and the pages that follow are organised so that each mechanism can be placed against that simple scheme.
-
-Nothing in that scheme requires trusting an operator to run it. Settlement is triggered by use, fees and caps are set in contract constants or by a factory owner acting within them, and the factory's one irreversible decision, which funding models to admit, is made in the open before any market depends on it. The protocol's centralisation surface is therefore narrow and legible: a market's dependencies, the factory owner's fee and model powers, and the administrators of whatever vault supplies its collateral.
+Each dependency is also a way to lose money. An oracle can sign a wrong price, and the vault can lose value. The market trusts both as given. Read [What can go wrong](/how-null-works/what-can-go-wrong).

@@ -1,49 +1,56 @@
 ---
 title: "Collateral"
 sidebarTitle: "Collateral"
-description: "How Null V1 markets use ERC-20 collateral, reconcile balances, and wrap ERC-4626 vault shares via the router."
+description: "How Midna markets hold an ERC-4626 vault share and wrap USDC through the router."
 ---
 
-Each market uses one ERC-20 as collateral. The market and both pools account in units of that token.
+Each market uses one ERC-4626 token as collateral. Midna accounts every pot in units of that token.
 
-On the current stack that token is `USDCn`, the share of the **Null Collateral Vault**, a Morpho Vault V2 described in [Collateral Vault](/how-null-works/usdc-becomes-usdcn). The **Null Savings Vault** in the app is a separate Morpho vault that lends `USDCn` into the long books.
+On the current stack that token is `USDCn`, the share of the **Null Collateral Vault**, a Morpho Vault V2 described in [USDC becomes USDCn](/how-null-works/usdc-becomes-usdcn).
 
 ## Assumptions
 
-The factory only checks that the collateral address is nonzero. Documented assumptions are stronger: transfers should be non-reentrant, sender/receiver balances should change by exactly the requested amount, and the token should have 18 decimals with one token worth about one unit of account (for example a share of a stablecoin vault). The pool floor `MIN_POOL_ASSETS` is a fixed `1e18` raw units and is not scaled by decimals, so a market on a 6-decimal token would never settle. Passing the factory check does **not** mean the token is safe.
+`createMarket` checks that the collateral address is nonzero and that its underlying has at most 36 decimals. Documented assumptions are stronger: transfers should be non-reentrant, sender and receiver balances should change by exactly the requested amount, and the token should not charge transfer fees. Passing the create check does **not** mean the token is safe.
 
-| Collateral form | Core pool units | Router units |
-| --- | --- | --- |
-| Plain ERC-20 | The collateral token | The collateral token |
-| ERC-4626 vault share | The vault share token | The vault's underlying token |
+| Role | Unit |
+| --- | --- |
+| Pot, claim, fees | Market collateral (`USDCn` shares) |
+| Oracle quote | Collateral underlying (USDC), scaled by `1e36` |
+| Router Save and commit inputs | USDC |
+| Router Save redeem output | USDC |
 
-The core does not track a separate underlying price for ERC-4626 collateral. It accounts only for the vault shares held by the market.
+Midna never assumes one vault share is one dollar. A Receiver deposit converts shares through `convertToAssets` before minting units. A claim converts the underlying liability through `previewWithdraw`, so vault yield shrinks the share cost of the claim and accrues to Payers.
 
-## Reconciliation
+## How value enters the pot
 
-On settlement (pool writes and `setFees`; `sweepFees` does not settle), the market reconciles `collateral.balanceOf(market)` against internal accounting before funding and price PnL.
+`backing` changes only when collateral moves:
 
-1. Reserve recorded `protocolFees` (capped to actual balance if needed)
-2. Compare remainder to `receiverPool + payerPool`
-3. Allocate surplus/deficit pro rata (rounding from the larger pool first)
-4. If both pools are empty, leftover → `protocolFees`
+| Event | Change of `backing` |
+| --- | --- |
+| Receiver deposit | Plus the assets. The fee stays in the pot. |
+| Receiver redeem | Minus the payout. |
+| Payer supply | Plus the assets. |
+| Payer withdraw | Minus the assets after the exit fee. |
 
-This captures donations and rebases in accounting. It does not make fee-on-transfer tokens safe.
+Vault yield does not change the share balance. It makes every claim cost fewer shares, so the residual grows for Payers. A vault loss makes every claim cost more shares, so Payers absorb it first.
+
+Collateral sent to Midna outside its flows sits in no pot. Nobody owns it.
 
 ## Deposit and withdraw units
 
-Core pools always take and return **market collateral**. If the collateral is an ERC-4626 vault share, direct pool callers use vault-share units.
+Direct Midna commits that move collateral use **market collateral** units. The caller wraps USDC to `USDCn` first, then approves Midna.
 
-For each deposit or redemption, a router probes `asset()` on `market.collateral()`. If that call succeeds, the router treats the collateral as ERC-4626:
+`NullRouter` wraps for you on Save and on `commitIn` / `commitOut`:
 
-1. **Deposit:** pull underlying → deposit into vault → deposit vault shares into Null pool
-2. **Redeem:** redeem Null shares → redeem vault → send underlying
+1. **Save deposit:** pull USDC → deposit into the vault → send `USDCn` to the receiver
+2. **Commit in or out:** pull USDC → deposit into the vault → approve Midna → commit the ticket
+3. **Save redeem:** pull `USDCn` → redeem the vault → send USDC to the receiver
 
-Router asset amounts and minimum-asset checks are in **underlying** units for ERC-4626 collateral, and in collateral units for a plain ERC-20. If `asset()` reverts, the router treats the token as a plain ERC-20. A successful `asset()` probe is only detection; malformed vault behavior can still make wrapping or unwrapping revert.
+A Receiver redeem through `commitRedeem` pays `USDCn` to the ticket receiver. Unwrap with `router.redeem` if you need USDC.
 
-## ERC-4626 collateral example
+## ERC-4626 units example
 
-Do not assume that an ERC-4626 vault share and its underlying asset use the same decimals. Read both from the Ethereum mainnet contracts, then convert each human-readable amount in the units expected by the call:
+Do not assume that a vault share and its underlying use the same decimals. Read both from the contracts:
 
 ```ts
 import {
@@ -92,20 +99,20 @@ export async function getCollateralUnits({
 
   return {
     asset,
-    directPoolAssets: parseUnits(shareAmount, shareDecimals),
-    routerAssets: parseUnits(underlyingAmount, assetDecimals),
+    midnaAssets: parseUnits(shareAmount, shareDecimals),
+    routerUsdc: parseUnits(underlyingAmount, assetDecimals),
   };
 }
 ```
 
-For a direct Receiver or Payer pool deposit, approve the pool to spend the vault share token and pass `directPoolAssets`. For `router.depositMarket`, approve the router to spend the returned `asset` and pass `routerAssets`. These values represent independently chosen share and underlying amounts; they are not interchangeable. The vault exchange rate determines how many shares an underlying deposit receives, so use `previewDeposit` or `convertToShares` when you need an estimate and apply an appropriate slippage bound.
+For a direct Midna deposit ticket, approve Midna to spend the vault share and pass `midnaAssets`. For `router.commitIn`, approve Permit2 for USDC and pass `routerUsdc`. Use `previewDeposit` or `convertToShares` when you need an estimate.
 
 <Note>
-Null Receiver/Payer shares are themselves ERC-4626. That is separate from using an ERC-4626 vault as **market collateral**.
+The NullToken and the payer token are plain ERC-20 tokens. That is separate from using an ERC-4626 vault as market collateral.
 </Note>
 
 ## Selection risks
 
-Avoid or carefully review tokens that rebase, charge transfer fees, blacklist, hook transfers, or depend on external strategies with admin controls.
+Avoid or carefully review tokens that rebase, charge transfer fees, blacklist, hook transfers, or depend on external strategies with admin controls. Depositing into a market is also an underwriting decision about the vault.
 
-Guides: [Depositing](/developers/depositing) · [Redeeming](/developers/redeeming) · [Settlement](/protocol/settlement)
+Guides: [Depositing](/developers/depositing) · [Redeeming](/developers/redeeming) · [Accounting](/protocol/accounting)

@@ -1,41 +1,32 @@
 ---
 title: "Chainlink Data Streams oracles"
 sidebarTitle: "Chainlink"
-description: "Integrate Null V1's V3 crypto and V11 RWA Chainlink Data Streams oracles."
+description: "Integrate Null's V3 crypto and V11 RWA Chainlink Data Streams oracles with priceAt for tickets."
 ---
 
-Null V1 supports two Chainlink Data Streams report schemas:
+Null supports two Chainlink Data Streams report schemas:
 
-- `NullV1ChainlinkOracleV3` for continuously traded crypto feeds
-- `NullV1ChainlinkOracleV11` for RWA feeds with regular, extended, and overnight
-  sessions
+- `NullChainlinkOracleV3` for continuously traded crypto feeds
+- `NullChainlinkOracle` for RWA feeds with regular, extended, and overnight sessions
 
-Both verify signed reports through the configured Chainlink verifier proxy,
-store the accepted report, and normalize its price to `1e36`.
+Both verify signed reports through the configured Chainlink verifier proxy, store the accepted report, and normalize its price to `1e36`. Both implement `INullOracle` and `INullUpdatableOracle`.
 
 ## V3 crypto feeds
 
-V3 uses one feed ID. It reads the report's `price` and
-`validFromTimestamp`. An update must:
+V3 uses one feed ID. It reads the report's `price` and `validFromTimestamp`. An update must:
 
 - use report schema version 3
 - match the configured feed ID
-- have a `validFromTimestamp` inside the oracle's freshness window: no more
-  than `maxValidFromAge` seconds old and no more than `maxValidFromFutureSkew`
-  seconds ahead of the block timestamp
+- have a `validFromTimestamp` inside the oracle's freshness window: no more than `maxValidFromAge` seconds old and no more than `maxValidFromFutureSkew` seconds ahead of the block timestamp
 - contain a positive price
 
-A report outside the window reverts with `ReportStaleTimestamp`. A report
-inside the window that is not strictly newer than the stored one (same
-timestamp or older) is ignored without a revert, so the same report can be
-submitted twice in one block.
+A report outside the window reverts with `ReportStaleTimestamp`. A report inside the window that is not strictly newer than the stored one is ignored without a revert, so the same report can be submitted twice in one block.
 
 The display key is `keccak256("CHAINLINK_DATA_STREAMS_V3")`.
 
 ## V11 RWA and session feeds
 
-V11 is configured with three distinct feed IDs. `priceId()` returns the regular
-feed ID; `extendedPriceId()` and `overnightPriceId()` expose the other two.
+V11 is configured with three distinct feed IDs. `priceId()` returns the regular feed ID. `extendedPriceId()` and `overnightPriceId()` expose the other two.
 
 The report's own `marketStatus` selects the only feed accepted for that report:
 
@@ -44,51 +35,52 @@ The report's own `marketStatus` selects the only feed accepted for that report:
 - `4`: overnight feed
 - any other value: no active feed; the report is rejected
 
-The oracle reads `mid` as the price and `validFromTimestamp` as the report
-timestamp. The report must use schema version 11, identify one of the
-configured feeds, identify the feed selected by its status, and carry a
-positive price. It must pass two timestamp checks against the block timestamp:
+The oracle reads `mid` as the price and `validFromTimestamp` as the report timestamp. The report must use schema version 11, identify one of the configured feeds, identify the feed selected by its status, and carry a positive price. It must pass two timestamp checks against the block timestamp:
 
-- `validFromTimestamp` no more than `maxValidFromAge` seconds old and no more
-  than `maxValidFromFutureSkew` seconds ahead (else `ReportStaleTimestamp`)
-- `lastSeenTimestampNs`, converted to whole seconds, no more than
-  `maxLastSeenAge` seconds old and no more than `maxLastSeenFutureSkew` seconds
-  ahead (else `ReportStaleLastSeenTimestamp`)
+- `validFromTimestamp` no more than `maxValidFromAge` seconds old and no more than `maxValidFromFutureSkew` seconds ahead (else `ReportStaleTimestamp`)
+- `lastSeenTimestampNs`, converted to whole seconds, no more than `maxLastSeenAge` seconds old and no more than `maxLastSeenFutureSkew` seconds ahead (else `ReportStaleLastSeenTimestamp`)
 
-Replay protection is per feed: a report must be strictly newer than the last
-report accepted from its own feed, or it is ignored without a revert. The
-served price only moves forward: an accepted report older than the served
-timestamp updates its feed's mark but not the price.
+Replay protection is per feed: a report must be strictly newer than the last report accepted from its own feed, or it is ignored without a revert. The served price only moves forward: an accepted report older than the served timestamp updates its feed's mark but not the price.
 
 <Note>
-  Session validation is report-driven. The contract does not calculate exchange
-  hours or independently determine which session should be open.
+  Session validation is report-driven. The contract does not calculate exchange hours or independently determine which session should be open.
 </Note>
 
 The display key is `keccak256("CHAINLINK_DATA_STREAMS_V11")`.
 
+## price and priceAt
+
+```solidity
+function price() external view returns (uint256);
+function priceAt(uint64 timestamp) external view returns (uint256);
+```
+
+`price()` returns the served price used by Lens and displays. It reverts with `StalePrice` when the stored timestamp is older than `maxValidFromAge` but younger than 15 days.
+
+`priceAt(timestamp)` returns the report recorded for that exact second. Midna uses it to price tickets at `commitTimestamp + 12`. While no report exists for that second, `priceAt` reverts with `ReportNotFound` and the ticket waits.
+
+Every verified report is kept for one hour (`MAX_REPORT_HISTORY_AGE`), which covers the ticket window. A report older than `maxValidFromAge` can still be recorded for `priceAt` without moving the served price.
+
 ## Nonpayable, fee-zero routing
 
-Both implementations use the nonpayable `INullV1UpdatableOracle` interface:
+Both implementations use the nonpayable `INullUpdatableOracle` interface:
 
 ```solidity
 uint256 fee = oracle.getUpdateFee(updateData); // 0
 oracle.update(updateData);
 uint256 currentPrice = oracle.price();
+uint256 pinned = oracle.priceAt(pinTimestamp);
 ```
 
 <Note>
-  Use the stateless `NullV1Router` for Chainlink. It calls the nonpayable
-  `update(updateData)` and forwards no native currency.
+  Use `NullRouter.execute(oracle, updateData, ticketId)`. It calls the nonpayable `update(updateData)` and then `midna.settle(ticketId)`. Do not attach ETH.
 </Note>
 
-`updateData` must contain at least one signed report. Each submitted report is
-verified in sequence.
+`updateData` must contain at least one signed report. Each submitted report is verified in sequence.
 
 ## Price normalization
 
-The configured `priceDecimals` must be at most 36. V3 scales `price`, and V11
-scales `mid`, with:
+The configured `priceDecimals` must be at most 36. V3 scales `price`, and V11 scales `mid`, with:
 
 ```text
 normalizedPrice = reportPrice * 10^(36 - priceDecimals)
@@ -96,8 +88,7 @@ normalizedPrice = reportPrice * 10^(36 - priceDecimals)
 
 ## Staleness and escape behavior
 
-The freshness windows are set per oracle at creation and cannot change. Read
-them from the oracle:
+The freshness windows are set per oracle at creation and cannot change. Read them from the oracle:
 
 ```solidity
 function maxValidFromAge() external view returns (uint16);        // seconds
@@ -106,24 +97,16 @@ function maxLastSeenAge() external view returns (uint16);         // V11 only
 function maxLastSeenFutureSkew() external view returns (uint16);  // V11 only
 ```
 
-For both schemas, `price()` accepts a stored timestamp up to `maxValidFromAge`
-seconds old. It reverts with `StalePrice` when the age is greater than
-`maxValidFromAge` but less than 15 days. At exactly 15 days old, and afterward,
-it returns the stored positive price through the emergency escape path
-(`STALE_PRICE_ESCAPE_PERIOD = 15 days`).
+For both schemas, `price()` accepts a stored timestamp up to `maxValidFromAge` seconds old. It reverts with `StalePrice` when the age is greater than `maxValidFromAge` but less than 15 days. At exactly 15 days old, and afterward, it returns the stored positive price through the emergency escape path (`STALE_PRICE_ESCAPE_PERIOD = 15 days`).
 
-The escape is final. Once the stored price is 15 days old, `update` ignores
-every later report, so the served price never moves again. Until that moment a
-fresh report still recovers the oracle.
+The escape is final. Once the stored price is 15 days old, `update` ignores every later report, so the served price never moves again. Until that moment a fresh report still recovers the oracle.
 
-The read path also tolerates a stored timestamp up to `maxValidFromFutureSkew`
-seconds in the future. Both schemas accept a report up to the same skew ahead
-during update.
+The read path also tolerates a stored timestamp up to `maxValidFromFutureSkew` seconds in the future. Both schemas accept a report up to the same skew ahead during update.
 
 ## Creation
 
 ```solidity
-INullV1Oracle cryptoOracle = factory.createOracleV3(
+INullOracle cryptoOracle = factory.createOracleV3(
     feedId,
     priceDecimals,
     maxValidFromAge,
@@ -134,7 +117,7 @@ INullV1Oracle cryptoOracle = factory.createOracleV3(
     quoteSymbol
 );
 
-INullV1Oracle rwaOracle = factory.createOracleV11(
+INullOracle rwaOracle = factory.createOracleV11(
     regularFeedId,
     extendedFeedId,
     overnightFeedId,
@@ -150,6 +133,8 @@ INullV1Oracle rwaOracle = factory.createOracleV11(
 );
 ```
 
-The four window arguments are `uint16` seconds. `factory` here is
-`NullV1ChainlinkOracleFactory`, not the market factory. The three V11 feed IDs
-must be nonzero and distinct.
+The window arguments are `uint16` seconds. `factory` here is `NullChainlinkOracleFactory`, not Midna. The three V11 feed IDs must be nonzero and distinct.
+
+## Adjusted oracle
+
+`NullAdjustedOracle` wraps another `INullOracle` and multiplies its price by a factor used for splits and dividends. Its owner schedules changes with at least one day of notice, and each step is capped at 100×. `priceAt` applies the factor that was in force at the requested timestamp.

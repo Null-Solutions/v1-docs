@@ -1,0 +1,63 @@
+---
+title: "Payer yield"
+sidebarTitle: "Payer yield"
+description: "Payers earn the collateral vault's yield on the whole pot. No rate is set and nothing is transferred."
+---
+
+Receivers give up the yield on their collateral, and Payers keep it. In `NullMidna` no contract computes a funding rate and no call moves funding. Payers hold the yield because of how the claim is defined.
+
+## Why the yield is the Payers'
+
+The collateral is an ERC-4626 vault share. The Receivers' claim is fixed in the vault's underlying:
+
+```text
+quote = units × price                      (underlying, for example USDC)
+claim = collateral.previewWithdraw(quote)   (vault shares)
+```
+
+When the vault earns, each share is worth more underlying. The same `quote` then needs fewer shares, so `claim` falls. The pot, `backing`, does not change. The difference goes to the payer token:
+
+```text
+payerAssets = backing − min(claim, backing)
+```
+
+Measured in the underlying, Receivers hold exactly `units × price` whatever the vault earns. All growth in the value of the pot is the Payers'.
+
+## The rate
+
+Let `R` be what Receivers are owed and `P` what Payers own, both in collateral, and let the vault earn at rate `c`.
+
+| Side | Yield on its own balance |
+| --- | --- |
+| Receiver | `0` |
+| Payer | `c × (R + P) / P` |
+
+A Payer earns the vault rate on their own collateral, plus the vault rate on the Receivers' collateral, scaled by `R / P`. With `R = P`, a Payer earns twice the vault rate. With few Payers the multiple is high, and so is the short exposure each Payer dollar carries.
+
+Fees add to this. They stay in the pot above the claim, so they also belong to the payer token. See [Fees](/protocol/fees).
+
+## What is different from a funding rate
+
+| | Funding-rate model | `NullMidna` |
+| --- | --- | --- |
+| Who decides the rate | A model contract | Nobody. It is the vault's yield. |
+| When it is applied | At each settlement | Continuously, on every read |
+| Can it be skipped | Yes, at a floor or after a pause | No |
+| Can it be negative | Depends on the model | No. A vault loss lowers the pot's value for both sides. |
+| Extra state | An index and a timestamp | None |
+
+`NullLens` still reports a `fundingRate`. It is the collateral vault's current rate, the same value as `collateralRate`, kept so existing readers keep working. See [Lens](/contracts/lens).
+
+## If the vault loses value
+
+A falling vault share price works the same way in reverse. The claim needs more shares, and `payerAssets` shrinks. Payers absorb a vault loss on the whole pot first. If the loss is larger than what Payers own, the pot is short and Receivers share it. See [Accounting](/protocol/accounting#a-short-pot).
+
+## What a Payer's return is made of
+
+| Part | Sign |
+| --- | --- |
+| Vault yield on the whole pot | Positive while the vault earns |
+| Receiver entry fees and Payer exit fees | Positive |
+| Price move of the asset, on `R` | Negative when the price rises, positive when it falls |
+
+The first two are what a Payer is paid. The third is the risk they are paid for. See [Make](/products/make) for the product view.

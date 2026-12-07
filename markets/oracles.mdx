@@ -1,35 +1,42 @@
 ---
 title: "Oracles"
 sidebarTitle: "Oracles"
-description: "Chainlink Data Streams pull oracles: price scale, update routing, and freshness."
+description: "Chainlink Data Streams pull oracles: price scale, priceAt for tickets, and freshness."
 ---
 
-Spot settlement reads one oracle, stored on the market for its lifetime. The price is scaled to `1e36`.
+Every market is created with one oracle address, and it keeps that oracle for life. Tickets trade at `oracle.priceAt(pin)`, where `pin` is the commit timestamp plus 12 seconds. Displays and Lens reads use `oracle.price()`.
 
-Supported market oracles are Chainlink Data Streams clones:
+The price is scaled to `1e36` in the collateral's underlying.
 
-| Oracle | Feeds | Router |
+## Supported oracles
+
+| Oracle | Feeds | Use |
 | --- | --- | --- |
-| `NullV1ChainlinkOracleV3` | One 24/7 report | `NullV1Router` |
-| `NullV1ChainlinkOracleV11` | Regular, extended, and overnight session reports | `NullV1Router` |
+| `NullChainlinkOracleV3` | One 24/7 report | Crypto |
+| `NullChainlinkOracle` | Regular, extended, and overnight session reports | Equities and other session assets |
+| `NullAdjustedOracle` | Wraps another oracle | Split and dividend factor |
 
-The router calls `update(bytes[])` before `price()`. Chainlink's `getUpdateFee` on this integration is zero. Do not send ETH with `depositMarket` or `redeemMarket`. The router does not create markets: for market creation, call `oracle.update(updateData)` yourself and then the factory. See [Creating a market](/markets/creating-a-market).
+Create Chainlink oracles through `NullChainlinkOracleFactory`. Route ticket fills through `NullRouter.execute`, which calls `update(bytes[])` then `midna.settle`. Chainlink's update fee on this integration is zero. Do not send ETH.
 
 ## Update flow
 
-1. Read `oracle.priceId()` (V11: the feed for the current session).
-2. Fetch the signed report from Chainlink Data Streams.
-3. Pass that payload as `updateData`. Use `[]` only when the stored price is still inside the oracle's freshness window.
-4. Submit through `NullV1Router`.
+1. Read the feed id from the oracle (`priceId()`, and for V11 the session feed that matches the report).
+2. Fetch the signed report from Chainlink Data Streams for the pinned second.
+3. Pass that payload as `updateData` to `router.execute(oracle, updateData, ticketId)`.
+4. Pass `[]` only when the oracle already holds the report for that pin.
 
-Never fabricate report bytes. If `price()` reverts, the market action reverts with it.
+Never fabricate report bytes. If `priceAt(pin)` reverts, the settle reverts with it and the ticket waits.
 
-## Freshness
+## Freshness and ticket history
 
-Each oracle enforces its own timestamp window inside `update` and `price`. The window is set when the oracle is created: read `maxValidFromAge()` and `maxValidFromFutureSkew()` (seconds) from the oracle. A stale report does not settle. Both oracle types can accept a report slightly ahead of chain time, up to `maxValidFromFutureSkew`. That does not refresh a stored price by itself. You still submit the report.
+Each oracle enforces its own timestamp window inside `update` and `price`. Read `maxValidFromAge()` and `maxValidFromFutureSkew()` from the oracle.
+
+For tickets, the Chainlink oracles also keep every verified report by its second for one hour. That covers the whole `REQUEST_WINDOW`. A report older than the served-price window can still be recorded for `priceAt` so a late settle can fill.
 
 If no report is stored for 15 days, the oracle serves the last stored price for good and ignores later reports. See [Chainlink](/contracts/oracles/chainlink#staleness-and-escape-behavior).
 
-Margin books use a different oracle, built on pool previews. See [Morpho oracles](/contracts/oracles/morpho).
+## Adjusted oracles
 
-References: [Chainlink](/contracts/oracles/chainlink) · [Oracle overview](/contracts/oracles/overview).
+`NullAdjustedOracle` multiplies an underlying feed by a factor used for splits and dividends. Its owner schedules factor changes with at least one day of notice, and each step is capped. Ticket settles use the factor that was in force at the pinned timestamp.
+
+References: [Chainlink](/contracts/oracles/chainlink) · [Oracle overview](/contracts/oracles/overview) · [Tickets](/protocol/tickets).

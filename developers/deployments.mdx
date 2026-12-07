@@ -1,50 +1,53 @@
 ---
 title: "Deployments"
 sidebarTitle: "Deployments"
-description: "Sepolia addresses for the fixed-claim stack. Mainnet addresses are not published."
+description: "Sepolia addresses for the NullMidna stack. Mainnet addresses are not published."
 ---
 
-Mainnet addresses for this stack are not published. The addresses below are the Sepolia deployment of the fixed-claim contracts: one `NullRouter`, `USDCn` collateral, and one ETH market. Do not reuse an older factory, router, or market. Those contracts still exist and will not talk to this stack.
+Mainnet addresses for this stack are not published. The addresses below are the Sepolia deployment: one `NullMidna`, one `NullRouter`, `USDCn` collateral and one ETH market. Do not reuse an older factory, router or market. Those contracts still exist and do not work with this stack.
 
 ## Sepolia
 
-Chain id `11155111`. Factory creation block `12239100`.
+Chain id `11155111`. `NullMidna` creation block `12285739`.
 
 | Contract | Address |
 | --- | --- |
-| `NullFactory` | `0x9831418FaE3DEf8840BB26C1B5DEBbdA5c979177` |
-| `NullChainlinkOracleFactory` | `0xc68ea04C44a5a035A109974722F3bD0842DD6f24` |
-| `NullRouter` | `0x4547fb45FA55a6C546a83FB10bD873aA766bdf98` |
-| `USDCn` | `0x9dd639199450DB315Da24A4DB467bA8D33908A7A` |
-| Null Savings (`USDCns`) | `0xA725769Ec5D9d8C45329Ec511b1d27d9EC0885A4` |
+| `NullMidna` | `0x501BE66E3570Ab1977013d50134dBd9090eD13d4` |
+| `NullRouter` | `0x9F53Ba8db2d5d2f6B3fe0E8137D3e5E07640d4d3` |
+| `NullPotentialFrm` | `0x8e0Bb66c80F49dD424855280807E84981c5fA4Cd` |
+| `NullChainlinkOracleFactory` | `0xD44ae3aB4A588a37Be901C336Bf30a3417ac1132` |
+| `USDCn` | `0xfD12E21A7a3ec596E254f9eb7ae0baefaC5F43FC` |
 | USDC (mock) | `0x5A316865F2C9c261aD1B254C46788b6356d2F135` |
-| Morpho Blue | `0xd011EE229E7459ba1ddd22631eF7bF528d424A14` |
+| Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
 
-The router is the only router. It deposits and redeems pools, lends receiver buys into `lentETHr`, and opens and closes longs and shorts.
+`NullLens` and `NullMulticall` are not deployed. Run them with an `eth_call` state override. See [Lens](/contracts/lens).
+
+`NullPotentialFrm` is the only enabled Fee Rate Manager. The zero address is not enabled, so a market cannot be created without a fee model on this deployment.
 
 ### ETH market
 
-| Field | Address |
+| Field | Value |
 | --- | --- |
-| Market | `0xCbFdB261d8579F5f23cc06aEdeE6A71dB9B7D432` |
-| Oracle (`NullChainlinkOracleV3`, ETH/USD) | `0xDd56F303876a50817019Cc9ed8fc5e91E615C662` |
+| Market id and NullToken (`ETHn`) | `0x1d8bCa926661F7ED93CC266BAB36AfDC8b30ef13` |
+| Payer token (`ETHp1`, 24 decimals) | `0xcF87CCb9b6F8329314928E909d83e0aedDEab88D` |
+| Oracle (`NullChainlinkOracleV3`, ETH/USD) | `0x8BB1CCFcE7425BdEE1459644e83103BD2eA07d77` |
 | Feed | `0x000359843a543ee2fe414dc14c7e7920ef10f4372990b79d6361cdc0dd1ba782` |
-| Receiver pool (`ETHr`) | `0x849A7828075c3267e9c73A31108C49Fe320A8A1c` |
-| Payer pool | `0xc32CA4b3bC23C372233D8d16Eb327c745c313bf0` |
-| Lending vault (`lentETHr`) | `0x97Ab46A1D63470bafE3694D8527A69616c1153F8` |
-| Long book (`USDCn` loan, `lentETHr` collateral) | `0x5f4b98fedce36c72a53ec10b047df8ed1b7fe8071d358f698d41a9fa76578f71` |
-| Short book (`ETHr` loan, `USDCn` collateral) | `0x322c3a531ac3079a976c0c0162f94e9a0893563055ca230674de6dd89db3cf39` |
+| Collateral | `USDCn` |
+| Fee Rate Manager | `NullPotentialFrm` |
 
-Fees are 20 bps on every entry and exit. There is no circuit breaker. A report is fresh for 300 seconds.
+The served price is fresh for 300 seconds. A report is accepted up to 15 seconds ahead of chain time.
 
 ## Check a market yourself
 
 ```text
-factory.getMarket(collateral, oracle) == market
-market.collateral() == USDCn
-market.receiverPool() and market.payerPool() match the tokens you will spend
+midna.marketOf(collateral, oracle) == id
+midna.market(id).collateral == USDCn
+midna.market(id).frm == the fee model you expect
+midna.market(id).payerToken == the payer token you will spend
+NullToken(id).midna() == midna
+router.midna() == midna and router.collateral() == USDCn
 ```
 
 The pair `(collateral, oracle)` is the market. A different oracle is a different market.
 
-For a Morpho book, check `loanToken`, `collateralToken`, `oracle`, `irm`, and `lltv`, and confirm they hash to the id, `keccak256(abi.encode(marketParams))`.
+The payer token changes if the pot ever runs short and is refilled. Read `market(id).payerToken` rather than storing it.

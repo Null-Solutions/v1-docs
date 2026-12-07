@@ -1,0 +1,119 @@
+---
+title: "Tickets"
+sidebarTitle: "Tickets"
+description: "Every trade is a commit followed by a settle, priced by the oracle report 12 seconds after the commit."
+---
+
+Every trade on `NullMidna` is a ticket. You commit to a trade without a price. The ticket then trades at the oracle report for a second that has not happened yet. Nobody who commits can know that price, so nobody can trade against a price the market has not seen.
+
+## Lifecycle
+
+| Step | Call | When | Who |
+| --- | --- | --- | --- |
+| Commit | `commit(id, side, kind, amount, maxIn, receiver)` | Any time | The trader |
+| Settle | `settle(ticketId)` | From `t + 12 s` to `t + 1 hour`, inclusive | Anyone |
+| Refund | `refund(ticketId)` | After `t + 1 hour` | Anyone |
+
+`t` is the block timestamp of the commit.
+
+| Constant | Value | Meaning |
+| --- | ---: | --- |
+| `ORACLE_UPDATE_DELTA` | 12 seconds | From the commit to the report that prices it. One mainnet slot, so a ticket can trade in the next block. |
+| `REQUEST_WINDOW` | 1 hour | How long after the commit a ticket can settle. |
+
+There is no bond and no cancel. A ticket is settled inside its window or refunded after it. Anyone can settle, so the trader does not choose whether a ticket trades once its price is known.
+
+## Sides and kinds
+
+```solidity
+enum NullSide { Receiver, Payer }
+enum NullTicketKind { Deposit, Mint, Withdraw, Redeem }
+```
+
+The token of the Receiver side is the NullToken. The token of the Payer side is the market's payer token. The kinds are named as on an ERC-4626.
+
+| Kind | `amount` is | `maxIn` is | Reserved at commit |
+| --- | --- | --- | --- |
+| `Deposit` | Collateral in | Zero | `amount` of collateral, transferred from the caller |
+| `Mint` | Tokens out | The most collateral to pay | `maxIn` of collateral, transferred from the caller |
+| `Withdraw` | Collateral out | The most tokens to burn | `maxIn` of tokens, burned from the caller |
+| `Redeem` | Tokens in | Zero | `amount` of tokens, burned from the caller |
+
+A deposit and a redeem fix what goes in. A mint and a withdraw fix what comes out, and get back what they did not use of `maxIn` at the settle. A burn needs no allowance. A collateral transfer needs an allowance to `NullMidna`.
+
+`commit` reverts with `ZeroRequestAmount` for a zero `amount`, `ZeroAddress` for a zero `receiver`, `NotMarket` for an unknown id, and `InvalidMaxIn` when `maxIn` is zero on a mint or a withdraw or set on a deposit or a redeem.
+
+## The pinned price
+
+The pin of a ticket is `t + ORACLE_UPDATE_DELTA`. The ticket trades at `oracle.priceAt(pin)`: the report for exactly that second, and no other.
+
+The first ticket of a market to settle for a pin stores the price in `pinPrice[id][pin]` and emits `PinPrice`. Every other ticket with the same pin uses the stored price. A zero price reverts with `ZeroOraclePrice`.
+
+The oracle must hold the report before `settle` is called. The Chainlink oracles accept a report up to one hour old, which covers the whole window. Whoever settles pushes it first. `NullRouter.execute` does both in one call. See [Oracles](/markets/oracles).
+
+A Payer ticket on a market with no NullToken in issue reads no price. The whole pot is the Payers'.
+
+## What a settle does
+
+`settle` reads the claim at the pinned price, then quotes the ticket against the pot as it is at that moment.
+
+| Ticket | Collateral | Tokens | Fee |
+| --- | --- | --- | --- |
+| Receiver deposit | `amount` in | `(amount − fee)` at the price, rounded down | Receiver entry |
+| Receiver mint | The claim of `amount` tokens, grossed up for the fee | `amount` out | Receiver entry |
+| Receiver withdraw | `amount` out | `ceil(amount × units / receiverAssets)` burned | None |
+| Receiver redeem | `amount × receiverAssets / units` out | `amount` burned | None |
+| Payer deposit | `amount` in | `amount`, less any gap, at the payer token value, rounded down | None |
+| Payer mint | The gap plus the value of `amount` tokens, rounded up | `amount` out | None |
+| Payer withdraw | `amount` out | The value of `amount` grossed up for the fee, rounded up | Payer exit |
+| Payer redeem | The value of `amount` tokens, less the fee | `amount` burned | Payer exit |
+
+The price is fixed by the pin. The fee is not: it is worked out on the pot when the ticket settles, so tickets that settle earlier move it. See [Fees](/protocol/fees).
+
+`settle` returns the tokens minted by a deposit or a mint, or the collateral paid by a redeem or a withdraw. Everything is sent to the ticket's `receiver`.
+
+## When a settle refunds
+
+A ticket that cannot trade as committed is refunded inside `settle`, which then returns zero.
+
+| Ticket | Refunded when |
+| --- | --- |
+| Receiver deposit | It would mint nothing, for example when the fee is the whole amount |
+| Receiver mint | `maxIn` does not cover the claim plus the fee |
+| Receiver withdraw | `maxIn` does not cover it, or Receivers hold nothing |
+| Payer deposit | It does not cover the gap of a short pot, or it would mint nothing |
+| Payer mint | `maxIn` does not cover it |
+| Payer withdraw | `maxIn` does not cover it, or the fee cannot be covered at all |
+| Payer redeem | The tokens own nothing |
+| Any Payer exit | The ticket is of an older generation |
+
+A Receiver redeem always trades. A Payer redeem whose fee is the whole payout also trades: it burns the tokens and pays nothing. Use a withdraw with a `maxIn` when you need a bound.
+
+<Warning>
+A deposit and a redeem have no minimum output. The price and the fee are known only at the settle. Use a mint or a withdraw when you need a limit.
+</Warning>
+
+## What a refund returns
+
+A refund, at the settle or through `refund`, returns what the ticket reserved to its `receiver` and emits `TicketRefunded`.
+
+| Ticket | Returned |
+| --- | --- |
+| Deposit or mint | The escrowed collateral |
+| Receiver redeem or withdraw | The burned NullToken, minted back |
+| Payer redeem or withdraw, current generation | The burned payer tokens, minted back |
+| Payer redeem or withdraw, older generation | Nothing. That payer token owned nothing |
+
+## Errors
+
+| Error | Condition |
+| --- | --- |
+| `NoTicket(uint256 ticketId)` | The ticket does not exist, or was already settled or refunded. |
+| `RequestNotReady(uint64 pinTimestamp)` | `settle` before the pin. |
+| `TicketExpired(uint256 ticketId)` | `settle` after the window. The ticket can only be refunded. |
+| `TicketNotExpired(uint256 ticketId)` | `refund` inside the window. The ticket can only be settled. |
+| `ZeroOraclePrice()` | The oracle returned zero for the pin. |
+
+If the oracle has no report for the pin, `priceAt` reverts and so does `settle`. If no report ever exists for that second, the ticket is never priced and is refunded after the window.
+
+For a working flow in `viem`, see [Depositing](/developers/depositing) and [Redeeming](/developers/redeeming).

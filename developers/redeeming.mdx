@@ -1,197 +1,116 @@
 ---
 title: "Redeeming"
 sidebarTitle: "Redeeming"
-description: "Redeem Receiver or Payer shares for collateral via the router or direct ERC-4626, with previews, slippage, and vault unwrap."
+description: "Leave the Receiver or Payer side with a redeem or a withdraw ticket, then unwrap USDCn to USDC."
 ---
 
-Redeeming returns Receiver or Payer pool shares to the market and sends assets back. Use `redeemMarket` for production UIs. It settles before conversion, enforces a deadline and minimum output, accepts oracle update data, and unwraps ERC-4626 collateral.
+Leaving a side is a ticket that burns tokens. A redeem fixes the tokens. A withdraw fixes the collateral. Both are committed first and settled at the report 12 seconds later. See [Tickets](/protocol/tickets).
 
-In the Null app, this action is called **Sell**. Contract integrations should use the ERC-4626 term `redeem`.
+## Choose the call
 
-## Output units
+| Side | You want | Call |
+| --- | --- | --- |
+| Receiver | Burn an exact token amount | `midna.commit(market, Receiver, Redeem, amount, 0, receiver)` or `router.commitRedeem(market, amount, receiver)` |
+| Receiver | Receive exact collateral | `midna.commit(market, Receiver, Withdraw, amount, maxIn, receiver)` |
+| Payer | Burn an exact token amount | `midna.commit(market, Payer, Redeem, amount, 0, receiver)` |
+| Payer | Receive exact collateral | `midna.commit(market, Payer, Withdraw, amount, maxIn, receiver)` |
 
-Read `market.collateral()`, then probe the collateral token's `asset()` function:
+`NullMidna` burns the tokens from the caller at the commit. A burn needs no allowance, so a wallet can call `midna.commit` directly. `router.commitRedeem` exists for callers that already route everything through Permit2. The router has no function for a Payer exit or a withdraw.
 
-| Market collateral                   | Router output and minimum units        |
-| ----------------------------------- | -------------------------------------- |
-| `asset()` reverts or is unavailable | Market collateral                      |
-| `asset()` succeeds                  | Vault underlying returned by `asset()` |
+## What each side pays
 
-The router uses the same detection rule. For generic ERC-4626 collateral, redemption follows:
+| Side | Fee | Collateral paid |
+| --- | --- | --- |
+| Receiver | None | `amount × receiverAssets / units` |
+| Payer | Payer exit fee, from the market's Fee Rate Manager | The payer token value, less the fee |
 
-```text
-Receiver or Payer pool shares → collateralVault shares → underlying
-```
+A Receiver redeem always trades. In a short pot it pays a pro rata share of the pot, which is less than the price.
 
-## Quote the complete unit pipeline
-
-For plain ERC-20 collateral:
-
-```text
-pool shares → pool.previewRedeem(shares) → collateral
-```
-
-For ERC-4626 collateral:
-
-```text
-pool shares
-  → pool.previewRedeem(shares)
-  → collateralVault.previewRedeem(vault shares)
-  → underlying
-```
-
-Apply slippage once, to the final asset quote:
+## Redeem: exact tokens in
 
 ```ts
-const BPS = 10_000n;
-const slippageBps = 50n; // 0.50%
-
-function applySlippageFloor(quotedOutput: bigint): bigint {
-  return (quotedOutput * (BPS - slippageBps)) / BPS;
-}
+const hash = await walletClient.writeContract({
+  account,
+  address: config.midna,
+  abi: midnaAbi,
+  functionName: "commit",
+  args: [config.market, Side.Receiver, Kind.Redeem, nullTokenAmount, 0n, account],
+});
 ```
 
-`pool.previewRedeem` includes the exit fee but reads the last settled state. `redeemMarket` settles before burning shares, so the result can change before execution. Use `NullV1Lens.previewMarket` for a settlement projection and keep the router minimum.
+For the Payer side, pass `Side.Payer` and an amount of the current payer token. Read the token from `midna.market(id).payerToken`.
 
-## ERC-4626 collateral example
+<Warning>
+A Payer redeem whose fee is the whole payout still trades. It burns the tokens and pays nothing. That happens when the redeem takes out all of the Payer side while Receivers remain. Use a withdraw with `maxIn` to bound what you burn.
+</Warning>
 
-This example redeems a caller's full Receiver balance from a published market whose collateral is an ERC-4626 vault. It assumes configured `publicClient`, `walletClient`, and `account` objects. Populate every address from [Deployments](/developers/deployments); do not use placeholders in a transaction.
+## Withdraw: exact collateral out
 
 ```ts
-import { parseAbi, type Address } from "viem";
-
-interface RedeemConfig {
-  market: Address;
-  router: Address;
-  collateralVault: Address;
-  underlying: Address;
-}
-
-declare const config: RedeemConfig;
-
-const marketAbi = parseAbi([
-  "function collateral() view returns (address)",
-  "function receiverPool() view returns (address)",
-]);
-const poolAbi = parseAbi([
-  "function balanceOf(address account) view returns (uint256)",
-  "function approve(address spender, uint256 amount) returns (bool)",
-  "function previewRedeem(uint256 shares) view returns (uint256 assets)",
-  "function redeem(uint256 shares, address receiver, address owner) returns (uint256 assets)",
-]);
-const vaultAbi = parseAbi([
-  "function asset() view returns (address)",
-  "function previewRedeem(uint256 shares) view returns (uint256 assets)",
-]);
-const routerAbi = parseAbi([
-  "function redeemMarket(address market, uint256 receiverShares, uint256 payerShares, uint256 minReceiverAssets, uint256 minPayerAssets, uint256 deadline, bytes[] updateData) returns (uint256 receiverAssets, uint256 payerAssets)",
-]);
-
-const [collateral, receiverPool, underlying] = await Promise.all([
-  publicClient.readContract({
-    address: config.market,
-    abi: marketAbi,
-    functionName: "collateral",
-  }),
-  publicClient.readContract({
-    address: config.market,
-    abi: marketAbi,
-    functionName: "receiverPool",
-  }),
-  publicClient.readContract({
-    address: config.collateralVault,
-    abi: vaultAbi,
-    functionName: "asset",
-  }),
-]);
-
-if (collateral.toLowerCase() !== config.collateralVault.toLowerCase()) {
-  throw new Error("Configured collateral vault does not match the market");
-}
-if (underlying.toLowerCase() !== config.underlying.toLowerCase()) {
-  throw new Error("Configured underlying does not match collateralVault.asset()");
-}
-
-const receiverShares = await publicClient.readContract({
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "balanceOf",
-  args: [account.address],
-});
-
-const quotedVaultShares = await publicClient.readContract({
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "previewRedeem",
-  args: [receiverShares],
-});
-const quotedUnderlying = await publicClient.readContract({
-  address: config.collateralVault,
-  abi: vaultAbi,
-  functionName: "previewRedeem",
-  args: [quotedVaultShares],
-});
-const minReceiverAssets = (quotedUnderlying * (10_000n - 50n)) / 10_000n;
-
-const approvalHash = await walletClient.writeContract({
+const hash = await walletClient.writeContract({
   account,
-  address: receiverPool,
-  abi: poolAbi,
-  functionName: "approve",
-  args: [config.router, receiverShares],
-});
-await publicClient.waitForTransactionReceipt({ hash: approvalHash });
-
-const updateData: readonly `0x${string}`[] = []; // only when the stored price is usable
-await walletClient.writeContract({
-  account,
-  address: config.router,
-  abi: routerAbi,
-  functionName: "redeemMarket",
+  address: config.midna,
+  abi: midnaAbi,
+  functionName: "commit",
   args: [
     config.market,
-    receiverShares,
-    0n,
-    minReceiverAssets,
-    0n,
-    BigInt(Math.floor(Date.now() / 1000) + 5 * 60),
-    updateData,
+    Side.Payer,
+    Kind.Withdraw,
+    usdcnOut,      // exact USDCn to receive
+    maxPayerTokens, // at most this many payer tokens burned
+    account,
   ],
 });
 ```
 
-The approval is required even when the caller owns the shares. The router calls the pool as the spender and burns shares from `msg.sender`. Approve each active pool token separately.
+`maxIn` tokens are burned at the commit. The settle uses what the trade needs and mints the rest back to `receiver`. If `maxIn` does not cover the trade, the whole ticket is refunded and the tokens are minted back.
 
-Set a side's shares and minimum assets to `0n` to skip it. A zero minimum on an active side disables slippage protection.
+## Settle
 
-## Deadline and update data
+Settle exactly as for an entry: fetch the report for the pin and call `router.execute(oracle, [report], ticketId)`. It returns the collateral paid, or zero if the ticket was refunded.
 
-The deadline is Unix time in seconds. Expired calls revert with `TransactionTooOld(deadline)`.
+| Event | Meaning |
+| --- | --- |
+| `Redeem(ticketId, id, owner, receiver, assets, shares)` | A Receiver exit traded. |
+| `Withdraw(ticketId, id, caller, receiver, assets, shares)` | A Payer exit traded. `assets` is net of the fee. |
+| `TicketRefunded(ticketId, amount)` | The ticket did not trade. `amount` of tokens was minted back to `receiver`. |
 
-Use nonempty `updateData` when the oracle requires a fresh push update:
+## Old payer tokens
 
-- [Chainlink update requirements](/contracts/oracles/chainlink#nonpayable-fee-zero-routing)
+If a Payer entry refills a short pot, the market moves to a new generation and a new payer token. A payer token of an older generation owns nothing. A ticket that redeems one is closed at the settle and returns nothing.
 
-Pass `[]` only when the stored price is usable. Use `NullV1Router`. Do not attach ETH to `redeemMarket`.
+Compare the token you hold with `midna.market(id).payerToken` before you offer a sell.
 
-## Direct ERC-4626 exit
+## Unwrap to USDC
 
-Direct pool exits return **market collateral**. For ERC-4626 collateral, they return `collateralVault` shares, not `underlying`. Redeem those vault shares separately if you need the underlying token.
+A settled exit pays `USDCn` to `receiver`. To turn it into USDC:
 
 ```ts
 await walletClient.writeContract({
   account,
-  address: receiverPool,
-  abi: poolAbi,
+  address: config.router,
+  abi: routerAbi,
   functionName: "redeem",
-  args: [receiverShares, account.address, account.address],
+  args: [usdcnShares, account],
 });
 ```
 
-If the transaction sender differs from the share owner, the owner must approve the sender. Direct calls have no router deadline, output floor, oracle payload, or automatic vault unwrap.
+`router.redeem` pulls `USDCn` from your Permit2 allowance and redeems it from the vault. You can also call `redeem` on the `USDCn` vault yourself. Either way the amount is limited by the USDC free in the vault at that moment.
 
-A Payer redemption, direct or through the router, reverts with `ERC4626ExceededMaxRedeem` if it would leave the Payer pool smaller than one fifth of the Receiver pool. Read `maxRedeem(owner)` on the Payer pool first. See [Pool ratio cap](/contracts/pool#pool-ratio-cap).
+## Estimate before you commit
 
-## Related
+| Estimate | How |
+| --- | --- |
+| Receiver redeem | `amount × receiverAssets / units`, from `NullLens.previewSnapshot(market)`. |
+| Payer redeem | `payout = shares × (payerAssets + 1) / (totalSupplyShares + 1e6)`, then subtract `frm.feeView(receiverAssets, payerAssets, payout, 1)`. |
 
-[Depositing](/developers/depositing) · [Fees](/protocol/fees) · [Pools](/developers/pools) · [Router](/developers/router)
+`NullLens.previewPayerShares(market, shares)` returns the Payer payout before the fee. These are estimates at the current price. The ticket trades at the pinned price, on the pot as it is at the settle.
+
+## Checklist
+
+| Check | Why |
+| --- | --- |
+| The payer token is the current one | An older generation owns nothing. |
+| The UI shows the exit fee on Make | It can be large when Payers are scarce. |
+| The UI shows `USDCn`, not USDC, after a sell | The settle never unwraps. |
+| The UI handles a refund and an expired ticket | Tokens come back to `receiver`. |

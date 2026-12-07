@@ -1,10 +1,10 @@
 ---
 title: "Audits"
 sidebarTitle: "Audits"
-description: "Nethermind reviewed a defined scope of Null V1. Margin routing is outside that report."
+description: "Nethermind reviewed an earlier version of Null V1. The contracts described in these docs came after that review."
 ---
 
-An audit is evidence about a specific body of code at a specific moment, and this page exists to state exactly which body of code the evidence covers. Null V1 has been reviewed once, by Nethermind Security, under engagement NM-1028. Reading that review well means holding two facts together: the core contracts were examined and their findings were fixed, and some of the contracts now in production were written after the review and are not described by it at all.
+An audit is evidence about specific code at a specific time. Null V1 has been reviewed once, by Nethermind Security, under engagement NM-1028. That review covered an earlier architecture. The contracts these docs describe were written after it and are not covered by it.
 
 The final report is dated 25 August 2026 and is published in Nethermind's public audit reports repository.
 
@@ -14,9 +14,9 @@ The final report is dated 25 August 2026 and is published in Nethermind's public
 
 ## What was reviewed
 
-The engagement covered 1,220 lines of Solidity across the core protocol and the periphery that existed at the time: the factory, the market, the pools, the settlement library, the router, the funding rate model then in scope, and the Chainlink oracle. Nethermind combined manual review with automated analysis, and rated both the documentation assessment and the test suite assessment as High.
+The engagement covered 1,220 lines of Solidity: the factory, the market, the pools, the settlement library, the router, the funding rate model in scope at the time, and the Chainlink oracle. Nethermind combined manual review with automated analysis, and rated both the documentation and the test suite as High.
 
-The review recorded five findings, every one of them marked Fixed in the final report. There were no Critical or High severity issues. The single Medium finding concerned shares being calculated before fees were recomputed on deposit. Two Low findings covered a deposit that did not revert on zero shares, and a deposit path that was cheaper than its mirror and so missed part of its fee. Two Informational findings addressed inconsistent reentrancy guard implementations across contracts, and the absence of extra controls if a permitted account were compromised.
+The review recorded five findings. All are marked Fixed in the final report.
 
 | Severity | Count | Status |
 | --- | ---: | --- |
@@ -28,10 +28,20 @@ The review recorded five findings, every one of them marked Fixed in the final r
 
 ## What was not reviewed
 
-Two significant components shipped after this engagement and fall outside its scope. The yield share funding rate model described in [Funding rate model](/protocol/funding-rate-model) replaced the model that was reviewed, and the Morpho router together with its oracles, described in [Morpho integration](/protocol/morpho-integration), was built later still. Neither should be treated as audited on the strength of NM-1028, however closely they interact with contracts that were.
+The architecture changed after the engagement. One contract, `NullMidna`, replaced the factory, the market and the pools. None of the following is in the report:
 
-That boundary is not a suggestion that the newer contracts are unsafe. It is simply the limit of what this particular evidence says, and conflating the two would give readers confidence the report never claimed to provide.
+| Contract | Status |
+| --- | --- |
+| `NullMidna` | Not covered |
+| `NullToken` | Not covered |
+| `NullRouter` | Not covered. The reviewed router was a different contract. |
+| `NullPotentialFrm` | Not covered |
+| Chainlink oracles | An earlier version was covered. The per-second report history and `priceAt` were added later. |
+| `NullAdjustedOracle` | Not covered |
+| `NullLens`, `NullMulticall` | Not covered |
+
+Do not treat the current contracts as audited on the strength of NM-1028.
 
 ## How to use this
 
-Treat the audit as one input among several. It speaks to the quality of the core settlement and pool code at a point in time, and it cannot speak to oracle behaviour on a live market, to collateral and vault risk, to Morpho book configuration, or to operational mistakes, all of which can lose money through contracts that behave exactly as written. Before depositing, read [Risks](/how-null-works/what-can-go-wrong) and [Circuit breaker](/protocol/circuit-breaker) alongside this page, and check the parameters of the specific market you intend to use.
+Treat the audit as one input. It cannot speak to oracle behavior on a live market, to the collateral vault, or to operational mistakes, all of which can lose money through contracts that work as written. Read [What can go wrong](/how-null-works/what-can-go-wrong) before you deposit, and check the market you intend to use.
