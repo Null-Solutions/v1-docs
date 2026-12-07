@@ -4,7 +4,7 @@ sidebarTitle: "Accounting"
 description: "A market stores units and backing. The claim is read from them at a price. Nothing settles when the price moves."
 ---
 
-A Null market does not settle. It stores two numbers per market and reads the split between Receivers and Payers from them whenever a price is given.
+A Null market does not settle. It stores two numbers, `units` and `backing`, and reads the split between Receivers and Payers from them whenever it is given a price. This is what makes a synthetic follow its price: Receivers are owed `units × price`, and Payers own the rest of the pot.
 
 ## What a market stores
 

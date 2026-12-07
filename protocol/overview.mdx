@@ -1,62 +1,57 @@
 ---
 title: "Protocol overview"
 sidebarTitle: "Overview"
-description: "How Null V1 works: one contract, one pot per market, a fixed claim for Receivers, and trades priced by tickets."
+description: "The primitive behind zero-spread, zero-funding synthetics: one pot per market, a fixed claim for Receivers, trades priced at a future oracle report, and one path-additive fee."
 ---
 
-Null V1 is one contract, `NullMidna`. It holds one pot of collateral per market and issues two tokens against it. Receivers hold the NullToken, which follows an oracle price. Payers hold the payer token, which owns whatever the pot holds beyond what Receivers are owed.
+Null V1 is one contract, `NullMidna`, on Ethereum mainnet. It holds one pot of collateral per market and issues two ERC-20 tokens against it. This page states the whole primitive. The pages after it give the detail.
 
-The market never lends the tracked asset, never holds it and never liquidates anyone. It holds collateral and reads a price. For the product-level explanation, start with [USDCn backs two pools](/how-null-works/usdcn-backs-two-pools).
+| Property | How the contracts deliver it | Detail |
+| --- | --- | --- |
+| A synthetic follows a price | Receivers are owed `units × price` from the pot | [Accounting](/protocol/accounting) |
+| Zero spread | Every trade fills at the oracle report for its commit time plus 12 seconds | [Tickets](/protocol/tickets) |
+| Zero funding | The claim is fixed in the vault's underlying, so the pot's yield accrues to Payers with no rate and no transfer | [Payer yield](/protocol/payer-yield) |
+| A balanced pot | One fee, `Phi(after) − Phi(before)`, on Receiver entries and Payer exits | [Fees](/protocol/fees) |
+| No debt anywhere | Every payout comes from the market's own `backing` | [Accounting](/protocol/accounting#a-short-pot) |
 
-## What a market is
+## The primitive in four lines
 
-A market is the pair `(collateral, oracle)`. Its id is the address of its NullToken, a clone deployed at an address fixed by that pair.
+```text
+claim          = ceil(units × price)              in the collateral's underlying, as vault shares
+receiverAssets = min(claim, backing)
+payerAssets    = backing − receiverAssets
+fee            = Phi(R', P') − Phi(R, P)           Receiver entry and Payer exit only
+```
+
+`units` is the NullToken supply and `backing` is the pot. Both are stored. `price` is the pinned oracle report. That is the entire state machine: no index, no accumulator, no settlement and no keeper.
+
+## A market
+
+A market is the pair `(collateral, oracle)`. Its id is the address of its NullToken, a clone at an address fixed by that pair.
 
 | Part | What it is |
 | --- | --- |
 | `collateral` | An ERC-4626 vault share. The pot is held in it. On the current stack it is `USDCn`. See [Collateral](/protocol/collateral). |
 | `oracle` | Prices one NullToken in the collateral's underlying, scaled by `1e36`. See [Oracles](/markets/oracles). |
-| `frm` | The Fee Rate Manager. Chosen at creation, and can be the zero address for no fee. See [Fees](/protocol/fees). |
-| NullToken | The Receiver side. 18 decimals. One whole token is one unit of the asset. Symbol `<baseSymbol>n`. |
+| `frm` | The Fee Rate Manager, fixed at creation. The zero address charges no fee. See [Fees](/protocol/fees). |
+| NullToken | The Receiver side, the synthetic. 18 decimals. One whole token is one unit of the asset. Symbol `<baseSymbol>n`. |
 | Payer token | The Payer side. Symbol `<baseSymbol>p<n>`, where `n` is the generation, counted from one. |
 
-All five are fixed for the life of the market, except the payer token, which is replaced if the pot ever runs short and is refilled.
+All of these are fixed for the life of the market, except the payer token, which is replaced if the pot ever runs short and is refilled. Creation is permissionless: anyone can call `createMarket(collateral, oracle, frm)` for a new pair, with an `frm` the owner has enabled. See [Creating a market](/markets/creating-a-market).
 
-Creation is permissionless. Anyone can call `createMarket(collateral, oracle, frm)` for a pair that does not exist yet, as long as the owner has enabled `frm`. See [Creating a market](/markets/creating-a-market).
+## Why there is no spread
 
-## How the pot is divided
+The counterparty to every trade is the pot, not another trader. A Receiver entry adds collateral and mints NullToken worth exactly that collateral, less the fee, at the price. A Receiver exit does the reverse. The split of the pot stays correct at any size, so no quote, depth or price impact is needed.
 
-```text
-claim       = ceil(units × price), in collateral
-receivers   = min(claim, backing)
-payers      = backing − receivers
-```
+Trading at an oracle price is only safe if the trader cannot know the price. So `commit` reads no price, and `settle` uses `oracle.priceAt(commitTimestamp + 12 s)`: a report that did not exist when the commit was included. Every ticket of a market pinned to the same second shares one stored price. See [Tickets](/protocol/tickets).
 
-`units` is the NullToken supply. `backing` is the pot. Receivers are owed the claim. Payers own the rest.
+## Why there is no funding
 
-Nothing is written when the price moves. There is no settlement transaction, no funding-rate contract and no keeper. The same two stored numbers are read at a new price. A market nobody touches is always current, and the result does not depend on the path the price took. See [Accounting](/protocol/accounting).
-
-If the claim exceeds the pot, the market is short. Receivers share the pot pro rata and the payer token owns nothing. A short market affects only its own pot.
-
-## How trades are priced
-
-Every trade is a ticket with two steps.
-
-| Step | Call | What happens |
-| --- | --- | --- |
-| Commit | `commit(id, side, kind, amount, maxIn, receiver)` | Escrows the collateral or burns the tokens. No price is read. |
-| Settle | `settle(ticketId)` | Anyone can call it. The ticket trades at the oracle report for the commit timestamp plus 12 seconds. |
-| Refund | `refund(ticketId)` | Anyone can call it once an hour has passed. Returns what the ticket reserved. |
-
-The report that prices a ticket does not exist when the commit is included, so nobody who commits can know the price. That replaces the entry and exit fees the earlier design used to price a stale oracle. See [Tickets](/protocol/tickets).
-
-## Where the yield goes
-
-The collateral is a yield-bearing vault share. The claim is fixed in the vault's underlying, so as each share becomes worth more, the claim needs fewer shares and the Payers' part of the pot grows. Payers therefore earn the vault yield on the whole pot. Receivers keep the price return and give the yield away. See [Payer yield](/protocol/payer-yield).
+The claim is fixed in the vault's underlying and paid in vault shares. As each share grows, the claim needs fewer shares, and `payerAssets` grows by the difference. Receivers hold exactly `units × price` in the underlying. Payers hold the yield on the whole pot. No contract computes a rate and no call moves anything. See [Payer yield](/protocol/payer-yield).
 
 ## What limits the pool ratio
 
-Nothing blocks a trade. There is no pool ratio cap, no deposit cap, no circuit breaker and no pause. The Fee Rate Manager prices the two flows that thin the Payer side: a Receiver entry and a Payer exit. On the reference model both fees grow steeply with `R / P`, and they stay in the pot for the Payers who remain. See [Fees](/protocol/fees).
+Nothing blocks a trade. There is no pool ratio cap, no deposit cap, no circuit breaker and no pause. The Fee Rate Manager prices the two flows that thin the Payer side. On the reference model the Receiver entry rate is `k × x³` with `x = R / P` and `k = 5` bps, which passes the most a Receiver unit can ever gain, `1 / x`, near `x ≈ 6.7`. See [Fees](/protocol/fees).
 
 ## What the owner can do
 
@@ -65,17 +60,17 @@ Nothing blocks a trade. There is no pool ratio cap, no deposit cap, no circuit b
 | `setOwner(newOwner)` | Hands over ownership in one step. The owner can be set to the zero address. |
 | `enableFrm(frm)` | Allows new markets to name `frm`. It cannot be undone. |
 
-That is the whole list. The owner cannot change a live market, set or collect a fee, pause, or upgrade anything. `NullMidna` holds no protocol fee.
+That is the whole list. The owner cannot change a live market, set or collect a fee, pause or upgrade anything.
 
-## Where the protocol ends
+## Core and periphery
 
-`NullMidna` and the NullToken are the core. Everything else is periphery that anyone could replace:
+| Contract | Layer | Role |
+| --- | --- | --- |
+| `NullMidna` | Core | Creates markets, holds every pot, takes and settles tickets. |
+| `NullToken` | Core | The ERC-20 clone behind each NullToken and payer token. Only `NullMidna` mints and burns. |
+| `NullRouter` | Periphery | Wraps USDC into `USDCn` through Permit2, commits tickets, pushes oracle reports before a settle. See [Router](/developers/router). |
+| `NullPotentialFrm` | Periphery | The reference Fee Rate Manager. See [NullPotentialFrm](/contracts/potential-frm). |
+| Chainlink oracles | Periphery | Data Streams pull oracles that keep a report for each second. See [Oracles](/contracts/oracles/overview). |
+| `NullLens`, `NullMulticall` | Periphery | Read-only helpers. See [Lens](/contracts/lens). |
 
-| Contract | Role |
-| --- | --- |
-| `NullRouter` | Wraps USDC into the collateral through Permit2, commits tickets, and pushes oracle reports before a settle. See [Router](/developers/router). |
-| `NullPotentialFrm` | The reference Fee Rate Manager. See [NullPotentialFrm](/contracts/potential-frm). |
-| Chainlink oracles | Data Streams pull oracles that keep a report for each second. See [Oracles](/contracts/oracles/overview). |
-| `NullLens`, `NullMulticall` | Read-only helpers. See [Lens](/contracts/lens). |
-
-Each dependency is also a way to lose money. An oracle can sign a wrong price, and the vault can lose value. The market trusts both as given. Read [What can go wrong](/how-null-works/what-can-go-wrong).
+Everything in the periphery can be replaced. Every dependency is also a way to lose money: an oracle can sign a wrong price and the vault can lose value, and the market trusts both as given. See [What can go wrong](/how-null-works/what-can-go-wrong). For the product-level story, start with [Every market is one pot](/how-null-works/every-market-is-one-pot).

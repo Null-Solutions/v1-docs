@@ -1,10 +1,12 @@
 ---
 title: "Developer overview"
 sidebarTitle: "Overview"
-description: "Integrate Null markets on NullMidna: tickets, tokens, the router, oracles and read surfaces."
+description: "Build on zero-spread, zero-funding synthetics: one contract, two ERC-20s per market, trades priced at a future oracle report."
 ---
 
-Null V1 is a contracts-first protocol. You discover markets, read state and trade through Solidity interfaces, typically with `viem`. There is no published Null npm SDK and no partner trading API with API keys.
+Null V1 is a contracts-first protocol on Ethereum mainnet. Every market issues a synthetic that trades at the oracle price with no spread and costs nothing to hold, and a payer token that takes the other side. You discover markets, read state and trade through Solidity interfaces, typically with `viem`. There is no published Null npm SDK and no partner trading API with API keys.
+
+If you are new to the design, read [Protocol overview](/protocol/overview) first. It states the whole primitive on one page.
 
 Copy addresses only from [Deployments](/developers/deployments). Mainnet addresses are not published. If a constant is not listed there, treat it as unknown.
 

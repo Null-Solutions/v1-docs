@@ -4,33 +4,34 @@ sidebarTitle: "Glossary"
 description: "Plain definitions for the words the app and these docs use."
 ---
 
-A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Others, such as Cash, mean something more specific here than on an exchange. These definitions follow the app.
+A few words, such as Receiver and Payer, name ideas you won't meet elsewhere. Others, such as Cash or funding, mean something more specific here than on an exchange. These definitions follow the app.
 
 | Term | Meaning |
 | --- | --- |
-| **AER** | The Save rate, as a yearly figure to two decimal places. It describes today, not a promise for the year. |
-| **Back markets** | Holding Payer: taking the other side of a market for interest and fees. See [Make](/products/make). |
-| **Buy and Sell** | The Invest and Make actions for entering and leaving a market. Each one is an order that is placed first and filled a few seconds later. |
+| **AER** | The Save rate, as a yearly figure. It describes today, not a promise for the year. |
+| **Buy and Sell** | The Invest and Make actions for entering and leaving a market. Each one is an order that is placed first and filled 12 seconds later. |
 | **Cash** | The USDC in your connected wallet. Null doesn't hold it, and it earns nothing until you use it. |
-| **Collateral APR** | What the Null Collateral Vault is earning now. The source of all funding. |
+| **Collateral APR** | What the Null Collateral Vault is earning now. The source of all interest in Null. |
 | **Coverage** | `P / R`: how thickly Payers back Receivers. |
-| **Fees** | Charged on a **Buy** on Invest and a **Sell** on Make, never while you hold. They rise as Payers get scarce and stay in the pot for Payers. See [What it costs](/how-null-works/what-it-costs). |
-| **Fill** | The second step of an order. It trades at the price reported 12 seconds after the order was placed. |
-| **Funding** | The interest on Receivers' deposits, which Payers keep. It only flows one way and is never negative. |
+| **Fee** | Charged on a **Buy** on Invest and a **Sell** on Make, never while you hold. It rises as Payers get scarce and stays in the pot for Payers. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
+| **Fill** | The second step of an order. It trades at the price reported 12 seconds after the order was placed. Anyone can do it. |
+| **Funding** | In the app, the interest on Receivers' deposits, which Payers keep. Receivers are never charged it. It only flows one way and is never negative. |
 | **Funding APR** | Funding as a yearly rate. It equals the Collateral APR. |
-| **Make** | The app tab for the Payer side. **Buy** and **Sell** there enter and leave a market's Payer side. See [Make](/products/make). |
+| **Make** | The app tab for the Payer side. See [Make](/products/make). |
 | **Midna** | The one contract that holds every market. Each market has its own pot inside it. |
 | **Net APR** | Interest and funding combined for the side you hold. Payer figures are scaled by `R / P`. A current reading, not a forecast. |
 | **Null Collateral Vault** | The curated vault of USDC that backs every market. Its interest pays the Payers. |
+| **Oracle price** | The Chainlink price for one exact second. Every order fills at the oracle price for 12 seconds after it was placed. |
 | **Order** | A **Buy** or **Sell** you have placed. It is filled within an hour or refunded. |
-| **Payer** | The side that backs Receivers. It gains when the price falls, and earns the interest on the whole pot and the fees. See [Make](/products/make). |
-| **Payer token** | The token you hold as a Payer, such as ETHp1. Make tracks its **Share price**, not the asset's price. The number goes up by one if the pot ever runs short and is refilled. |
+| **Payer** | The side that backs Receivers. It gains when the price falls, and earns the interest on the whole pot and the fees. |
+| **Payer token** | What a Payer holds, such as ETHp1. Make tracks its **Share price**, not the asset's price. The number goes up by one if the pot ever runs short and is refilled. |
 | **Pot** | The USDCn one market holds. Receivers are owed the price out of it, and Payers own the rest. |
-| **R and P** | What Receivers are owed and what Payers hold, in USDCn. Most ratios in Null come from these two numbers. |
+| **R and P** | What Receivers are owed and what Payers own, in USDCn. Most numbers in Null come from these two. |
 | **Receive** | Shows your wallet address and a QR code. It doesn't trade or move funds. |
-| **Receiver** | The side that follows the price. Its deposits' interest goes to Payers. |
+| **Receiver** | The side that holds the synthetic and follows the price. Its deposits' interest goes to Payers. |
 | **Refund** | Returns what an order set aside. Available once an order has gone an hour without being filled. |
 | **Share price** | The dollar value of one Payer token. It rises with interest and fees and when the asset's price falls, and falls when the asset's price rises. |
 | **Short scale** | `R / P`: how much short exposure each Payer dollar carries. It moves as the two sides change. |
-| **Synthetic** | The token a Receiver holds, named after the asset it follows: AAPLn, SPXn, BTCn, GOLDn. One token follows one unit of the asset. |
+| **Spread** | The gap between the price you buy at and the price you sell at. On Null it is zero: both are the oracle price. |
+| **Synthetic** | The token a Receiver holds, named after the asset it follows: AAPLn, SPXn, ETHn, GOLDn. One token follows one unit of the asset. |
 | **USDCn** | The share of the Null Collateral Vault. It is the collateral in every market, and what you hold on Save. |

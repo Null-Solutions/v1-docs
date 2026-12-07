@@ -1,23 +1,29 @@
 ---
 title: "Fund your account"
 sidebarTitle: "Fund your account"
-description: "Cash is the USDC in your wallet. Each product puts it to work in a different way."
+description: "There is no account to top up. Your cash is the USDC in your own wallet, plus a little ETH for gas."
 ---
 
 Connect a wallet you control on Ethereum mainnet with **Sign in**. That wallet holds your positions and signs your transactions. Null never holds your funds, so it cannot recover a wallet or reverse a transaction. Null is not offered in the United Kingdom, and the app blocks sanctioned regions. See [Legal notices](/legal-notices).
 
-There is no account to top up. **Cash** is the USDC already in the wallet you connected. When a product needs money, it spends from there. Cash earns nothing until you put it to work.
+There is no account to top up. **Cash** is the USDC already in the wallet you connected. When you use a product, it spends from there. Cash earns nothing until you put it to work.
+
+## What you need
+
+| | Why |
+| --- | --- |
+| USDC on Ethereum mainnet | Every product starts from USDC. USDC on another chain won't show as Cash. |
+| A little ETH | Every transaction pays gas in ETH. A trade is two transactions: place and fill. |
+
+A wallet full of USDC and empty of ETH can see its balance but do nothing with it. Treat a small ETH buffer as part of funding.
 
 ## How each product uses Cash
 
 | Product | Action | Where your USDC goes |
 | --- | --- | --- |
-| Save | **Add money** | Becomes USDCn, the Collateral Vault share, in your wallet. |
+| Save | **Add money** | Becomes USDCn in your wallet. |
 | Invest | **Buy** | Becomes USDCn and goes into a market's pot. You get a synthetic. |
 | Make | **Buy** | Becomes USDCn and goes into a market's pot. You get a Payer token. |
-| Anything | Gas | Paid in ETH on Ethereum mainnet. |
-
-A wallet full of USDC and empty of ETH can see its balance but do nothing with it. Treat a small ETH buffer as part of funding.
 
 ## Get USDC to your wallet
 
@@ -26,10 +32,10 @@ A wallet full of USDC and empty of ETH can see its balance but do nothing with i
     Open **Receive** and copy your address. Read the network notice before you send.
   </Step>
   <Step title="Send USDC on Ethereum">
-    From an exchange, a bridge or another wallet. USDC sent on another chain won't appear as Cash.
+    From an exchange, a bridge or another wallet.
   </Step>
   <Step title="Keep some ETH">
-    Your next deposit, sale or withdrawal needs gas.
+    Your next order, sale or withdrawal needs gas.
   </Step>
   <Step title="Choose a product">
     Back on Home, your USDC shows under **Cash**. Pick **Save**, **Invest** or **Make**.
@@ -39,3 +45,5 @@ A wallet full of USDC and empty of ETH can see its balance but do nothing with i
 ## Getting USDC back
 
 A **Sell** on Invest or Make pays you in USDCn, which shows under **Save** and keeps earning. **Withdraw** on Save turns USDCn back into USDC in your wallet, up to the amount the vault can pay at the time.
+
+Before you put money in, read [What can go wrong](/how-null-works/what-can-go-wrong).

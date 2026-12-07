@@ -1,18 +1,27 @@
 ---
 title: "Save"
 sidebarTitle: "Save"
-description: "Add USDC and earn the Collateral Vault's interest. No price exposure, no positions to manage."
+description: "Turn USDC into USDCn and earn the Collateral Vault's interest. No price to follow and no position to manage."
 ---
 
-Save is for USDC you want working. There is no price to follow and no position to manage. You add money, it earns, and you withdraw when you need it.
+Save is for dollars you want working. There is no price to follow and no position to manage. You add USDC, it earns, and you withdraw when you need it.
 
 ## How it earns
 
-Your deposit goes into the [Null Collateral Vault](/how-null-works/usdc-becomes-usdcn) and you get USDCn, the vault's share, in your wallet. The vault lends USDC out in DeFi. The interest shows up as each USDCn becoming worth more USDC over time.
+Your USDC goes into the [Null Collateral Vault](/how-null-works/the-pot-is-held-in-usdcn) and you get USDCn in your wallet. The vault lends USDC out in DeFi. The interest shows up as each USDCn becoming worth more USDC over time.
 
 The app shows the rate as **AER**. It is what the vault earns now, not a promise for the year ahead.
 
-USDCn is also what every market holds. When you **Sell** on Invest or Make, you are paid in USDCn, so the proceeds show under **Save** and keep earning until you withdraw them.
+USDCn is also what every market pays out. When you **Sell** on Invest or Make, you are paid in USDCn, so the proceeds show under **Save** and keep earning until you withdraw them.
+
+## Save or Invest?
+
+| | Save | Invest |
+| --- | --- | --- |
+| You hold | USDCn | A synthetic |
+| You earn | The vault's interest | The price move |
+| The interest goes to | You | Payers |
+| Price exposure | None | Full |
 
 ## Using Save
 
@@ -20,20 +29,20 @@ Go to **Save**. Your balance shows with the current **AER** beside it.
 
 <Steps>
   <Step title="Add money">
-    Choose **Add money**, enter an amount of USDC and confirm. Interest accrues through the value of your USDCn, not as separate payments.
+    Choose **Add money**, enter an amount of USDC and confirm. Interest builds up in the value of your USDCn, not as separate payments.
   </Step>
   <Step title="Withdraw">
-    Choose **Withdraw** and take out up to the amount the vault can pay right now. If most of the vault is lent, take what's free now and the rest later.
+    Choose **Withdraw** and take out up to the amount the vault can pay right now. If most of the vault is lent out, take what is free now and the rest later.
   </Step>
 </Steps>
 
-There is no claim step and no lock-up. Save fills in one transaction. It does not wait for a price, because it has none.
+Save happens in one transaction. It has no price, so it does not wait for one. There is no claim step and no lock-up.
 
 ## Costs and risks
 
 | | |
 | --- | --- |
-| Fees | No Null fee on Save. You pay gas for **Add money** and **Withdraw**. |
+| Fees | No Null fee. You pay gas for **Add money** and **Withdraw**. |
 | The rate moves | It follows what borrowers pay the vault, and can be low for long periods. |
 | Withdrawals | Limited by the USDC free in the vault at the time. Save suits money you don't need on a precise date. |
 | Vault risk | If the Collateral Vault loses value, your USDCn does too. |

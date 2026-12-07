@@ -1,10 +1,10 @@
 ---
 title: "Tickets"
 sidebarTitle: "Tickets"
-description: "Every trade is a commit followed by a settle, priced by the oracle report 12 seconds after the commit."
+description: "Zero spread. Every trade is a commit followed by a settle, priced by the oracle report for the commit time plus 12 seconds."
 ---
 
-Every trade on `NullMidna` is a ticket. You commit to a trade without a price. The ticket then trades at the oracle report for a second that has not happened yet. Nobody who commits can know that price, so nobody can trade against a price the market has not seen.
+Every trade on `NullMidna` is a ticket. This is how Null trades at the oracle price with no spread, safely. You commit to a trade without a price. The ticket then trades at the oracle report for a second that has not happened yet. Nobody who commits can know that price, so nobody can trade against a price the market has not seen, and every ticket pinned to the same second of a market trades at the same price.
 
 ## Lifecycle
 

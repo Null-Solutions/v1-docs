@@ -5,49 +5,58 @@ description: "Short answers to the questions people ask most."
 ---
 
 <AccordionGroup>
+  <Accordion title="What is a synthetic?">
+    A token that is worth one unit of an asset, paid in dollars. One AAPLn is worth one Apple share. You get the price without owning the asset. See [A synthetic follows a price](/how-null-works/a-synthetic-follows-a-price).
+  </Accordion>
+  <Accordion title="What does zero spread mean?">
+    There is one price, the oracle price, and everyone trades at it. No bid and ask, no order book, and a large order does not move the price. See [Everyone trades at the oracle price](/how-null-works/everyone-trades-at-the-oracle-price).
+  </Accordion>
+  <Accordion title="What does zero funding mean?">
+    Holding a synthetic costs nothing. There is no funding rate, no borrow fee and no liquidation price. The interest your deposit would earn goes to Payers instead. See [Holding costs nothing](/how-null-works/holding-costs-nothing).
+  </Accordion>
+  <Accordion title="So what does it cost?">
+    A fee when you buy a synthetic and when you leave the Payer side. It is about 0.05% while the pot is balanced and rises as Payers get scarce. Nothing while you hold. Gas is separate. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced).
+  </Accordion>
+  <Accordion title="Who pays me when the price rises?">
+    The Payers, out of their share of the same pot. Every gain is paid from dollars already in it, so nobody can owe money. See [Every market is one pot](/how-null-works/every-market-is-one-pot).
+  </Accordion>
   <Accordion title="Who holds my money?">
-    You do. Your tokens stay in your own wallet and the collateral stays in the contracts. Null never holds your funds, and the contracts keep running without Null's app.
+    You do. Your tokens stay in your own wallet and the pot stays in the contract. Null never holds your funds, and the contracts keep running without Null's app.
   </Accordion>
   <Accordion title="Do I own the stock or coin?">
     No. You hold a token that follows its price: a claim on collateral, not the asset. No votes or dividends reach you, unless the price feed includes them.
   </Accordion>
-  <Accordion title="What does it cost?">
-    A fee when you buy a synthetic and when you leave the Payer side. It is small while Payers are plentiful and rises as they get scarce. Nothing while you hold. Gas is separate. See [What it costs](/how-null-works/what-it-costs).
-  </Accordion>
   <Accordion title="Why not a perp?">
-    A perp charges funding on your whole position and can liquidate you. On Invest you only give up your deposit's interest, and you have no liquidation price.
+    A perp charges funding on your whole position and can liquidate you. A synthetic has neither. You give up your deposit's interest, which a perp's margin usually would not earn either. See [How Null compares](/how-null-works/how-null-compares).
   </Accordion>
   <Accordion title="Why do I sign twice?">
-    An order is placed first and filled about 12 seconds later, at the price reported then. Nobody knows that price when the order is placed, so nobody can trade on a price the market hasn't seen. See [Invest](/products/invest#how-an-order-fills).
+    An order is placed first and filled at the price reported 12 seconds later. Nobody knows that price when the order is placed, so nobody can trade on a price the market hasn't seen. Anyone can do the second step; the app just asks you to.
   </Accordion>
   <Accordion title="What happens if my order isn't filled?">
-    After an hour it can only be refunded. **Refund** returns what the order set aside.
+    After an hour it can only be refunded. **Refund** returns exactly what you set aside.
   </Accordion>
   <Accordion title="What's the difference between Save and Invest?">
-    Save earns interest on dollars: no price exposure. Invest holds a price and gives that interest up.
+    Save earns interest on dollars, with no price exposure. Invest holds a price and gives that interest to Payers.
   </Accordion>
   <Accordion title="How do Payers make money?">
-    Interest on the whole pot, plus the fees. They pay Receivers when the price rises and collect when it falls. See [Make](/products/make).
-  </Accordion>
-  <Accordion title="Where is Payer in the app?">
-    On the **Make** tab. You **Buy** and **Sell** Payer tokens there. See [Make](/products/make).
+    The interest on the whole pot, plus the fees. They pay Receivers when the price rises and collect when it falls. See [Make](/products/make).
   </Accordion>
   <Accordion title="Do Payers always have enough to pay Receivers?">
-    Usually, not always. Every gain is paid from USDCn already in the market's pot, so nothing can owe more than the pot holds. Fees rise steeply as Payers get scarce, which keeps the two sides in balance. If a price still rises further than Payers can cover, Receivers share the pot and get less than the price. See [What can go wrong](/how-null-works/what-can-go-wrong#when-a-pot-runs-short).
+    Usually, not always. The fee climbs steeply as Payers get scarce, which keeps the two sides in balance. If the price still rises further than Payers can cover, Receivers share the pot and get less than the price. See [What can go wrong](/how-null-works/what-can-go-wrong#when-a-pot-runs-short).
   </Accordion>
   <Accordion title="Can I always sell?">
-    Yes. No cap and no pause blocks a **Sell**. On Invest it is free. On Make the fee rises as Payers get scarce. See [Make](/products/make#leaving-has-a-price).
+    Yes. No cap and no pause blocks a **Sell**. On Invest it is free. On Make the fee rises as Payers get scarce.
   </Accordion>
   <Accordion title="How do I get back to USDC?">
     A **Sell** pays you in USDCn, which shows under **Save**. **Withdraw** on Save turns it into USDC.
   </Accordion>
   <Accordion title="Where do prices come from?">
-    Chainlink price feeds. There is no circuit breaker: the price the feed reports is the price used. Stock markets can use a feed adjusted for splits and dividends.
+    Chainlink Data Streams price feeds. There is no circuit breaker: the price the feed reports is the price used. Stock markets can use a feed adjusted for splits and dividends.
   </Accordion>
   <Accordion title="Is Null audited?">
-    Nethermind audited an earlier version of the contracts in August 2026, and the report is public. The current contracts came after that review. See [Audits](/protocol/audits).
+    Nethermind audited an earlier version of the contracts in August 2026, and the report is public. The contracts in use today came after that review. See [Audits](/protocol/audits).
   </Accordion>
   <Accordion title="Which markets are live?">
-    The list on `/trade`. These docs use AAPLn, SPXn, BTCn and GOLDn as examples only.
+    The list on `/trade`. These docs use AAPLn, SPXn, ETHn and GOLDn as examples only.
   </Accordion>
 </AccordionGroup>

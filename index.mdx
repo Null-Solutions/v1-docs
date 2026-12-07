@@ -1,47 +1,52 @@
 ---
-title: "Global market exposure. Built to work across DeFi."
+title: "Synthetics with zero spread and zero funding, on Ethereum mainnet."
 sidebarTitle: "Home"
-description: "Null turns the price of a stock, index, commodity or crypto asset into a token you can hold, back or build with."
+description: "Null turns the price of a stock, index, commodity or coin into a token you hold in your own wallet. You buy and sell it at the oracle price, and holding it costs nothing."
 ---
 
-Null runs in open contracts on Ethereum. There is no broker, no custodian and no margin account. You keep your tokens in your own wallet, and no position borrows anything.
+Null lets you hold the price of almost anything as a token in your own wallet: Apple, the S&P 500, gold, bitcoin. The token is called a **synthetic**. One AAPLn follows one Apple share. One ETHn follows one ether.
 
-## A building block for DeFi
+Two things make a Null synthetic different from every other way of holding a price onchain.
 
-For each market, Null turns USDC into two tokens. Receiver tokens get the price return of an asset, such as Apple or the S&P 500, without owning it. Payer tokens take the opposite side. When the price rises, Payers pay Receivers. When it falls, Receivers pay Payers. Lending markets, exchanges and other apps can then build with both.
+| | What it means for you |
+| --- | --- |
+| **Zero spread** | Everyone trades at one price: the oracle price. There is no order book, no bid and ask, and a large order does not move the price against you. |
+| **Zero funding** | Holding costs nothing. There is no funding rate, no borrow fee and no liquidation price. You can hold for a day or a decade. |
+
+It all runs in open contracts on Ethereum mainnet. There is no broker, no custodian and no account to open. Nobody can pause a market or change its rules.
+
+## How that is possible
+
+Every market is one pot of dollars with two sides. **Receivers** hold the synthetic and are owed its price. **Payers** take the other side and own everything else in the pot. When the price rises, the Receivers' part of the pot grows and the Payers' part shrinks. When it falls, the opposite happens. Nothing is borrowed and nobody holds the real asset.
+
+Payers are paid for taking that risk in two ways. The pot earns interest, and all of it goes to Payers. And there is one small fee, on the trades that leave Payers with more to cover. That fee is the only thing Null charges.
+
+The story takes nine short pages. Start with [A synthetic follows a price](/how-null-works/a-synthetic-follows-a-price).
 
 <Frame>
   <img className="block dark:hidden" src="/images/null-stack.svg" alt="Null as a building block, in three layers. Ethereum mainnet at the base settles every position. Null sits on it and turns USDC into tokens: Receiver tokens that track assets such as AAPL, gold, the S&amp;P 500 and BTC, and Payer tokens that take the other side. DeFi sits on top, where apps such as Morpho, Uniswap, Aave and Sky can build with Null tokens for margin, lending, savings and collateral." />
   <img className="hidden dark:block" src="/images/null-stack-dark.svg" alt="Null as a building block, in three layers. Ethereum mainnet at the base settles every position. Null sits on it and turns USDC into tokens: Receiver tokens that track assets such as AAPL, gold, the S&amp;P 500 and BTC, and Payer tokens that take the other side. DeFi sits on top, where apps such as Morpho, Uniswap, Aave and Sky can build with Null tokens for margin, lending, savings and collateral." />
 </Frame>
 
-## What you can do with it
+## What you can do
 
 | You want to | Use | What happens |
 | --- | --- | --- |
-| Earn on your USDC | [Save](/products/save) | Your USDC becomes USDCn, which earns interest in the Null Collateral Vault. |
-| Hold a price | [Invest](/products/invest) | You buy a token that follows a stock, index, commodity or coin. |
-| Back the market | [Make](/products/make) | You take the other side for interest and fees. |
-
-[Null is two layers](/how-null-works/null-is-two-layers) shows how these fit together.
+| Earn on your dollars | [Save](/products/save) | Your USDC becomes USDCn, which earns interest. No price to follow. |
+| Hold a price | [Invest](/products/invest) | You buy a synthetic. It follows the price, and holding it is free. |
+| Take the other side | [Make](/products/make) | You back the Receivers. You earn the pot's interest and the fees, and you pay or collect the price move. |
 
 ## Where to start
 
-<CardGroup cols={2}>
-  <Card title="Null is two layers" icon="layers" href="/how-null-works/null-is-two-layers">
-    How the two layers fit together.
-  </Card>
-  <Card title="USDCn backs two pools" icon="circle-dot" href="/how-null-works/usdcn-backs-two-pools">
-    The one idea behind every market.
-  </Card>
-  <Card title="Fund your account" icon="wallet" href="/get-started/fund-your-account">
-    Connect your wallet and add USDC.
-  </Card>
-  <Card title="What can go wrong" icon="shield-alert" href="/how-null-works/what-can-go-wrong">
-    What can go wrong, in plain terms.
-  </Card>
-</CardGroup>
+| If you want | Read |
+| --- | --- |
+| The idea in one page | [Every market is one pot](/how-null-works/every-market-is-one-pot) |
+| Why there is no spread | [Everyone trades at the oracle price](/how-null-works/everyone-trades-at-the-oracle-price) |
+| Why there is no funding | [Holding costs nothing](/how-null-works/holding-costs-nothing) |
+| To start using it | [Fund your account](/get-started/fund-your-account) |
+| The risks, plainly | [What can go wrong](/how-null-works/what-can-go-wrong) |
+| To build on it | [Developer overview](/developers/overview) |
 
 <Note>
-Prices come from Chainlink oracles. An order is priced a few seconds after you place it, so a value on screen is an estimate, not a quote. Positions can lose value, and Null is not offered in the United Kingdom. Read [What can go wrong](/how-null-works/what-can-go-wrong) before you start.
+Positions can lose value, and Null is not offered in the United Kingdom. Read [What can go wrong](/how-null-works/what-can-go-wrong) before you start.
 </Note>

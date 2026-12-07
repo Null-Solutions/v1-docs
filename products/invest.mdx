@@ -1,37 +1,28 @@
 ---
 title: "Invest"
 sidebarTitle: "Invest"
-description: "Buy a token that follows a price. No leverage, no debt, no liquidation."
+description: "Buy a synthetic and hold a price. You trade at the oracle price and holding costs nothing. No leverage, no debt, no liquidation."
 ---
 
-Invest puts a price in your wallet. You buy a token that follows a stock, index, commodity or coin. There is no borrowing and no liquidation price.
+Invest puts a price in your wallet. You buy a synthetic, such as AAPLn or ETHn, and it follows that price for as long as you hold it. You are a **Receiver**: one side of a market's [pot](/how-null-works/every-market-is-one-pot).
+
+| | |
+| --- | --- |
+| Price you pay | The oracle price, 12 seconds after you place the order. No spread. |
+| What holding costs | Nothing. Your deposit's interest goes to Payers instead of to you. |
+| Fee | A small fee when you buy. Selling is free. |
+| What can close you out | Nothing. There is no debt and no liquidation price. |
 
 ## What happens when you buy
 
 | Step | What happens |
 | --- | --- |
-| Buy | Your USDC becomes USDCn and joins the market's pot. See [USDCn backs two pools](/how-null-works/usdcn-backs-two-pools). |
-| Hold | You get a synthetic, such as AAPLn, in your wallet. One AAPLn follows one Apple share. |
-| Sell | The synthetic is burned and you are paid its value in USDCn, which shows under **Save**. |
+| **Buy** | Your USDC becomes USDCn and goes into the market's pot. |
+| Fill | About 12 seconds later the order fills at the price reported for that second. You get synthetics worth your deposit, less the fee. |
+| Hold | The synthetic sits in your wallet. One AAPLn follows one Apple share. |
+| **Sell** | The synthetic goes back to the pot and you are paid its value in USDCn, which shows under **Save**. |
 
-You don't own Apple, and nobody holds it for you.
-
-## What it costs to hold
-
-| | |
-| --- | --- |
-| You give up | The interest your deposit would earn in the Collateral Vault. It goes to Payers. On a perp, you would pay funding on the whole position instead. |
-| You pay | A fee when you buy. Selling is free. See [What it costs](/how-null-works/what-it-costs). |
-
-## How an order fills
-
-An order is two steps. You place it, then it is filled at the price reported 12 seconds later. Nobody knows that price when the order is placed.
-
-| | |
-| --- | --- |
-| Place | You sign the order. Your USDC, or the synthetic you are selling, is set aside. |
-| Fill | About 12 seconds later the app asks you to sign again. That fills the order at the reported price. Anyone can fill it, so it does not depend on you. |
-| Refund | An order not filled within an hour can only be refunded. **Refund** returns what was set aside. |
+You don't own Apple, and nobody holds Apple for you. You hold a claim on dollars in the pot, worth the price.
 
 ## Using Invest
 
@@ -39,26 +30,32 @@ Markets are listed at `/trade`. Your positions are under **Invest**.
 
 <Steps>
   <Step title="Pick a market">
-    Open a market on `/trade` and check its price.
+    Open a market on `/trade` and check its price and its fee.
   </Step>
   <Step title="Buy or sell">
     **Buy** opens or adds to a position. **Sell** closes some or all of it. **Receive** only shows your address so someone can send you assets.
   </Step>
-  <Step title="Review, then sign">
-    The review screen shows an estimate of the fee and of what you get. Sign to place the order, then sign once more to fill it.
+  <Step title="Review, then sign twice">
+    The review screen shows an estimate of the fee and of what you get. Sign once to place the order. About 12 seconds later, sign again to fill it.
   </Step>
 </Steps>
 
+If an order is not filled within an hour, it can only be refunded. **Refund** returns exactly what you set aside.
+
 Selling is the whole exit. There is no expiry, no debt and no price that closes you out.
 
-Want the other side of the market? See [Make](/products/make).
+## What the fee is
+
+The fee on a **Buy** depends on how many Payers are behind the Receivers. It is about 0.05% when the two sides are equal, and climbs as Payers get scarce. It stays in the pot for Payers. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced).
 
 ## Costs and risks
 
 | | |
 | --- | --- |
-| Fees | The market's fee on each **Buy**, kept in the pot for Payers. It rises as Payers get scarce. |
 | Price | Your position falls when the price falls. |
-| Your fill | The price is set after you sign. It can differ from the one on screen. |
+| Your fill | The price is set 12 seconds after you sign. It can differ from the one on screen. |
+| Fee | Higher when Payers are scarce. Check it on the review screen. |
 | A short pot | If the price rises so far that the pot holds less than Receivers are owed, a **Sell** pays your share of the pot, which is less than the price. |
-| Feeds and contracts | Oracles can misbehave and contracts can have bugs. See [What can go wrong](/how-null-works/what-can-go-wrong). |
+| Feeds, vault and contracts | An oracle can misbehave, the vault can lose value and contracts can have bugs. See [What can go wrong](/how-null-works/what-can-go-wrong). |
+
+Want the other side of the market? See [Make](/products/make).

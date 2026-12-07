@@ -1,0 +1,33 @@
+---
+title: "A synthetic follows a price"
+sidebarTitle: "A synthetic follows a price"
+description: "A synthetic is a token that is worth one unit of an asset, paid in dollars. You get the price without owning the asset."
+---
+
+Say you want to own some Apple. You could open a brokerage account, pass its checks, and buy the shares through it. The broker holds them for you, and you can only trade when the market is open.
+
+On Null you buy **AAPLn** instead. It is a token in your own wallet, and one AAPLn is always worth one Apple share, in dollars. If Apple trades at $200, one AAPLn is worth $200 of collateral. If Apple rises to $220, it is worth $220. When you sell it, you are paid that amount.
+
+That token is a **synthetic**. It gives you the price of an asset without the asset itself.
+
+## What a synthetic is
+
+| | |
+| --- | --- |
+| What it follows | One unit of one asset, as its price feed defines it: one share, one ounce, one coin. |
+| What it is worth | That unit's price, read from a Chainlink price feed, paid in USDCn. |
+| Its name | The asset's symbol with an `n`: AAPLn, SPXn, GOLDn, ETHn. |
+| Where it lives | In your wallet, as an ordinary ERC-20 token. You can send it, hold it in a smart wallet or use it in other apps. |
+| How long it lasts | Forever. It has no expiry date and no debt behind it. |
+
+## What a synthetic is not
+
+A synthetic is a claim on collateral, not a share of the company. You get no votes, no dividends paid to you and no shareholder rights, unless the price feed itself is adjusted to include dividends. Nobody buys Apple on your behalf, and nobody holds Apple anywhere in the system.
+
+That is a feature as much as a limit. Because nothing real has to be bought, stored or lent, a synthetic can follow any price that has a reliable feed, and it can be created and destroyed in any amount at that price.
+
+## Where the dollars come from
+
+If nobody holds Apple, something still has to pay you when Apple rises. That is the other side of the market: people called **Payers**, who put up dollars and take the opposite position. The next page shows how the two sides share one pot, and how every gain is paid from dollars already in it.
+
+Next: [Every market is one pot](/how-null-works/every-market-is-one-pot).

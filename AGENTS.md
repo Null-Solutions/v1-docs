@@ -9,14 +9,23 @@
 
 ## How the docs explain Null
 
-Guides follow the product overview: one idea per page, explained so a first-time reader understands it. Say each thing once, on the page that owns it, and link to it from everywhere else. "How Null works" walks up the layers, bottom to top, and every page ends with a "Next" link to the following one. Sidebar titles are short statements, so reading the sidebar alone tells the story.
+The docs tell one story: **zero-spread, zero-funding synthetics on Ethereum mainnet**. Guides explain it one idea per page, so a first-time reader understands it. Say each thing once, on the page that owns it, and link to it from everywhere else. Every "How Null works" page ends with a "Next" link to the following one. Sidebar titles are short statements, so reading the sidebar alone tells the story.
 
-1. **Null is two layers** (`how-null-works/null-is-two-layers`): the two-layer map and where each product sits.
-2. **USDC becomes USDCn** (`how-null-works/usdc-becomes-usdcn`): layer 1. USDC becomes USDCn, which earns interest and backs everything.
-3. **USDCn backs two pools** (`how-null-works/usdcn-backs-two-pools`): layer 2. Each market holds USDCn in one pot with a Receiver side and a Payer side. The Receiver token is a synthetic.
-4. **What it costs** and **What can go wrong**.
+1. **A synthetic follows a price** (`how-null-works/a-synthetic-follows-a-price`): what AAPLn or ETHn is, and what it is not.
+2. **Every market is one pot** (`how-null-works/every-market-is-one-pot`): the whole idea. Receivers are owed `synthetics × price`, Payers own the rest. The price move, `R / P`, nothing settles.
+3. **Everyone trades at the oracle price** (`how-null-works/everyone-trades-at-the-oracle-price`): zero spread. Tickets: place, fill at the price 12 seconds later, refund after an hour.
+4. **Holding costs nothing** (`how-null-works/holding-costs-nothing`): zero funding. No funding rate, borrow fee or liquidation. Receivers give up their deposit's interest, which Payers keep.
+5. **One fee keeps the pot balanced** (`how-null-works/one-fee-keeps-the-pot-balanced`): the only charge. Receiver entry and Payer exit, from `R / P`. Owns the fee table and the full cost summary.
+6. **The pot is held in USDCn** (`how-null-works/the-pot-is-held-in-usdcn`): the Collateral Vault.
+7. **It all runs on Ethereum** (`how-null-works/it-all-runs-on-ethereum`): self-custody, immutability, the pieces, the owner's two powers.
+8. **How Null compares** (`how-null-works/how-null-compares`): perps, tokenised stocks, exchanges.
+9. **What can go wrong** (`how-null-works/what-can-go-wrong`).
 
-Then the three products, which own the detail: **Save** (hold USDCn), **Invest** (buy the synthetic) and **Make** (the Payer side). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are the fee on every Buy on Invest and every Sell on Make. Don't list the products that cause them.
+Then the three products, which own the detail: **Save** (hold USDCn), **Invest** (buy the synthetic) and **Make** (the Payer side). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are the fee on every Buy on Invest and every Sell on Make.
+
+Developers → Protocol mirrors the story for builders. `protocol/overview` states the whole primitive on one page and maps each property to its detail page: Accounting (the claim), Tickets (zero spread), Payer yield (zero funding), Fees, Collateral.
+
+"Zero spread" means one price for everyone, not a free trade: say that the fill is unknown at signing and that two actions pay the fee. "Zero funding" means nothing is charged to a held position: always say that the deposit's interest goes to Payers.
 
 There is no Trade product and no Morpho leverage layer in these docs.
 
@@ -65,7 +74,7 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - Ship every diagram as a pair: `name.svg` on a sage `#DFE4DA` panel for light mode, and `name-dark.svg` on warm black `#26241D` for dark mode (green and warm black swap to sage, white fills to warm black; terracotta, fjord blue and sand stay). Embed both in one `<Frame>` with `className="block dark:hidden"` and `className="hidden dark:block"`.
 - Visual language: circles, not boxes. Receiver = solid green circle; Payer = terracotta outline; vaults carry the Null mark (sage on green, or green on sage with a green outline). Grey lines show structure.
 - Include `role="img"`, `aria-label`, and `<title>` in every SVG, and a full `alt` on the `<img>`.
-- Current set still referenced: `null-stack`, `price-move`. Removed Morpho-era diagrams. New Midna architecture and ticket-flow diagrams still need drawing in Figma.
+- Current set: `null-stack` (home), `one-pot` and `price-move` (every market is one pot), `zero-spread` and `ticket-timeline` (oracle price), `interest` (holding costs nothing), `fee-curve` (one fee). The five newer ones live on the **Docs diagrams – v1-docs** page of the Null Design file. Export with Figma's SVG export (outlined text), drop the canvas background, round path coordinates, add the title and ARIA label, then derive the dark file by the colour swap above.
 
 ## Content boundaries
 

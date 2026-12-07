@@ -1,0 +1,44 @@
+---
+title: "It all runs on Ethereum"
+sidebarTitle: "It all runs on Ethereum"
+description: "Null is a set of contracts on Ethereum mainnet. Nobody holds your money, nobody can pause a market, and anyone can build on the tokens."
+---
+
+Everything on the previous pages happens in public contracts on Ethereum mainnet. There is no company in the middle of your trade.
+
+## What that gives you
+
+| | |
+| --- | --- |
+| You hold your own money | Synthetics, Payer tokens and USDCn sit in your wallet. The pot sits in the contract. Null never holds your funds and the contracts keep working without Null's app. |
+| Rules nobody can change | A market's collateral, price feed and fee model are fixed when it is created. Nothing is upgradeable. There is no pause, no circuit breaker and no cap. The one exception: a stock market's feed can be adjusted for splits and dividends by its owner, with a day's notice. See [What can go wrong](/how-null-works/what-can-go-wrong#prices-and-orders). |
+| Markets anyone can create | Anyone can open a market for a new price feed. Each market is its own pot and can never touch another. |
+| Tokens anyone can use | Both sides of every market are plain ERC-20 tokens. Wallets, exchanges and lending markets can hold, trade or lend them without asking anyone. |
+| Everything is visible | Every pot, every order and every price used is onchain for anyone to check. |
+
+## The pieces
+
+| Piece | What it does |
+| --- | --- |
+| **Midna** | The one contract that holds every market. Each market has its own pot inside it. |
+| **Chainlink Data Streams** | The price feeds. Each report is signed for one exact second, which is what lets an order fill at the price 12 seconds after it was placed. |
+| **Null Collateral Vault** | Turns USDC into USDCn, the interest-earning dollar every pot holds. |
+| **The fee model** | A small contract each market names when it is created. It works out the one fee from `R / P`. |
+| **The app** | One way in. Anyone could build another on the same contracts. |
+
+## Why Ethereum mainnet
+
+The 12-second wait between placing and filling an order is one Ethereum block. An order placed in one block can fill in the next, at a price nobody could have known when it was placed. Mainnet is also where the deepest pools of dollars and the most established lending markets already are, so the tokens Null creates can be used straight away.
+
+## What the owner can do
+
+The contract has an owner with two powers, and only two:
+
+| Power | What it allows |
+| --- | --- |
+| Approve fee models | Allow a new fee model to be named by future markets. It cannot be withdrawn, and it never changes an existing market. |
+| Hand over ownership | Pass these two powers to someone else, or to nobody. |
+
+The owner cannot change a live market, take a fee, pause anything or move anyone's money.
+
+Next: [How Null compares](/how-null-works/how-null-compares).

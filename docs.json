@@ -96,11 +96,11 @@
     },
     {
       "source": "/how-null-works/usdc-becomes-nusdc",
-      "destination": "/how-null-works/usdc-becomes-usdcn"
+      "destination": "/how-null-works/the-pot-is-held-in-usdcn"
     },
     {
       "source": "/how-null-works/nusdc-backs-two-pools",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/private-beta/overview",
@@ -112,7 +112,7 @@
     },
     {
       "source": "/private-beta/about-null/the-primitive",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/private-beta/about-null/smart-contracts",
@@ -156,7 +156,7 @@
     },
     {
       "source": "/private-beta/trading/position-types",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/private-beta/trading/placing-a-position",
@@ -164,7 +164,7 @@
     },
     {
       "source": "/private-beta/trading/fees",
-      "destination": "/how-null-works/what-it-costs"
+      "destination": "/how-null-works/one-fee-keeps-the-pot-balanced"
     },
     {
       "source": "/private-beta/portfolio",
@@ -264,11 +264,11 @@
     },
     {
       "source": "/learn/vaults",
-      "destination": "/how-null-works/usdc-becomes-usdcn"
+      "destination": "/how-null-works/the-pot-is-held-in-usdcn"
     },
     {
       "source": "/learn/morpho",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/learn/risks-and-parameters",
@@ -340,11 +340,11 @@
     },
     {
       "source": "/receive/overview",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/pay/overview",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/mechanics/funding",
@@ -368,19 +368,19 @@
     },
     {
       "source": "/concepts/vaults",
-      "destination": "/how-null-works/usdc-becomes-usdcn"
+      "destination": "/how-null-works/the-pot-is-held-in-usdcn"
     },
     {
       "source": "/concepts/everything-app",
-      "destination": "/how-null-works/null-is-two-layers"
+      "destination": "/how-null-works/a-synthetic-follows-a-price"
     },
     {
       "source": "/concepts/collateral-vault",
-      "destination": "/how-null-works/usdc-becomes-usdcn"
+      "destination": "/how-null-works/the-pot-is-held-in-usdcn"
     },
     {
       "source": "/concepts/the-primitive",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/concepts/funding-and-yield",
@@ -388,11 +388,11 @@
     },
     {
       "source": "/concepts/building-block",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/concepts/morpho-markets",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/concepts/savings-vault",
@@ -404,7 +404,7 @@
     },
     {
       "source": "/concepts/fees",
-      "destination": "/how-null-works/what-it-costs"
+      "destination": "/how-null-works/one-fee-keeps-the-pot-balanced"
     },
     {
       "source": "/concepts/risks",
@@ -436,7 +436,7 @@
     },
     {
       "source": "/how-null-works/receivers-hold-synthetics",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/how-null-works/savers-lend-to-longs",
@@ -448,11 +448,11 @@
     },
     {
       "source": "/how-null-works/null-is-four-layers",
-      "destination": "/how-null-works/null-is-two-layers"
+      "destination": "/how-null-works/a-synthetic-follows-a-price"
     },
     {
       "source": "/how-null-works/synthetics-go-on-morpho",
-      "destination": "/how-null-works/usdcn-backs-two-pools"
+      "destination": "/how-null-works/every-market-is-one-pot"
     },
     {
       "source": "/products/trade",
@@ -509,6 +509,22 @@
     {
       "source": "/contracts/oracles/morpho",
       "destination": "/contracts/oracles/overview"
+    },
+    {
+      "source": "/how-null-works/null-is-two-layers",
+      "destination": "/how-null-works/a-synthetic-follows-a-price"
+    },
+    {
+      "source": "/how-null-works/usdc-becomes-usdcn",
+      "destination": "/how-null-works/the-pot-is-held-in-usdcn"
+    },
+    {
+      "source": "/how-null-works/usdcn-backs-two-pools",
+      "destination": "/how-null-works/every-market-is-one-pot"
+    },
+    {
+      "source": "/how-null-works/what-it-costs",
+      "destination": "/how-null-works/one-fee-keeps-the-pot-balanced"
     }
   ],
   "navigation": {
@@ -526,10 +542,14 @@
           {
             "group": "How Null works",
             "pages": [
-              "how-null-works/null-is-two-layers",
-              "how-null-works/usdc-becomes-usdcn",
-              "how-null-works/usdcn-backs-two-pools",
-              "how-null-works/what-it-costs",
+              "how-null-works/a-synthetic-follows-a-price",
+              "how-null-works/every-market-is-one-pot",
+              "how-null-works/everyone-trades-at-the-oracle-price",
+              "how-null-works/holding-costs-nothing",
+              "how-null-works/one-fee-keeps-the-pot-balanced",
+              "how-null-works/the-pot-is-held-in-usdcn",
+              "how-null-works/it-all-runs-on-ethereum",
+              "how-null-works/how-null-compares",
               "how-null-works/what-can-go-wrong"
             ]
           },
@@ -634,5 +654,6 @@
         ]
       }
     ]
-  }
+  },
+  "description": "Synthetics with zero spread and zero funding, on Ethereum mainnet."
 }

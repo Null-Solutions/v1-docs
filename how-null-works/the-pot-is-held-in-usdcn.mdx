@@ -1,0 +1,46 @@
+---
+title: "The pot is held in USDCn"
+sidebarTitle: "The pot is held in USDCn"
+description: "Every dollar in Null is USDCn, the share of the Null Collateral Vault. It earns interest, and that interest is what pays Payers."
+---
+
+Every dollar that enters Null goes into one vault first: the **Null Collateral Vault**. You put in USDC and get **USDCn**, the vault's share, in return. USDCn is what every pot holds, what every fee is paid in and what every sale pays out. It is the one currency the rest of Null is built on.
+
+## What USDCn is
+
+| | |
+| --- | --- |
+| The vault | A curated Morpho Vault V2 that holds USDC. |
+| Its share | USDCn, an ordinary token in your wallet. |
+| How it earns | The vault lends its USDC out in DeFi. Interest shows up as each USDCn becoming worth a little more USDC over time, not as new tokens arriving. |
+| Where you meet it | On [Save](/products/save) you hold it yourself. On Invest and Make your USDC becomes USDCn on the way in, and you are paid in USDCn on the way out. |
+
+Because the pot is USDCn, the pot earns interest without anyone doing anything. That is the interest that goes to Payers on [Holding costs nothing](/how-null-works/holding-costs-nothing). It is also why a Receiver's claim is fixed in dollars, not in USDCn: as each USDCn grows, the same dollar claim needs fewer of them, and the difference is the Payers'.
+
+## Who gets the interest
+
+| Your USDCn is | The interest goes to |
+| --- | --- |
+| In your wallet, on Save | You |
+| In a pot, behind a synthetic you hold | Payers |
+| In a pot, behind a Payer token you hold | You, plus the interest on the Receivers' deposits, plus the fees |
+
+## Where the USDC goes
+
+USDCn backs every market, so the vault is curated for safety first and interest second. It lends only to established places where loans are overcollateralised and money can come back quickly. It does not chase high rates.
+
+| Kind of allocation | Example | Why it's considered safe |
+| --- | --- | --- |
+| Blue-chip crypto loans | USDC lent on Morpho against ETH, wstETH or wrapped bitcoin | Borrowers post more than they borrow, and liquid collateral can be sold quickly if prices fall. |
+| Established lending pools | USDC supplied to long-running money markets such as Aave | Deep liquidity and a long track record. |
+| Tokenised Treasuries | USDC lent against tokenised short-term US government debt | Collateral backed by short-dated government bonds, with steady prices. |
+
+These are examples, not a fixed list. The curator sets the allocations and caps, which change over time and are always visible onchain. Each allocation brings its own contract, collateral and liquidity risks, and the vault takes them all on.
+
+## What to watch
+
+If the vault loses value, everything built on it loses with it: Save and every market. Payers absorb a loss first, because they own whatever the pot holds beyond the Receivers' claim. A loss larger than the Payers' share reaches Receivers too. And because the vault lends its USDC out, turning USDCn back into USDC can wait until enough is free.
+
+The vault's curator and allocations deserve the same scrutiny as Null's own contracts.
+
+Next: [It all runs on Ethereum](/how-null-works/it-all-runs-on-ethereum).

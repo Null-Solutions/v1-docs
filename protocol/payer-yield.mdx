@@ -1,10 +1,10 @@
 ---
 title: "Payer yield"
 sidebarTitle: "Payer yield"
-description: "Payers earn the collateral vault's yield on the whole pot. No rate is set and nothing is transferred."
+description: "Zero funding. Receivers pay nothing to hold. Payers earn the collateral vault's yield on the whole pot, with no rate set and nothing transferred."
 ---
 
-Receivers give up the yield on their collateral, and Payers keep it. In `NullMidna` no contract computes a funding rate and no call moves funding. Payers hold the yield because of how the claim is defined.
+A Receiver's position is never charged anything while it is held. That is zero funding. What a Receiver gives up is the yield on their collateral, and Payers keep it. In `NullMidna` no contract computes a funding rate and no call moves funding. Payers hold the yield because of how the claim is defined.
 
 ## Why the yield is the Payers'
 

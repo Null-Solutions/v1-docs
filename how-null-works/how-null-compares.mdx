@@ -1,0 +1,44 @@
+---
+title: "How Null compares"
+sidebarTitle: "How Null compares"
+description: "Null next to perpetual futures, tokenised stocks and exchanges: what you pay to get in, what you pay to hold, and what can close you out."
+---
+
+There are other ways to hold a price onchain. Each one charges you somewhere. This page shows where, so you can see what zero spread and zero funding actually save.
+
+## Side by side
+
+| | Null synthetic | Perpetual future | Tokenised stock | Spot on an exchange |
+| --- | --- | --- | --- | --- |
+| Price you trade at | The oracle price, for everyone | The exchange's own price, which can drift from the real one | Whatever the token trades at, which can drift from the share | The order book |
+| Spread and size impact | None | Yes | Yes, on thin markets | Yes |
+| Cost of holding | None. Your deposit's interest goes to Payers | Funding on the whole position, every few hours | Set by the issuer, often none | None |
+| Liquidation | Never | Yes | Never | Never |
+| Who holds the asset | Nobody. It is a claim on dollars | Nobody | A custodian, for the issuer | You |
+| What can follow | Any price with a reliable feed | What the exchange lists | Only what an issuer has bought and wrapped | Only what is listed |
+| Where it lives | Your wallet, as an ERC-20 | An exchange account | Your wallet, often with transfer rules | An exchange account or your wallet |
+
+## Against a perpetual future
+
+A perp is built for leverage and short holding periods. It charges funding on your whole position, and a move against you can liquidate it. A Null synthetic is built for holding. It has no funding and no liquidation price. You give up the interest your deposit would have earned, which you would not have earned on a perp's margin either.
+
+If you want leverage, a perp gives it to you directly. Null does not.
+
+## Against a tokenised stock
+
+A tokenised stock is backed by real shares held by a custodian. That gives you a claim on the share itself, and it depends on the issuer, the custodian and their rules about who may hold the token. A Null synthetic depends on none of them. It follows the price from a feed and is paid from the pot. In exchange, it gives you no claim on the share, no votes and no dividends paid to you.
+
+## Against an exchange
+
+On an exchange you trade with other people, so you cross their spread and your size moves the price. On Null you trade with the pot at the oracle price, so neither applies. In exchange, you do not know your exact fill when you sign: it is the price 12 seconds later. And two actions pay a fee that depends on how balanced the pot is.
+
+## What Null asks of you instead
+
+| You accept | Because |
+| --- | --- |
+| A price you learn after you sign | That is what makes one fair price for everyone possible. See [Everyone trades at the oracle price](/how-null-works/everyone-trades-at-the-oracle-price). |
+| Trusting a price feed | Every market is only as good as its oracle. |
+| Trusting the collateral vault | Every pot is USDCn. See [The pot is held in USDCn](/how-null-works/the-pot-is-held-in-usdcn). |
+| A fee that rises when Payers are scarce | It keeps the pot able to pay. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
+
+Next: [What can go wrong](/how-null-works/what-can-go-wrong).

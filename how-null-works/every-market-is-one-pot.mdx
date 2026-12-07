@@ -1,0 +1,64 @@
+---
+title: "Every market is one pot"
+sidebarTitle: "Every market is one pot"
+description: "Each market holds one pot of dollars. Receivers are owed the price of the synthetics they hold. Payers own everything else."
+---
+
+This page is the whole idea. Everything else in these docs follows from it.
+
+Each market, such as Apple or ether, holds one pot of dollars. Two kinds of people put money into it.
+
+| Side | Holds | Is owed |
+| --- | --- | --- |
+| **Receivers** | The synthetic, such as AAPLn | The price of every synthetic in issue |
+| **Payers** | A Payer token, such as AAPLp1 | Everything else in the pot |
+
+Written down, the whole market is two lines:
+
+```text
+Receivers' share = synthetics in issue × price
+Payers' share    = pot − Receivers' share
+```
+
+<Frame caption="One pot, read at a price. Receivers are owed the price. Payers own the rest.">
+  <img className="block dark:hidden" src="/images/one-pot.svg" alt="One pot of dollars drawn as a circle, split in two. The solid green part is the Receivers' share: synthetics in issue times the price. The terracotta outlined part is the Payers' share: everything else in the pot." />
+  <img className="hidden dark:block" src="/images/one-pot-dark.svg" alt="One pot of dollars drawn as a circle, split in two. The solid green part is the Receivers' share: synthetics in issue times the price. The terracotta outlined part is the Payers' share: everything else in the pot." />
+</Frame>
+
+## A price move
+
+A Receiver puts in $100 and a Payer puts in $50, so the pot holds $150. Then the price rises 10%.
+
+Nothing is sent anywhere. The pot still holds $150. But the Receiver is now owed $110, because their synthetic is worth 10% more. The Payer owns what is left: $40. If the price had fallen 10% instead, the Receiver would be owed $90 and the Payer would own $60.
+
+<Frame caption="Each dot is $1. Fees and interest not included.">
+  <img className="block dark:hidden" src="/images/price-move.svg" alt="A Receiver deposits 100 dollars and a Payer 50. The price rises 10 percent, so 10 dollars move from the Payer pool to the Receiver pool. The Receiver ends with 110 dollars and the Payer with 40." />
+  <img className="hidden dark:block" src="/images/price-move-dark.svg" alt="A Receiver deposits 100 dollars and a Payer 50. The price rises 10 percent, so 10 dollars move from the Payer pool to the Receiver pool. The Receiver ends with 110 dollars and the Payer with 40." />
+</Frame>
+
+So the Receiver follows the price, and the Payer takes the opposite side. That is all a Payer is: the other side of every Receiver in the market.
+
+## Why nobody can owe money
+
+Every dollar a Receiver gains comes out of the Payers' share of the same pot. Nobody borrows, so nobody can be asked for more, and there is nothing to liquidate. One market can never draw on another.
+
+The risk sits with Payers, and it is clear where. In the example, the $50 Payer was backing $100 of Receivers, so a 10% rise cost them 20% of their stake. That ratio has a name in these docs, `R / P`: what Receivers are owed, divided by what Payers own. The higher it is, the harder each price move hits Payers, and the more each Payer dollar earns. It also sets the one fee Null charges, covered later.
+
+If the price ever rose so far that Receivers were owed more than the whole pot, Payers would be wiped out and Receivers would share the pot. [What can go wrong](/how-null-works/what-can-go-wrong#when-a-pot-runs-short) explains that case and how a market recovers from it.
+
+## Nothing has to happen when the price moves
+
+Most trading systems need something to run when a price changes: a settlement, a funding payment, a liquidation bot. Null needs nothing. The pot holds a number of dollars and a number of synthetics. Whenever anyone looks, the split is worked out from the price at that moment. A market nobody has touched for a month is exactly as up to date as one that traded a second ago.
+
+## Two ordinary tokens
+
+| Token | Example | What it is |
+| --- | --- | --- |
+| Synthetic | AAPLn, ETHn | What a Receiver holds. One token follows one unit of the asset. |
+| Payer token | AAPLp1, ETHp1 | What a Payer holds. A slice of the Payers' share of the pot. |
+
+Both are plain ERC-20 tokens. A wallet, an exchange or a lending market can use them like any other token.
+
+The pot does not hold bare USDC. It holds **USDCn**, a dollar token that earns interest. That interest is where Payers get paid, and it comes up again on [Holding costs nothing](/how-null-works/holding-costs-nothing). First, how you get in and out of the pot.
+
+Next: [Everyone trades at the oracle price](/how-null-works/everyone-trades-at-the-oracle-price).

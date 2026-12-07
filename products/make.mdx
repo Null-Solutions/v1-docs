@@ -1,10 +1,12 @@
 ---
 title: "Make"
 sidebarTitle: "Make"
-description: "Back a market from its Payer side. You earn interest and fees, and you pay or collect the price move."
+description: "Take the Payer side of a market. You earn the pot's interest and the fees, and you pay or collect the price move."
 ---
 
-Make is the other side of [Invest](/products/invest). On Invest you hold a price. On Make you back the people who hold it, as a Payer. When the price rises, you pay them. When it falls, they pay you. For carrying that risk, you are paid interest and fees.
+Make is the other side of [Invest](/products/invest). Receivers hold the price. On Make you back them, as a **Payer**. When the price rises, you pay them. When it falls, they pay you. For carrying that risk, you are paid the pot's interest and its fees.
+
+Zero spread and zero funding for Receivers are possible because of you. This page is how it pays.
 
 ## The Payer side's P&L
 
@@ -14,15 +16,15 @@ Payer P&L = interest + fees − what Receivers make on the price
 
 | Line | Where it comes from |
 | --- | --- |
-| Interest | The whole pot is USDCn, which earns in the [Collateral Vault](/how-null-works/usdc-becomes-usdcn). Receivers are owed the price and nothing more, so Payers keep the interest on their own deposit and the interest earned on the Receivers' deposits. The app calls that second part **funding**. There is no funding-rate contract. |
-| Fees | Every **Buy** on Invest pays a fee, and so does every **Sell** on Make. The fees stay in the pot, so they belong to the Payers who remain. |
+| Interest | The whole pot is USDCn, which earns in the [Collateral Vault](/how-null-works/the-pot-is-held-in-usdcn). Receivers are owed the price and nothing more, so Payers keep the interest on their own deposit and on every Receiver's deposit. The app calls the second part **funding**. No contract sets it. See [Holding costs nothing](/how-null-works/holding-costs-nothing). |
+| Fees | Every **Buy** on Invest pays a fee, and so does every **Sell** on Make. The fees stay in the pot, so they belong to the Payers who remain. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
 | Price | The Payer side is short everything the Receivers hold. With 10,000 of Receivers, a 10% rise costs it 1,000 and a 10% fall pays it 1,000. |
 
 Interest only ever flows to Payers, and only interest the vault has actually earned. Null takes no fee from either side.
 
 ## Your share of it
 
-**Buy** on Make gets you a Payer token, such as ETHp1: a slice of the Payers' share of the pot. Your P&L is the Payer side's P&L times your slice. The Payer side is short everything Receivers hold, so each Payer dollar carries `R / P` dollars of short. `R` is what Receivers are owed and `P` is what Payers hold, in USDCn.
+A **Buy** on Make gets you a Payer token, such as ETHp1: a slice of the Payers' share of the pot. Your P&L is the Payer side's P&L times your slice. The Payer side is short everything Receivers hold, so each Payer dollar carries `R / P` dollars of short. `R` is what Receivers are owed and `P` is what Payers own.
 
 ```text
 your short    = your position × R / P
@@ -33,7 +35,7 @@ The `1` is your own deposit earning. The `R / P` is the Receivers' interest, sha
 
 ## Why scarce Payers earn more
 
-When the Payer side is thin, the same interest is split across less capital. Each Payer dollar earns more, and carries more short. Buying a synthetic also costs more, and that fee goes to Payers. At 5% interest with 5,000,000 of Receivers:
+When the Payer side is thin, the same interest is split across less capital. Each Payer dollar earns more and carries more short. Buying a synthetic also costs more, and that fee goes to Payers. At 5% interest with 5,000,000 of Receivers:
 
 | Payer side | `R / P` | Interest on Payer capital | Short per Payer dollar | Fee on a **Buy** on Invest |
 | ---: | ---: | ---: | ---: | ---: |
@@ -41,13 +43,13 @@ When the Payer side is thin, the same interest is split across less capital. Eac
 | 2,500,000 | 2 | 15% | 2 | 0.40% |
 | 1,000,000 | 5 | 30% | 5 | 6.25% |
 
-A Payer who hedges wants to post as little capital as it can, so Payers are drawn in exactly when they are needed.
+A Payer who hedges wants to put up as little capital as it can, so Payers are drawn in exactly when they are needed.
 
 ## Share price and rate
 
 Make shows the **Share price**, the dollar value of one Payer token, not the asset's price. It is the P&L above, per token: interest and fees lift it a little all the time, a falling asset price lifts it, and a rising one pulls it down.
 
-The rate next to it is the last 7 days' interest and fees as a yearly rate. Asset price moves are left out, so a rally does not print a negative yield and a dump does not inflate it. The share price itself still moves with the asset; only the rate strips that out. A market with less than a week of history is rated from its first reading to now, so its rate can swing widely at first.
+The rate next to it is the last 7 days' interest and fees as a yearly rate. Asset price moves are left out, so a rally does not print a negative yield and a fall does not inflate it. The share price itself still moves with the asset; only the rate strips that out. A market with less than a week of history is rated from its first reading to now, so its rate can swing widely at first.
 
 ## Using Make
 
@@ -59,7 +61,7 @@ The rate next to it is the last 7 days' interest and fees as a yearly rate. Asse
     The two sizes tell you how short you will be, `R / P`, and what leaving will cost.
   </Step>
   <Step title="Buy or sell">
-    An order is two steps: you sign to place it, then sign again about 12 seconds later to fill it at the price reported then. An order not filled within an hour can only be refunded. Your positions show on Make, and **Overview** adds everything up.
+    An order is two steps: sign to place it, then sign again about 12 seconds later to fill it at the price reported for that second. An order not filled within an hour can only be refunded. Your positions show on Make, and **Overview** adds everything up.
   </Step>
 </Steps>
 
@@ -81,11 +83,11 @@ Null doesn't open, size or manage the hedge. Its funding, fees and margin are yo
 
 A **Buy** on Make is free. A **Sell** on Make pays a fee that depends on `R / P`. It is close to nothing while Payers are plentiful and steep when they are scarce: about 0.04% at `R / P` of 1, 3% at 3 and 23% at 5. A rising price pushes `R / P` up with nobody trading, so leaving costs most after the price has moved against you.
 
-Nothing blocks a **Sell**. But a **Sell** that would take out the whole Payer side while Receivers remain pays everything it takes as its fee. Check the amount on the review screen before you sign. See [What it costs](/how-null-works/what-it-costs).
+Nothing blocks a **Sell**. But a **Sell** that would take out the whole Payer side while Receivers remain costs everything it takes. Check the amount on the review screen before you sign.
 
 ## If the pot runs short
 
-If the price rises so far that the pot holds less than Receivers are owed, the Payers' share is zero and the Payer token is worth nothing. It does not recover. When a new Payer covers the gap, the market issues a new Payer token, such as ETHp2, and the old one stays worthless.
+If the price rises so far that Receivers are owed more than the whole pot, the Payers' share is zero and the Payer token is worth nothing. It does not recover. When a new Payer fills the gap, the market issues a new Payer token, such as ETHp2, and the old one stays worthless.
 
 ## Costs and risks
 

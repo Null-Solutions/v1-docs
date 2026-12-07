@@ -1,0 +1,50 @@
+---
+title: "Holding costs nothing"
+sidebarTitle: "Holding costs nothing"
+description: "Zero funding. A synthetic has no funding rate, no borrow fee and no liquidation price. Its value follows the price and nothing else."
+---
+
+Most onchain ways to hold a price charge you for every hour you hold it.
+
+| Instrument | What holding costs |
+| --- | --- |
+| Perpetual future | **Funding**, paid on your whole position every few hours. When most traders are long, longs pay, and the rate can jump without warning. |
+| Margin loan | Interest on what you borrowed, for as long as you borrow it. |
+| Both | A **liquidation price**. Move far enough against you and the position is closed for you. |
+
+A Null synthetic has none of these. Nothing is ever deducted from it. If the price is the same in a year as it is today, your synthetic is worth exactly what it was worth today. There is no rate to watch, nothing to top up and no price at which you get closed out.
+
+## What you give up instead
+
+The pot does not hold idle dollars. It holds **USDCn**, a dollar token that earns interest (see [The pot is held in USDCn](/how-null-works/the-pot-is-held-in-usdcn)). Your synthetic is owed its price, and nothing more. So the interest your deposit earns while it sits in the pot goes to the other side, the Payers.
+
+That is the whole trade. Receivers keep the price. Payers keep the interest.
+
+<Frame caption="The pot's interest at 5% a year, before fees. Large dots are $1, small dots are 50 cents.">
+  <img className="block dark:hidden" src="/images/interest.svg" alt="A Receiver has 100 dollars in the pot and a Payer 50. At 5 percent a year the Receiver's deposit earns 5 dollars and the Payer's earns 2 dollars 50. All of it goes to the Payer. After a year with no price change, the Receiver still has 100 dollars and the Payer has 57 dollars 50." />
+  <img className="hidden dark:block" src="/images/interest-dark.svg" alt="A Receiver has 100 dollars in the pot and a Payer 50. At 5 percent a year the Receiver's deposit earns 5 dollars and the Payer's earns 2 dollars 50. All of it goes to the Payer. After a year with no price change, the Receiver still has 100 dollars and the Payer has 57 dollars 50." />
+</Frame>
+
+A Receiver puts in $100 and a Payer $50. The pot earns 5% a year. If the price does not move, after a year the Receiver is still owed exactly $100. The Payer owns the rest of the pot: their own $50, their own $2.50 of interest, and the $5 the Receiver's deposit earned. That is $57.50.
+
+## Why that is not funding by another name
+
+| | Funding on a perp | Null |
+| --- | --- | --- |
+| Charged to your position | Yes, it lowers your balance | No. Your synthetic's value is the price, nothing subtracted |
+| Who sets the rate | A formula driven by traders' positions | Nobody. It is whatever the collateral earns |
+| Can it spike | Yes | No. It can never be more than the interest itself |
+| Paid to whom | The other side of the trade | The other side of the trade |
+| If you sell | Funding stops | Interest stops going to Payers, and you are paid the full price |
+
+Dollars you keep in your wallet earn nothing either. Margin posted on a perp exchange usually earns nothing too. Compared with either, holding a synthetic costs you nothing at all. Only compared with [Save](/products/save), where your USDCn earns its interest for you, is there something you forgo.
+
+The app shows the interest that Payers collect on Receivers' deposits as **funding**. It only ever flows one way, from the Receivers' deposits to Payers, and it is only ever interest the pot has actually earned. No contract sets it, and none charges it.
+
+## What this means for Payers
+
+Payers earn the interest on the whole pot, not just on their own deposit. When Receivers far outnumber Payers, each Payer dollar collects interest on several Receiver dollars. That is what draws Payers in exactly when they are needed. The numbers are on [Make](/products/make).
+
+Interest is the first way Payers are paid. The second is the one fee in the system.
+
+Next: [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced).

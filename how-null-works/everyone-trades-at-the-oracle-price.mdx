@@ -1,0 +1,57 @@
+---
+title: "Everyone trades at the oracle price"
+sidebarTitle: "Everyone trades at the oracle price"
+description: "Zero spread. There is no order book and no bid and ask. Every trade fills at the Chainlink price reported 12 seconds after you place it."
+---
+
+On an exchange, every asset has two prices. You buy at the higher one, the **ask**, and sell at the lower one, the **bid**. The gap between them is the **spread**, and you pay it every time you trade. A large order also eats through the queue of offers and fills at worse and worse prices.
+
+On Null there is one price: the one the oracle reports. You buy at it and you sell at it. A $100 trade and a $10 million trade fill at the same price, and everyone who trades in the same second gets exactly the same number.
+
+<Frame caption="An exchange quotes two prices and a big order moves them. Null fills every trade at one price.">
+  <img className="block dark:hidden" src="/images/zero-spread.svg" alt="Left: an exchange. Buyers pay the ask, sellers get the bid, and the gap between them is the spread. A large order walks further from the middle. Right: Null. Buyers and sellers both trade at one oracle price, whatever the size." />
+  <img className="hidden dark:block" src="/images/zero-spread-dark.svg" alt="Left: an exchange. Buyers pay the ask, sellers get the bid, and the gap between them is the spread. A large order walks further from the middle. Right: Null. Buyers and sellers both trade at one oracle price, whatever the size." />
+</Frame>
+
+## Why one price works here
+
+You are not trading with another person, so nobody needs to quote you a price. You trade with the pot. Buying a synthetic adds dollars to the pot and creates synthetics worth exactly that much at the price, less the fee. Selling does the reverse. The [split of the pot](/how-null-works/every-market-is-one-pot) stays correct either way, so there is nothing for a spread to pay for.
+
+## The catch, and how Null closes it
+
+Trading at an oracle price has one classic weakness. An oracle is always a moment behind the real market. If you could see the real price move and then trade at the oracle's older price, you would win every time, at the Payers' expense.
+
+Null closes that gap by never letting you know your price when you trade. Every order is a **ticket** in two steps.
+
+| Step | What happens |
+| --- | --- |
+| **Place** | You sign the order. Your money, or the tokens you are selling, is set aside. No price is read. |
+| **Fill** | The order fills at the price the oracle reports for exactly 12 seconds after you placed it. |
+
+When you place an order, that report does not exist yet. Nobody can know it, so nobody can trade against a price the market has not seen. Twelve seconds is one Ethereum block, so an order can fill in the very next block.
+
+<Frame caption="Place, wait one block, fill at the price for that exact second.">
+  <img className="block dark:hidden" src="/images/ticket-timeline.svg" alt="A timeline. At time t you place an order and your money is set aside. At t plus 12 seconds the oracle reports a price, and the order fills at that price. Anyone can fill it from then until t plus 1 hour. After an hour, an unfilled order can only be refunded." />
+  <img className="hidden dark:block" src="/images/ticket-timeline-dark.svg" alt="A timeline. At time t you place an order and your money is set aside. At t plus 12 seconds the oracle reports a price, and the order fills at that price. Anyone can fill it from then until t plus 1 hour. After an hour, an unfilled order can only be refunded." />
+</Frame>
+
+## Filling and refunds
+
+| | |
+| --- | --- |
+| Who fills it | Anyone. The app asks you to sign a second time to fill your own order, but any address can do it. Once the price exists, nobody can choose whether your order trades. |
+| How long it can wait | One hour from when you placed it. |
+| If nobody fills it | After an hour it can only be refunded. **Refund** returns exactly what you set aside. |
+| Cancelling | Not possible. An order fills within the hour or is refunded after it. |
+
+## What zero spread does not mean
+
+| | |
+| --- | --- |
+| Not a quote | The price on screen when you sign is an estimate. Your fill is the price 12 seconds later, which can be better or worse. |
+| Not free | Two actions pay a small fee: buying a synthetic, and leaving the Payer side. Selling a synthetic and joining the Payer side are free. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
+| Gas twice | Placing and filling are two transactions, so a trade costs gas twice. |
+
+The price is one half of what trading costs. The other half is what it costs to hold a position. On Null, that is nothing.
+
+Next: [Holding costs nothing](/how-null-works/holding-costs-nothing).

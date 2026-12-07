@@ -1,55 +1,57 @@
 ---
 title: "What can go wrong"
 sidebarTitle: "What can go wrong"
-description: "Understanding Null well does not stop you losing money. These are the main ways it can happen, in plain terms."
+description: "Zero spread and zero funding do not mean zero risk. These are the main ways to lose money on Null, in plain terms."
 ---
 
-You can lose some or all of what you put in. This page covers the main risks. It is not a complete list.
+You can lose some or all of what you put in. This page covers the main ways. It is not a complete list.
 
 | Risk | Who it affects | What it means |
 | --- | --- | --- |
-| The price moves against you | Invest, Make | Invest follows the price down. A Payer moves the other way, scaled by `R / P`, so a thin Payer side loses fast when the price rises. |
-| The pot runs short | Invest, Make | If the price rises so far that a market's pot holds less than its Receivers are owed, the Payer token is worth nothing and Receivers share what is left. They get less than the price says. |
-| Leaving costs more | Make | The fee on a **Sell** on Make rises steeply as Payers get scarce. Taking out the whole Payer side while Receivers remain costs everything you take. |
-| The collateral falls | Everyone | Save and every market hold USDCn. If the Collateral Vault loses value, they all do. |
-| Withdrawals can wait | Save | The Collateral Vault lends its USDC out. You can withdraw what is free at the time. |
-| Income disappoints | Make, Save | Interest depends on the Collateral Vault earning, and fees on people trading. Either can be small for long periods. |
-| Hedges | Make | A hedge on another venue has its own funding, fees and margin calls. It can cost more than Null pays. |
-| You don't own the asset | Everyone holding a synthetic | No votes, no dividends, no investor protections. You hold a claim on collateral. |
+| The price moves against you | Invest, Make | A synthetic falls with its price. A Payer moves the other way, scaled by `R / P`, so a thin Payer side loses fast when the price rises. |
+| The pot runs short | Invest, Make | If the price rises so far that Receivers are owed more than the whole pot, Payer tokens are worth nothing and Receivers share the pot. They get less than the price says. |
+| Leaving costs more | Make | The fee on a **Sell** on Make climbs steeply as Payers get scarce. Taking out the whole Payer side while Receivers remain costs everything you take. |
+| The collateral loses value | Everyone | Save and every pot hold USDCn. If the Collateral Vault loses value, they all do. |
+| Withdrawals can wait | Save | The vault lends its USDC out. You can withdraw what is free at the time. |
+| Income disappoints | Make, Save | Interest depends on the vault earning, and fees on people trading. Either can be small for long periods. |
+| A hedge costs more than it earns | Make | A hedge on another venue has its own funding, fees and margin calls. None of them show in Null. |
+| You don't own the asset | Anyone holding a synthetic | No votes, no dividends paid to you, no investor protections. You hold a claim on collateral. |
 
 ## When a pot runs short
 
-Each market has its own pot. Receivers are owed the price, and Payers own what is left. If the price rises faster than Payers can absorb, there may be nothing left.
+Receivers are owed the price, and Payers own whatever is left. If the price rises faster than Payers can absorb, there is nothing left.
 
 | | What happens |
 | --- | --- |
 | Receivers | Share the whole pot in proportion to what they hold. They are paid less than the price. |
 | Payers | Their token is worth nothing, and it stays worthless. |
-| Recovery | A new Payer can cover the gap. Receivers are then whole again, and a new Payer token replaces the old one. |
+| Recovery | A new Payer can fill the gap. Receivers are whole again, and a new Payer token, such as ETHp2, replaces the old one. |
 | Other markets | Not affected. A pot can never draw on another pot. |
 
-The rising fees make this less likely. They do not rule it out.
+The rising fee makes this less likely. It does not rule it out.
 
 ## Prices and orders
 
-Every market depends on a Chainlink price feed. A feed can report a wrong price, go stale or stop.
+Every market depends on its Chainlink price feed. A feed can report a wrong price, go quiet or stop.
 
 | | |
 | --- | --- |
-| You don't know your price | An order is filled at the price reported 12 seconds after you place it. It can be better or worse than the one on screen. |
+| You don't know your price | An order fills at the price reported 12 seconds after you placed it. It can be better or worse than the one on screen. |
 | An order can go unfilled | If there is no report for that exact second, or nobody fills the order within an hour, it can only be refunded. Your money is tied up until then. |
 | No limit on a move | There is no circuit breaker. A wrong price that the feed signs is used as it is. |
 | A silent feed freezes | If a feed reports nothing for 15 days, its last price is used for good, so people can still leave. |
 | Splits and dividends | A stock market's feed can be adjusted for a split or a dividend by the feed's owner, with at least one day's notice. A mistake there changes the price you hold. |
 
-## Contracts and settings
+## Contracts
 
-Software can have bugs. Nethermind audited an earlier version of the contracts in August 2026. The current contracts came after that review. [Audits](/protocol/audits) lists the exact scope.
+Software can have bugs. Nethermind audited an earlier version of the contracts in August 2026. The contracts in use today were written after that review and are not covered by it. [Audits](/protocol/audits) lists the exact scope.
 
-A market's collateral, price feed and fee model never change. Nothing is upgradeable and nothing can be paused. The owner of the contract can do two things: approve new fee models for future markets, and hand ownership to someone else.
+A market's collateral, price feed and fee model never change. Nothing is upgradeable and nothing can be paused. The contract's owner can approve fee models for future markets and hand over ownership. Nothing else.
 
 ## Risks that are yours alone
 
 You control your wallet and everything you sign. A wrong address, a compromised device or an approval you didn't mean can cause a loss Null cannot reverse. Tax depends on where you live. Null is not offered in the United Kingdom and is unavailable where using it would break the law or sanctions. Read the [Legal notices](/legal-notices).
 
 If any of this leaves you unsure, the sensible trade is usually the one you postpone.
+
+Next: choose what to do. [Save](/products/save), [Invest](/products/invest) or [Make](/products/make).
