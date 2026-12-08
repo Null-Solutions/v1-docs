@@ -85,7 +85,7 @@ Handle a zero Payer denominator when displaying `R / P`. That ratio is the Payer
 
 **Product display:** `fundingRate` and `collateralRate` are the same number, the collateral vault's supply APR. Payers earn that yield because they own the residual. There is no separate funding-rate index. A zero collateral metric can mean the read failed.
 
-Make shows the book's tilt as a pill: **2x long** when `R / P` is 2, **1x long** when the pools match, and **5x short** when Payers are five times Receivers (`P / R`). **Long** means Receivers are at least as large as Payers.
+Make shows the book's tilt as a pill: **2x long** when `R / P` is 2, **1x long** when the pools match, and **5x short** when Payers are five times Receivers (`P / R`). **Long** means Receivers are at least as large as Payers. The APR beside the share price is the return on Payer capital: the vault rate on the whole pot, plus trading fees.
 
 ## Ticket trade flow
 
