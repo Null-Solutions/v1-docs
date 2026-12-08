@@ -627,6 +627,7 @@
             "pages": [
               "contracts/router",
               "contracts/potential-frm",
+              "contracts/adaptive-frm",
               "contracts/lens",
               "contracts/multicall"
             ]

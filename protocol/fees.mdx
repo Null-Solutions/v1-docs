@@ -107,8 +107,12 @@ The fee is worked out when the ticket settles, on the pot as it is then.
 
 The solve runs at most `FEE_SOLVE_ROUNDS = 12` rounds and can leave the trade paying dust over the exact fee.
 
+## The adaptive model
+
+`NullAdaptiveFrm` hunts `R / P = 0.5`. The fee rate at that ratio drifts up while the book sits above it and down while the book sits below, and a fixed curve bends the rate around that level. Receiver entry and Payer exit pay the same rate. One deployment serves one market. See [NullAdaptiveFrm](/contracts/adaptive-frm).
+
 ## What this replaces
 
 Earlier versions used fixed entry and exit fees, a protocol share of Payer fees, and a pool ratio cap that blocked deposits. All are gone. Tickets remove the need to price a stale oracle, and the fee curve does the work of the cap without blocking anyone.
 
-For the contract reference, see [NullPotentialFrm](/contracts/potential-frm).
+For the contract reference, see [NullPotentialFrm](/contracts/potential-frm) and [NullAdaptiveFrm](/contracts/adaptive-frm).
