@@ -47,15 +47,13 @@ A Payer who hedges wants to post as little capital as it can, so Payers are draw
 
 Make shows the **Share price**, the dollar value of one Payer token, not the asset's price. It is the P&L above, per token: interest and fees lift it a little all the time, a falling asset price lifts it, and a rising one pulls it down.
 
-A pill next to the name is the book's tilt, from `R / P`:
+A pill next to the name is how short the book is, `R / P`. Make is the short side, so the pill always says short. The multiple is how short each Payer dollar is.
 
 | Book | Pill |
 | --- | --- |
-| Receivers are twice the Payer pool (`R / P` = 2) | **2x long** |
-| The pools are equal (`R / P` = 1) | **1x long** |
-| Payers are five times the Receiver pool (`R / P` = 0.2) | **5x short** |
-
-**Long** means Receivers are at least as large as Payers. The multiple is `R / P`, and that is also how short each Payer dollar is. **Short** means Payers are larger. The multiple is `P / R`. Each Payer dollar is then short `R / P`, so a **5x short** book is a 0.2x short per Payer dollar.
+| Receivers are twice the Payer pool (`R / P` = 2) | **2x short** |
+| The pools are equal (`R / P` = 1) | **1x short** |
+| Payers are five times the Receiver pool (`R / P` = 0.2) | **0.2x short** |
 
 The number under the share price is the APR on Payer capital, written **+10% APR**. It is the vault rate on the whole pot, plus trading fees from the last 7 days.
 
