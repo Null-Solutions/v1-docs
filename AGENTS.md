@@ -31,7 +31,7 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - **Market identity**: `(collateral, oracle)`. Check `midna.marketOf(collateral, oracle) == id`.
 - **Funding**: the vault yield on the whole pot, which Payers own because they own the residual. There is no funding-rate contract. In Guides, explain it as interest first, then name it funding. The indexer column `fundingRate` is the collateral-vault APR.
 - **Buy / Sell**: app words for ticket entry and exit. Use those words in Guides. On Invest they act on the Receiver side, on Make on the Payer side. Write "a **Buy** on Invest" and "a **Sell** on Make".
-- **Make**: the app tab for the Payer side. It lists Payer markets and Payer positions only, and tracks the **Share price** (the USD value of one payer token), not the asset's price. The rate on Make is the return on Payer capital divided by `R / P`: the vault rate on the whole pot plus trading fees from the last 7 days, per 1x of short. `products/make` is the one page for Payers.
+- **Make**: the app tab for the Payer side. It lists Payer markets and Payer positions only, and tracks the **Share price** (the USD value of one payer token), not the asset's price. A pill shows the book's tilt from `R / P`. `products/make` is the one page for Payers.
 - **commit / settle / refund**: onchain ticket lifecycle. Pin is commit timestamp plus 12 seconds. Window is 1 hour.
 - **deposit / redeem / mint / withdraw**: ticket kinds, named as on an ERC-4626. The tokens themselves are plain ERC-20s, not ERC-4626 vaults.
 - **Add money / Withdraw**: Save, through `NullRouter.deposit` / `redeem`.
