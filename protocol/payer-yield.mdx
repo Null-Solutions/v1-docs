@@ -1,7 +1,7 @@
 ---
 title: "Payer yield"
 sidebarTitle: "Payer yield"
-description: "Payers earn the collateral vault's yield on the whole pot. No rate is set and nothing is transferred."
+description: "Payers earn the Null Savings Vault's yield on the whole pot. No rate is set and nothing is transferred."
 ---
 
 Receivers give up the yield on their collateral, and Payers keep it. In `NullMidna` no contract computes a funding rate and no call moves funding. Payers hold the yield because of how the claim is defined.
@@ -46,7 +46,7 @@ Fees add to this. They stay in the pot above the claim, so they also belong to t
 | Can it be negative | Depends on the model | No. A vault loss lowers the pot's value for both sides. |
 | Extra state | An index and a timestamp | None |
 
-`NullLens` still reports a `fundingRate`. It is the collateral vault's current rate, the same value as `collateralRate`, kept so existing readers keep working. See [Lens](/contracts/lens).
+`NullLens` still reports a `fundingRate`. It is the Null Savings Vault's current rate, the same value as `collateralRate`, kept so existing readers keep working. See [Lens](/contracts/lens).
 
 ## If the vault loses value
 

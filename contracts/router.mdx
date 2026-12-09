@@ -4,7 +4,7 @@ sidebarTitle: "NullRouter"
 description: "Contract reference for NullRouter: Permit2 pulls, Save, ticket commits, and settle with an oracle update."
 ---
 
-`NullRouter` pulls a caller's tokens through Permit2, moves between USDC and the collateral vault, and commits and settles tickets on `NullMidna`. It has no owner and no storage. No function is payable.
+`NullRouter` pulls a caller's tokens through Permit2, moves between USDC and the Null Savings Vault, and commits and settles tickets on `NullMidna`. It has no owner and no storage. No function is payable.
 
 For usage, see [Router](/developers/router).
 
@@ -41,7 +41,7 @@ function redeem(uint256 shares, address receiver) external returns (uint256 asse
 
 | Function | Effect |
 | --- | --- |
-| `deposit` | Pulls USDC from the caller, deposits it into the collateral vault, and mints the shares to `receiver`. |
+| `deposit` | Pulls USDC from the caller, deposits it into the Null Savings Vault, and mints the shares to `receiver`. |
 | `redeem` | Pulls collateral shares from the caller, redeems them, and pays the USDC to `receiver`. The only path that unwraps. |
 
 ## Commit
@@ -111,7 +111,7 @@ error ZeroAmount();
 | `WrongCollateral(market)` | The market's collateral is not the router's `collateral`, including when the market does not exist. |
 | `ZeroAmount()` | A zero amount on `deposit`, `redeem`, `commitIn`, `commitOut` or `commitRedeem`. |
 
-Reverts from Permit2, the collateral vault, the oracle and `NullMidna` pass through unchanged.
+Reverts from Permit2, the Null Savings Vault, the oracle and `NullMidna` pass through unchanged.
 
 ## Guards
 

@@ -1,14 +1,14 @@
 ---
 title: "Null is two layers"
 sidebarTitle: "Null is two layers"
-description: "Null is two layers, one built on the other: a collateral vault, and the markets it backs."
+description: "Null is two layers, one built on the other: the Null Savings Vault, and the markets it backs."
 ---
 
 Null is built in two layers. Read them from the bottom up and the whole system makes sense.
 
 | Layer | In one line | Where you use it |
 | --- | --- | --- |
-| 1. Collateral Vault | USDC becomes USDCn, which earns interest and backs every market. [Read](/how-null-works/usdc-becomes-usdcn) | [Save](/products/save), and everywhere on the way in |
+| 1. Null Savings Vault | USDC becomes USDCn, which earns interest and backs every market. [Read](/how-null-works/usdc-becomes-usdcn) | [Save](/products/save), and everywhere on the way in |
 | 2. Markets | Each market holds USDCn in one pot with two sides. Receivers follow a price, as a token such as AAPLn. Payers take the other side. [Read](/how-null-works/usdcn-backs-two-pools) | [Invest](/products/invest), [Make](/products/make) |
 
 Every market lives in one contract, called Midna. Each market has its own pot there, and no pot can touch another. Both sides of a market are ordinary tokens, so other apps can lend them, trade them or take them as collateral.

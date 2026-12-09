@@ -13,7 +13,7 @@ description: "NullRouter wraps USDC into USDCn through Permit2, commits tickets,
 | Pull a NullToken and commit a Receiver redeem | `commitRedeem` |
 | Push an oracle report, then settle | `execute` |
 
-One router serves one `NullMidna`, one USDC and one collateral vault. Read them from `midna()`, `usdc()` and `collateral()`. A market with a different collateral reverts with `WrongCollateral`.
+One router serves one `NullMidna`, one USDC and one Null Savings Vault. Read them from `midna()`, `usdc()` and `collateral()`. A market with a different collateral reverts with `WrongCollateral`.
 
 ## Permit2
 

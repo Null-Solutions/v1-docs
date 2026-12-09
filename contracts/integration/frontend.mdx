@@ -83,7 +83,7 @@ Payer short scale   = state.receiverPool / state.payerPool
 
 Handle a zero Payer denominator when displaying `R / P`. That ratio is the Payer short's scale vs Payer capital, not a funding rate.
 
-**Product display:** `fundingRate` and `collateralRate` are the same number, the collateral vault's supply APR. Payers earn that yield because they own the residual. There is no separate funding-rate index. A zero collateral metric can mean the read failed.
+**Product display:** `fundingRate` and `collateralRate` are the same number, the Null Savings Vault's supply APR. Payers earn that yield because they own the residual. There is no separate funding-rate index. A zero collateral metric can mean the read failed.
 
 Make shows how short the book is as a pill, always short, with the multiple `R / P`: **2x short** when `R / P` is 2, **1x short** when the pools match, and **0.2x short** when `R / P` is 0.2. The APR beside the share price is the return on Payer capital: the vault rate on the whole pot, plus trading fees.
 

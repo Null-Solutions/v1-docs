@@ -27,9 +27,9 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - **Payer token**: ERC-20 named `<baseName> Payer <n>` with symbol `<baseSymbol>p<n>` (for example `ETHp1`). Decimals are collateral decimals plus 6. Replaced when a supply covers a short pot.
 - **Synthetic**: a NullToken named after its asset. The worked example is ETHn. The live list is `/trade` in the app (the market list route, not a Trade product).
 - **Payer**: owns the residual of the pot after the Receivers' claim. Short scale is `R / P`. Do not describe that scale as a leverage setting.
-- **USDCn**: the share of the **Null Collateral Vault**, a curated Morpho Vault V2 over USDC. It is the collateral in every market and its interest pays the Payers.
+- **USDCn**: the share of the **Null Savings Vault**, a curated Morpho Vault V2 over USDC. It is the collateral in every market and its interest pays the Payers.
 - **Market identity**: `(collateral, oracle)`. Check `midna.marketOf(collateral, oracle) == id`.
-- **Funding**: the vault yield on the whole pot, which Payers own because they own the residual. There is no funding-rate contract. In Guides, explain it as interest first, then name it funding. The indexer column `fundingRate` is the collateral-vault APR.
+- **Funding**: the vault yield on the whole pot, which Payers own because they own the residual. There is no funding-rate contract. In Guides, explain it as interest first, then name it funding. The indexer column `fundingRate` is the Null Savings Vault APR.
 - **Buy / Sell**: app words for ticket entry and exit. Use those words in Guides. On Invest they act on the Receiver side, on Make on the Payer side. Write "a **Buy** on Invest" and "a **Sell** on Make".
 - **Make**: the app tab for the Payer side. It lists Payer markets and Payer positions only, and tracks the **Share price** (the USD value of one payer token), not the asset's price. Make shows the APR on Payer capital (the vault rate on the whole pot, plus trading fees) and a pill for the book's tilt from `R / P`. `products/make` is the one page for Payers.
 - **commit / settle / refund**: onchain ticket lifecycle. Pin is commit timestamp plus 12 seconds. Window is 1 hour.
@@ -69,7 +69,7 @@ There is no Trade product and no Morpho leverage layer in these docs.
 
 ## Content boundaries
 
-- Guides: what Null is, the two layers, the Collateral Vault, one pot with two sides, fees, risks, the three products (Save, Invest, Make), questions, glossary, and legal
+- Guides: what Null is, the two layers, the Null Savings Vault, one pot with two sides, fees, risks, the three products (Save, Invest, Make), questions, glossary, and legal
 - Developers: protocol mechanics, tickets, integration, market setup, deployments, contract reference
 - Support: troubleshooting and brand assets
 - Audits live once, under Developers → Protocol. Guides say "audited by Nethermind" and link there for scope. NM-1028 does not cover Midna.
