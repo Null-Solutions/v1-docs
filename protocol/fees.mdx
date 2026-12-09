@@ -18,10 +18,11 @@ There is no protocol fee, no fee for holding, and no fixed entry or exit rate. `
 ## The interface
 
 ```solidity
-enum NullFrmKind { ReceiverEntry, PayerExit }
+enum NullFrmKind { ReceiverEntry, PayerExit, PayerEntry, ReceiverExit }
 
 interface INullFrm {
     function fee(
+        address id,
         uint256 receiverAssets,
         uint256 payerAssets,
         uint256 tradeAssets,
@@ -29,6 +30,7 @@ interface INullFrm {
     ) external returns (uint256 feeAssets);
 
     function feeView(
+        address id,
         uint256 receiverAssets,
         uint256 payerAssets,
         uint256 tradeAssets,
@@ -37,62 +39,53 @@ interface INullFrm {
 }
 ```
 
-The answer is an amount of collateral, not a rate. `receiverAssets` and `payerAssets` are the split of the pot at the ticket's pinned price, before the trade. `tradeAssets` is the collateral going in for a Receiver entry, or the collateral the tokens would take for a Payer exit, in both cases before the fee.
+The answer is an amount of collateral, not a rate. `id` is the market, so one FRM can keep separate state for each market it serves. `receiverAssets` and `payerAssets` are the split of the pot at the ticket's pinned price, before the trade. `tradeAssets` is the collateral going in for an entry, or the collateral going out for an exit, before the fee.
 
-`fee` may write state. `feeView` must not. An FRM must not call back into `NullMidna`. `NullMidna` calls `fee` once with zeros when a market is created, and caps every fee at the trade.
+`fee` may write state. `feeView` must not. An FRM must not call back into `NullMidna`. `NullMidna` calls `fee` once with zeros when a market is created, and once before every trade that settles. A Payer entry and a Receiver exit pay nothing, but `NullMidna` still reports them, so a model with state sees every change of the pot. `NullMidna` caps every fee at the trade.
 
 Only an FRM the owner has enabled can be named by a new market. Enabling cannot be undone, and a market's FRM never changes.
 
-## The reference model
+## The model
 
-`NullPotentialFrm` prices both flows from one function of the pot, with `R` what Receivers hold, `P` what Payers hold and `x = R / P`:
+Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). Its rate depends on `x = R / P`, with `R` what Receivers hold and `P` what Payers hold:
 
 ```text
-Phi(R, P) = k × R⁴ / (4 × P³)          k = 5 bps
-
-Receiver entry of d:   fee = Phi(R + d, P) − Phi(R, P)      marginal rate k × x³
-Payer exit of w:       fee = Phi(R, P − w) − Phi(R, P)      marginal rate ¾ × k × x⁴
+rate = r* × (1/4 + 3x/8)    when x < 2
+rate = r* × (3x/2 − 2)      when x ≥ 2
 ```
 
-| `R / P` | Receiver entry, marginal | Payer exit, marginal |
-| ---: | ---: | ---: |
-| 0.5 | 0.006% | 0.002% |
-| 1 | 0.05% | 0.04% |
-| 2 | 0.40% | 0.60% |
-| 3 | 1.35% | 3.04% |
-| 4 | 3.20% | 9.60% |
-| 5 | 6.25% | 23.4% |
+`r*` is the market's anchor, the rate at `R / P = 2`. It starts at 5 bps. It rises while the pot stays above 2 and falls while it stays below, between 0.1 bp and 10%. A Receiver entry and a Payer exit pay the same rate at the same ratio, summed along the trade.
 
-The marginal rate is the rate on the last unit of a trade. A trade pays the average along its own path, so a large trade pays more per unit than a small one.
+| `R / P` | Small trade, at the starting anchor |
+| ---: | ---: |
+| 1 | 3.13 bps |
+| 2 | 5 bps |
+| 3 | 12.5 bps |
+| 4 | 20 bps |
 
-| Pot | Trade | Fee |
-| --- | --- | ---: |
-| `R = P = 1,000,000` | Receiver entry of 10,000 | About 5.08 |
-| `R = P = 1,000,000` | Payer exit of 10,000 | About 3.83 |
-| `R = 3,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | About 135.7 |
-| `R = 3,000,000`, `P = 1,000,000` | Payer exit of 10,000 | About 309.9 |
+For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/adaptive-frm).
 
 ## Properties
 
 | Property | Why it matters |
 | --- | --- |
-| Path-additive | Each fee is `Phi` after minus `Phi` before. Splitting an order into parts costs the same as the whole order. |
-| No cheaper route | Free moves, a Payer deposit and a Receiver exit, only lower `Phi`. No route through them beats the direct trade. |
-| Self-limiting entry | A Receiver unit can gain at most `1 / x` of itself when Receivers can be paid at most `P`. The entry rate reaches that near `x ≈ 6.7`. Past it an entry cannot profit. |
+| Path-additive | A fee is the rate summed along the trade. In one block, splitting an order into parts costs the same as the whole order. |
+| Pays for its own impact | A large trade moves `R / P` and pays every rate it passes, not the rate it started at. |
+| Self-correcting | While the pot sits above 2 the anchor rises, which slows Receiver entries and pays Payers more. While it sits below 2 the anchor falls. |
 | Capped at the trade | A fee never exceeds the trade it is charged on. |
 
 ## Edge cases
 
 | Case | Fee |
 | --- | --- |
-| Receiver entry with `P = 0` | The whole trade. A deposit then mints nothing and is refunded. |
-| `R / P` above `1e6` | The whole trade. |
+| Receiver entry with `P = 0` | The whole trade. |
+| A trade that ends at `R / P` of `1e6` or more | The whole trade. |
 | Payer exit of all of `P` or more, with `R > 0` | The whole trade. |
 | Payer exit of all of `P`, with `R = 0` | Zero. |
 
-<Warning>
-A Payer redeem whose fee is the whole payout still trades. It burns the tokens and pays nothing. Use a withdraw with a `maxIn`, or check `feeView` against the pot first, when leaving a thin Payer side.
-</Warning>
+<Note>
+A ticket whose fee would be the whole trade does not go through. A Receiver deposit that would mint nothing, and a Payer redeem that would pay nothing, are refunded, and the collateral or tokens come back.
+</Note>
 
 ## How a ticket pays it
 
@@ -107,12 +100,8 @@ The fee is worked out when the ticket settles, on the pot as it is then.
 
 The solve runs at most `FEE_SOLVE_ROUNDS = 12` rounds and can leave the trade paying dust over the exact fee.
 
-## The adaptive model
-
-`NullAdaptiveFrm` hunts `R / P = 2`, where Payers hold half of what Receivers are owed. The fee rate at that ratio drifts up while the book sits above it and down while the book sits below. Two straight lines bend the rate around that level, and Receiver entry and Payer exit pay the same rate at the same ratio. A trade pays those lines along the ratio it creates. One deployment serves every market of its Midna, and each market keeps its own anchor. See [NullAdaptiveFrm](/contracts/adaptive-frm).
-
 ## What this replaces
 
 Earlier versions used fixed entry and exit fees, a protocol share of Payer fees, and a pool ratio cap that blocked deposits. All are gone. Tickets remove the need to price a stale oracle, and the fee curve does the work of the cap without blocking anyone.
 
-For the contract reference, see [NullPotentialFrm](/contracts/potential-frm) and [NullAdaptiveFrm](/contracts/adaptive-frm).
+For the contract reference, see [NullAdaptiveFrm](/contracts/adaptive-frm).

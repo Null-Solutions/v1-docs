@@ -39,14 +39,9 @@ Every gain a Receiver makes is paid from the Payers' share. A market where Recei
 
 There is no cap on `R / P` and no rule that blocks a trade. The fee does that job by price alone.
 
-## It cannot be gamed
+## Splitting doesn't help
 
-The fee is built so that the order you trade in never matters.
-
-| Trick | Why it doesn't work |
-| --- | --- |
-| Split a big buy into small ones | The parts cost exactly the same as the whole. |
-| Join as a Payer first to lower `R / P`, buy cheaply, then leave | Leaving as a Payer costs back at least what you saved. The detour always costs more than buying directly. |
+A big buy split into small ones costs exactly the same as the whole, as long as the parts fill together. Each part pays the rate at the ratio the parts before it reached.
 
 ## Everything you pay, in one place
 
@@ -62,9 +57,9 @@ The fee is built so that the order you trade in never matters.
 
 A worked example. With equal sides, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.69, before gas.
 
-<Warning>
-A **Sell** on Make that would take out the whole Payer side while Receivers remain costs everything it takes. Check the amount on the review screen before you sign.
-</Warning>
+<Note>
+A **Sell** on Make that would take out the whole Payer side while Receivers remain does not go through. Its fee would be everything it takes, so the ticket is refunded and your tokens come back.
+</Note>
 
 ## Fixed for life
 

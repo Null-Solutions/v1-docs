@@ -504,7 +504,11 @@
     },
     {
       "source": "/contracts/yield-share-frm",
-      "destination": "/contracts/potential-frm"
+      "destination": "/contracts/adaptive-frm"
+    },
+    {
+      "source": "/contracts/potential-frm",
+      "destination": "/contracts/adaptive-frm"
     },
     {
       "source": "/contracts/oracles/morpho",
@@ -626,7 +630,6 @@
             "group": "Periphery",
             "pages": [
               "contracts/router",
-              "contracts/potential-frm",
               "contracts/adaptive-frm",
               "contracts/lens",
               "contracts/multicall"

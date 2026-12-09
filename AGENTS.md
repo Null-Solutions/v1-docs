@@ -45,11 +45,11 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - **deposit / redeem / mint / withdraw**: ticket kinds, named as on an ERC-4626. The tokens themselves are plain ERC-20s, not ERC-4626 vaults.
 - **Add money / Withdraw**: Save, through `NullRouter.deposit` / `redeem`.
 - **Accounting**: the claim is `ceil(units × price)`, read from the pot. There is no settlement transaction.
-- **Fees**: set by the market's Fee Rate Manager. Only Receiver entry and Payer exit pay. Fees stay in the pot. Reference model `NullPotentialFrm`: `Phi = k · R⁴ / (4 · P³)` with `k = 5` bps.
+- **Fees**: set by the market's Fee Rate Manager. Only Receiver entry and Payer exit pay. Fees stay in the pot. Model `NullAdaptiveFrm`: rate `r* × (1/4 + 3x/8)` below `x = R / P = 2` and `r* × (3x/2 − 2)` from 2 up, summed along the trade. Each market's anchor `r*` starts at 5 bps and drifts toward the target, between 0.1 bp and 10%.
 - **Circuit breaker / pool ratio cap / protocol fees**: none on Midna.
 - Mainnet addresses stay unpublished. Sepolia addresses for the current stack belong on [Deployments](/developers/deployments).
 - Prefer **contracts-first**. Do not document a published Null SDK or partner trading API unless one ships.
-- Contract source of truth is `v1-contracts` code on `develop` / `potential-frm` (`NullMidna`, `NullRouter`, `NullPotentialFrm`). Prefer the Solidity over older prose in `v1-contracts/docs` when they disagree. No depositor allow-list and no deposit pause.
+- Contract source of truth is `v1-contracts` code on `develop` (`NullMidna`, `NullRouter`, `NullAdaptiveFrm`). Prefer the Solidity over older prose in `v1-contracts/docs` when they disagree. No depositor allow-list and no deposit pause.
 
 ## Style preferences
 
@@ -74,7 +74,7 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - Ship every diagram as a pair: `name.svg` on a sage `#DFE4DA` panel for light mode, and `name-dark.svg` on warm black `#26241D` for dark mode (green and warm black swap to sage, white fills to warm black; terracotta, fjord blue and sand stay). Embed both in one `<Frame>` with `className="block dark:hidden"` and `className="hidden dark:block"`.
 - Visual language: circles, not boxes. Receiver = solid green circle; Payer = terracotta outline; vaults carry the Null mark (sage on green, or green on sage with a green outline). Grey lines show structure.
 - Include `role="img"`, `aria-label`, and `<title>` in every SVG, and a full `alt` on the `<img>`.
-- Current set: `null-stack` (home), `one-pot` and `price-move` (every market is one pot), `zero-spread` and `ticket-timeline` (oracle price), `interest` (holding costs nothing), `fee-curve` (one fee). The five newer ones live on the **Docs diagrams – v1-docs** page of the Null Design file. Export with Figma's SVG export (outlined text), drop the canvas background, round path coordinates, add the title and ARIA label, then derive the dark file by the colour swap above.
+- Current set: `null-stack` (home), `one-pot` and `price-move` (every market is one pot), `zero-spread` and `ticket-timeline` (oracle price), `interest` (holding costs nothing), `adaptive-frm` (NullAdaptiveFrm, drawn in the isometric style of the Technology page diagrams in the F3 Feedback file, section "Docs diagrams · Adaptive FRM"). The five newer ones live on the **Docs diagrams – v1-docs** page of the Null Design file. Export with Figma's SVG export (outlined text), drop the canvas background, round path coordinates, add the title and ARIA label, then derive the dark file by the colour swap above.
 
 ## Content boundaries
 

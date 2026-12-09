@@ -11,7 +11,7 @@ Null V1 is one contract, `NullMidna`, on Ethereum mainnet. It holds one pot of c
 | A synthetic follows a price | Receivers are owed `units × price` from the pot | [Accounting](/protocol/accounting) |
 | Zero spread | Every trade fills at the oracle report for its commit time plus 12 seconds | [Tickets](/protocol/tickets) |
 | Zero funding | The claim is fixed in the vault's underlying, so the pot's yield accrues to Payers with no rate and no transfer | [Payer yield](/protocol/payer-yield) |
-| A balanced pot | One fee, `Phi(after) − Phi(before)`, on Receiver entries and Payer exits | [Fees](/protocol/fees) |
+| A balanced pot | One fee on Receiver entries and Payer exits, rising with `R / P` around a target of 2 | [Fees](/protocol/fees) |
 | No debt anywhere | Every payout comes from the market's own `backing` | [Accounting](/protocol/accounting#a-short-pot) |
 
 ## The primitive in four lines
@@ -20,7 +20,7 @@ Null V1 is one contract, `NullMidna`, on Ethereum mainnet. It holds one pot of c
 claim          = ceil(units × price)              in the collateral's underlying, as vault shares
 receiverAssets = min(claim, backing)
 payerAssets    = backing − receiverAssets
-fee            = Phi(R', P') − Phi(R, P)           Receiver entry and Payer exit only
+fee            = rate(R / P) summed along the trade   Receiver entry and Payer exit only
 ```
 
 `units` is the NullToken supply and `backing` is the pot. Both are stored. `price` is the pinned oracle report. That is the entire state machine: no index, no accumulator, no settlement and no keeper.
@@ -51,7 +51,7 @@ The claim is fixed in the vault's underlying and paid in vault shares. As each s
 
 ## What limits the pool ratio
 
-Nothing blocks a trade. There is no pool ratio cap, no deposit cap, no circuit breaker and no pause. The Fee Rate Manager prices the two flows that thin the Payer side. On the reference model the Receiver entry rate is `k × x³` with `x = R / P` and `k = 5` bps, which passes the most a Receiver unit can ever gain, `1 / x`, near `x ≈ 6.7`. See [Fees](/protocol/fees).
+Nothing blocks a trade. There is no pool ratio cap, no deposit cap, no circuit breaker and no pause. The Fee Rate Manager prices the two flows that thin the Payer side. On `NullAdaptiveFrm` the rate rises with `x = R / P`, steeply past a target of 2, and each market's anchor keeps rising while its pot stays above 2. See [Fees](/protocol/fees).
 
 ## What the owner can do
 
@@ -69,7 +69,7 @@ That is the whole list. The owner cannot change a live market, set or collect a 
 | `NullMidna` | Core | Creates markets, holds every pot, takes and settles tickets. |
 | `NullToken` | Core | The ERC-20 clone behind each NullToken and payer token. Only `NullMidna` mints and burns. |
 | `NullRouter` | Periphery | Wraps USDC into `USDCn` through Permit2, commits tickets, pushes oracle reports before a settle. See [Router](/developers/router). |
-| `NullPotentialFrm` | Periphery | The reference Fee Rate Manager. See [NullPotentialFrm](/contracts/potential-frm). |
+| `NullAdaptiveFrm` | Periphery | The Fee Rate Manager. One deployment, one anchor per market. See [NullAdaptiveFrm](/contracts/adaptive-frm). |
 | Chainlink oracles | Periphery | Data Streams pull oracles that keep a report for each second. See [Oracles](/contracts/oracles/overview). |
 | `NullLens`, `NullMulticall` | Periphery | Read-only helpers. See [Lens](/contracts/lens). |
 

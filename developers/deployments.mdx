@@ -24,6 +24,8 @@ Chain id `11155111`. `NullMidna` creation block `12285739`.
 
 `NullPotentialFrm` is the only enabled Fee Rate Manager. The zero address is not enabled, so a market cannot be created without a fee model on this deployment.
 
+This Sepolia stack predates `NullAdaptiveFrm`. `NullPotentialFrm` has since been removed from the contracts, and the deploy scripts now deploy [`NullAdaptiveFrm`](/contracts/adaptive-frm), so the next deployment will use it.
+
 ### ETH market
 
 | Field | Value |

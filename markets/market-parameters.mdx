@@ -23,7 +23,7 @@ A market is uniquely identified by two addresses, fixed when Midna creates it:
 </ParamField>
 
 <ParamField path="frm" type="address" required>
-  Fee Rate Manager set once at creation. It must already be enabled on Midna. `address(0)` charges no fee, and Midna does not call it. The reference model is `NullPotentialFrm`. See [Fees](/protocol/fees).
+  Fee Rate Manager set once at creation. It must already be enabled on Midna. `address(0)` charges no fee, and Midna does not call it. Markets use `NullAdaptiveFrm`. See [Fees](/protocol/fees).
 </ParamField>
 
 <Warning>
@@ -45,7 +45,7 @@ Both tokens are cloned at creation and emitted in `CreateMarket` and `CreatePaye
 
 There is no `setFees` and no protocol fee balance. The Fee Rate Manager prices Receiver entry and Payer exit only. Receiver redeem and Payer supply are free. Fees stay in the pot for Payers.
 
-The reference model uses `Phi = k · R⁴ / (4 · P³)` with `k = 5` bps. The rate rises with `R / P`. See [Fees](/protocol/fees) and [Potential FRM](/contracts/potential-frm).
+`NullAdaptiveFrm` charges the market's anchor times a curve of `R / P` that meets the anchor at the target, `R / P = 2`. The rate rises with `R / P`, and the anchor drifts until the pot sits at the target. See [Fees](/protocol/fees) and [NullAdaptiveFrm](/contracts/adaptive-frm).
 
 ## What Payers earn
 
