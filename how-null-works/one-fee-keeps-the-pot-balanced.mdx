@@ -1,7 +1,7 @@
 ---
 title: "One fee keeps the pot balanced"
 sidebarTitle: "One fee keeps the pot balanced"
-description: "Null charges one fee, on the two trades that leave Payers with more to cover. It is tiny while the pot is balanced and climbs steeply as Payers get scarce. All of it goes to Payers."
+description: "Null charges one fee, on the two trades that leave Payers with more to cover. It is small near a pool ratio of 2 and rises as Receivers outweigh Payers. All of it goes to Payers."
 ---
 
 A pot works as long as there are enough Payers behind the Receivers. Two trades thin that cover: a Receiver buying in, and a Payer leaving. Those two pay a fee. Nothing else does.
@@ -19,29 +19,25 @@ The fee stays in the pot, so it belongs to the Payers who remain. Null keeps non
 
 ## How much
 
-The fee depends on one number, `R / P`: what Receivers are owed, divided by what Payers own. While the two sides are balanced, the fee is a rounding error. As Payers get scarce, it climbs fast.
+The fee depends on one number, `R / P`: what Receivers are owed, divided by what Payers own. **Buy** on Invest and **Sell** on Make pay the same rate for a small trade. The rate is two straight lines that meet at `R / P = 2`. These are the rates at the starting level. That level rises while the book stays above 2 and falls while it stays below. See [NullAdaptiveFrm](/contracts/adaptive-frm).
 
-| `R / P` | **Buy** on Invest | **Sell** on Make |
-| ---: | ---: | ---: |
-| 0.5 | 0.006% | 0.002% |
-| 1 | 0.05% | 0.04% |
-| 2 | 0.40% | 0.60% |
-| 3 | 1.35% | 3.04% |
-| 4 | 3.20% | 9.60% |
-| 5 | 6.25% | 23.4% |
+| `R / P` | Small trade |
+| ---: | ---: |
+| 0 | 0.0125% |
+| 0.5 | 0.0219% |
+| 1 | 0.0313% |
+| 2 | 0.050% |
+| 3 | 0.125% |
+| 4 | 0.20% |
+| 5 | 0.275% |
 
-These are the rates for a small trade on the standard fee model. A large trade moves `R / P` as it goes, so it pays the average rate along the way, which is a little more than the rate it started at.
+A large trade moves `R / P` as it goes, so it pays the average rate along the way, which is more than the rate it started at. Splitting it into smaller trades costs the same in total.
 
-<Frame caption="The standard fee model. Both fees are near zero up to about 2:1, then climb steeply.">
-  <img className="block dark:hidden" src="/images/fee-curve.svg" alt="A chart of the fee against R over P, from 0 to 6. The Receiver entry fee and the Payer exit fee both stay under half a percent up to a ratio of 2, then rise steeply. At a ratio of 5 the Receiver entry fee is 6.25 percent and the Payer exit fee is 23.4 percent." />
-  <img className="hidden dark:block" src="/images/fee-curve-dark.svg" alt="A chart of the fee against R over P, from 0 to 6. The Receiver entry fee and the Payer exit fee both stay under half a percent up to a ratio of 2, then rise steeply. At a ratio of 5 the Receiver entry fee is 6.25 percent and the Payer exit fee is 23.4 percent." />
-</Frame>
+## Why it rises
 
-## Why it climbs so steeply
+Every gain a Receiver makes is paid from the Payers' share. A market where Receivers far outweigh Payers can run short on one sharp rise. So the trades that thin the Payer side cost more the further `R / P` sits above 2, and the money goes to the Payers who stay and carry the risk.
 
-Every gain a Receiver makes is paid from the Payers' share. A market where Receivers far outweigh Payers can run short on one sharp rise. So the trades that thin the Payer side cost more the thinner it already is, and the money goes to the Payers who stay and carry the risk.
-
-There is no cap on `R / P` and no rule that blocks a trade. The fee does that job by price alone. Past a ratio of about 6.7, buying a synthetic costs more than the most it could ever gain, because Receivers can never be paid more than the Payers' whole share. So the market limits itself, without anyone switching anything off.
+There is no cap on `R / P` and no rule that blocks a trade. The fee does that job by price alone.
 
 ## It cannot be gamed
 
@@ -64,7 +60,7 @@ The fee is built so that the order you trade in never matters.
 | Leave the Payer side | The fee above | Gas twice |
 | Save | Nothing | Gas once per action |
 
-A worked example. In a balanced market, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.50, before gas.
+A worked example. With equal sides, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.69, before gas.
 
 <Warning>
 A **Sell** on Make that would take out the whole Payer side while Receivers remain costs everything it takes. Check the amount on the review screen before you sign.

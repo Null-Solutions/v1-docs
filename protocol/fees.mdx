@@ -109,7 +109,7 @@ The solve runs at most `FEE_SOLVE_ROUNDS = 12` rounds and can leave the trade pa
 
 ## The adaptive model
 
-`NullAdaptiveFrm` hunts `R / P = 0.5`. The fee rate at that ratio drifts up while the book sits above it and down while the book sits below, and a fixed curve bends the rate around that level. Receiver entry and Payer exit pay the same rate. One deployment serves one market. See [NullAdaptiveFrm](/contracts/adaptive-frm).
+`NullAdaptiveFrm` hunts `R / P = 2`, where Payers hold half of what Receivers are owed. The fee rate at that ratio drifts up while the book sits above it and down while the book sits below. Two straight lines bend the rate around that level, and Receiver entry and Payer exit pay the same rate at the same ratio. A trade pays those lines along the ratio it creates. One deployment serves every market of its Midna, and each market keeps its own anchor. See [NullAdaptiveFrm](/contracts/adaptive-frm).
 
 ## What this replaces
 
