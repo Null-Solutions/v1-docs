@@ -4,12 +4,13 @@ sidebarTitle: "NullAdaptiveFrm"
 description: "A Fee Rate Manager that hunts R / P = 2. The fee rate at that ratio drifts, and a fixed curve bends it."
 ---
 
-`NullAdaptiveFrm` is a Fee Rate Manager that aims at `R / P = 2`, where Payers hold half of what Receivers are owed. It is the adaptive-curve idea from Morpho, with the pool ratio in place of utilization. One deployment serves one market. The reference model stays [`NullPotentialFrm`](/contracts/potential-frm).
+`NullAdaptiveFrm` is a Fee Rate Manager that aims at `R / P = 2`, where Payers hold half of what Receivers are owed. It is the adaptive-curve idea from Morpho, with the pool ratio in place of utilization. One deployment serves every market of its Midna, and each market keeps its own anchor. The reference model stays [`NullPotentialFrm`](/contracts/potential-frm).
 
 ## Interface
 
 ```solidity
 function fee(
+    address id,
     uint256 receiverAssets,
     uint256 payerAssets,
     uint256 tradeAssets,
@@ -17,19 +18,20 @@ function fee(
 ) external returns (uint256);
 
 function feeView(
+    address id,
     uint256 receiverAssets,
     uint256 payerAssets,
     uint256 tradeAssets,
     NullFrmKind kind
 ) external view returns (uint256);
 
-function quote(uint256 receiverAssets, uint256 payerAssets)
+function quote(address id, uint256 receiverAssets, uint256 payerAssets)
     external
     view
     returns (uint256 rateNow, int256 err, uint256 marginal);
 ```
 
-`fee` and `feeView` return the same amount. `fee` writes the anchor. `feeView` does not. `quote` is the drifted anchor, the error of that pot, and the rate the first part of a trade pays. Amounts are collateral. The result of `fee` is a fee amount, not a rate. `quote` returns wad rates (`1e18` is 100%), and it caps the marginal rate at 100%.
+`id` is the market. `fee` and `feeView` return the same amount. `fee` writes that market's anchor. `feeView` does not. `quote` is the drifted anchor, the error of that pot, and the rate the first part of a trade pays. Amounts are collateral. The result of `fee` is a fee amount, not a rate. `quote` returns wad rates (`1e18` is 100%), and it caps the marginal rate at 100%.
 
 ## The curve
 
@@ -75,9 +77,9 @@ No Receivers is `err = −1`. No Payers under Receivers is `err = +1`. An empty 
 
 Midna calls `fee` before every settle, including the two free trades, with the pot as it is before that trade. The anchor drifts by the error the pot has held since the trade before.
 
-## One market
+## One model, one anchor per market
 
-Deploy a new `NullAdaptiveFrm` with the Midna address, have the owner enable it, and pass it to `createMarket`. Midna calls `fee(0, 0, 0, ReceiverEntry)` at creation, which starts the anchor and the clock. A second market cannot use the same instance: that call reverts.
+Deploy one `NullAdaptiveFrm` with the Midna address, have the owner enable it, and pass it to `createMarket`. Midna calls `fee(id, 0, 0, 0, ReceiverEntry)` at creation, which starts that market's anchor and its clock. A second zero call for the same market reverts. Another market on the same Midna uses the same contract and starts its own anchor.
 
 `fee` reverts for anyone but that Midna.
 
