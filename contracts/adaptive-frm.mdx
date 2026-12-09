@@ -1,10 +1,10 @@
 ---
 title: "NullAdaptiveFrm"
 sidebarTitle: "NullAdaptiveFrm"
-description: "A Fee Rate Manager that hunts R / P = 0.5. The fee rate at that ratio drifts, and a fixed curve bends it."
+description: "A Fee Rate Manager that hunts R / P = 2. The fee rate at that ratio drifts, and a fixed curve bends it."
 ---
 
-`NullAdaptiveFrm` is a Fee Rate Manager that aims at `R / P = 0.5`. It is the adaptive-curve idea from Morpho, with the pool ratio in place of utilization. One deployment serves one market. The reference model stays [`NullPotentialFrm`](/contracts/potential-frm).
+`NullAdaptiveFrm` is a Fee Rate Manager that aims at `R / P = 2`, where Payers hold half of what Receivers are owed. It is the adaptive-curve idea from Morpho, with the pool ratio in place of utilization. One deployment serves one market. The reference model stays [`NullPotentialFrm`](/contracts/potential-frm).
 
 ## Interface
 
@@ -29,36 +29,51 @@ function quote(uint256 receiverAssets, uint256 payerAssets)
     returns (uint256 rateNow, int256 err, uint256 marginal);
 ```
 
-`fee` and `feeView` return the same amount. `fee` writes the anchor. `feeView` does not. `quote` is the drifted anchor, the error of that pot, and the rate a trade there pays. Amounts are collateral. The result is a fee amount, not a rate, except `quote`, which returns wad rates (`1e18` is 100%).
+`fee` and `feeView` return the same amount. `fee` writes the anchor. `feeView` does not. `quote` is the drifted anchor, the error of that pot, and the rate the first part of a trade pays. Amounts are collateral. The result of `fee` is a fee amount, not a rate. `quote` returns wad rates (`1e18` is 100%), and it caps the marginal rate at 100%.
 
-## Formula
+## The curve
 
-`R` is what Receivers hold, `P` is what Payers hold, and `x = R / P`. The anchor `r*` is the fee rate at `x = 0.5`. It starts at 5 bps.
+`R` is what Receivers hold, `P` is what Payers hold, and `x = R / P`. The anchor `r*` is the fee rate at `x = 2`. It starts at 5 bps.
+
+At one ratio, Receiver entry and Payer exit share one rate. Below the target the line runs from `r* / 4` with no Receivers to `r*` at the target. Above the target it is steeper, and it keeps rising past `x = 4`.
 
 ```text
-err = (x − 0.5) / (x + 0.5)
-
-r* ← clamp( r* · exp(speed · err · Δt) , 0.1 bp , 10% )
-
-rate = r* · (1 + 3 · err)       when err ≥ 0
-rate = r* · (1 + 0.75 · err)    when err < 0
+rate = r* · (1/4 + 3x/8)    when x < 2
+rate = r* · (3x/2 − 2)      when x ≥ 2
 ```
 
-`speed` is 50 per year. At `err = 1` the anchor doubles in about five days. `err` is -1 with no Receivers, 0 at the target, and +1 as Payers vanish, so the curve runs from `r* / 4` to `4 r*`.
-
-Receiver entry and Payer exit both pay `rate` times the trade. The anchor is updated from the ratio of the pot before the trade, so a large trade pays that starting rate on the whole size.
+A trade moves the ratio, and each part of it pays the rate of the ratio it has reached. One order and the same order in parts pay the same. A large order pays for the ratio it makes. A fee is never more than its trade.
 
 At the starting anchor, a small trade pays:
 
 | `R / P` | Fee rate |
 | ---: | ---: |
 | 0 | 1.25 bps |
-| 0.5 | 5 bps |
-| 1 | 10 bps |
-| 2 | 14 bps |
-| Large | 20 bps |
+| 0.5 | 2.19 bps |
+| 1 | 3.125 bps |
+| 2 | 5 bps |
+| 3 | 12.5 bps |
+| 4 | 20 bps |
+| 5 | 27.5 bps |
 
-The anchor then multiplies the whole column. It rises while the book sits above 0.5 and falls while the book sits below.
+The anchor then multiplies the whole column.
+
+## The drift
+
+While a book sits away from the target, the anchor drifts by the error of that book:
+
+```text
+err = (x − 2) / 2     when x < 4
+err = 1               when x ≥ 4
+
+r* ← clamp( r* · exp(speed · err · Δt) , 0.1 bp , 10% )
+```
+
+No Receivers is `err = −1`. No Payers under Receivers is `err = +1`. An empty pot is `0`.
+
+`speed` is 50 per year. At `err = 1`, from `R / P = 4` up, the anchor doubles in about five days. The anchor rises while the book sits above 2 and falls while the book sits below. The floor is 0.1 bp and the ceiling is 10%. At that ceiling the rate at `R / P = 4` is 40%.
+
+Midna calls `fee` before every settle, including the two free trades, with the pot as it is before that trade. The anchor drifts by the error the pot has held since the trade before.
 
 ## One market
 
@@ -74,5 +89,6 @@ Deploy a new `NullAdaptiveFrm` with the Midna address, have the owner enable it,
 | Receiver entry with `P = 0` | The whole trade |
 | Payer exit of all of `P`, with `R > 0` | The whole trade |
 | Payer exit with `R = 0` | `0` |
+| A trade that ends at `R / P` of 1,000,000 or more | The whole trade |
 
-The fee is capped at the trade. The curve itself stays under 40%, which is inside the range Midna's mint and withdraw solver can clear.
+The fee is capped at the trade.

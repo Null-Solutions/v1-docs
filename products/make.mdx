@@ -87,7 +87,7 @@ Null doesn't open, size or manage the hedge. Its funding, fees and margin are yo
 
 ## Leaving has a price
 
-A **Buy** on Make is free. A **Sell** on Make pays a fee that depends on `R / P`. It is close to nothing while Payers are plentiful and steep when they are scarce: about 0.04% at `R / P` of 1, 3% at 3 and 23% at 5. A rising price pushes `R / P` up with nobody trading, so leaving costs most after the price has moved against you.
+A **Buy** on Make is free. A **Sell** on Make pays a fee that depends on `R / P`. At the starting level it is about 0.03% when `R / P` is 1, 0.13% at 3 and 0.28% at 5. That level rises while the book stays above 2 and falls while it stays below. A rising price pushes `R / P` up with nobody trading, so leaving costs most after the price has moved against you. See [NullAdaptiveFrm](/contracts/adaptive-frm).
 
 Nothing blocks a **Sell**. But a **Sell** that would take out the whole Payer side while Receivers remain pays everything it takes as its fee. Check the amount on the review screen before you sign. See [What it costs](/how-null-works/what-it-costs).
 
