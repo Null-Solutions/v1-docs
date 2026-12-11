@@ -49,7 +49,7 @@ When you place an order, that report does not exist yet. Nobody can know it, so 
 | | |
 | --- | --- |
 | Not a quote | The price on screen when you sign is an estimate. Your fill is the price 12 seconds later, which can be better or worse. |
-| Not free | Every trade pays a fee. A trade that raises `R / P` pays the curve. A trade that lowers it pays the mirror. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
+| Not free | Every trade pays one of two fees. They are equal at `R / P = 1` and swap as the book moves to either side. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
 | Gas twice | Placing and filling are two transactions, so a trade costs gas twice. |
 
 The price is one half of what trading costs. The other half is what it costs to hold a position. On Null, that is nothing.

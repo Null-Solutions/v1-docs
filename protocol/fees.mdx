@@ -1,10 +1,10 @@
 ---
 title: "Fees"
 sidebarTitle: "Fees"
-description: "A Fee Rate Manager prices every trade. A trade that raises R / P pays the curve. A trade that lowers it pays the mirror. Fees stay in the pot for Payers. There is no protocol fee."
+description: "A Fee Rate Manager prices every trade. The two rates are equal at R / P = 1 and swap on either side of it. Fees stay in the pot for Payers. There is no protocol fee."
 ---
 
-Zero spread and zero funding leave one cost: a fee on every trade. A trade that raises `R / P` leaves Payers with more to cover, so it pays more as that cover thins. A trade that lowers `R / P` pays the mirror. The fee is set by the market's Fee Rate Manager (FRM), a contract chosen when the market is created. The fee stays in the pot, so it goes to the Payers who remain.
+Zero spread and zero funding leave one cost: a fee on every trade. There are two rates. They are equal at `R / P = 1`, and they swap when the book moves the same distance to the other side of 1. The trade that pushes the book further from 1 pays more. The trade that pulls it back pays less. The fee is set by the market's Fee Rate Manager (FRM), a contract chosen when the market is created. The fee stays in the pot, so it goes to the Payers who remain.
 
 | Flow | Fee |
 | --- | --- |
@@ -47,18 +47,27 @@ Only an FRM the owner has enabled can be named by a new market. Enabling cannot 
 
 ## The model
 
-Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). Its rate depends on `x = R / P`, with `R` what Receivers hold and `P` what Payers hold:
+Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). A trade that raises `x = R / P` pays:
 
 ```text
 rate = r* × (1/4 + 3x/4)    when x < 1
 rate = r* × (3x − 2)        when x ≥ 1
 ```
 
-`r*` is the market's anchor, the rate at `R / P = 1`. It starts at 5 bps. It rises while the pot stays above 1 and falls while it stays below, between 0.1 bp and 10%. A trade that raises the ratio pays that line, summed along the trade. A trade that lowers the ratio pays the mirror: `r* × (4 − 3x)` below 1, `r* × (7/4 − 3x/4)` from 1 to 2, and `r* / 4` from 2 up.
+`R` is what Receivers hold and `P` is what Payers hold. `r*` is the anchor, the rate both trades pay at `R / P = 1`. It starts at 5 bps. It rises while the pot stays above 1 and falls while it stays below, between 0.1 bp and 10%, and both rates move with it. A trade that lowers the ratio pays the swapped line: the raise-rate at `2 − x`, held at `r* / 4` from `x = 2`.
+
+```text
+rate = r* × (4 − 3x)        when x < 1
+rate = r* × (7/4 − 3x/4)    when 1 ≤ x < 2
+rate = r* / 4               when x ≥ 2
+```
 
 | `R / P` | Raises the ratio | Lowers the ratio |
 | ---: | ---: | ---: |
+| 0 | 1.25 bps | 20 bps |
+| 0.5 | 3.125 bps | 12.5 bps |
 | 1 | 5 bps | 5 bps |
+| 1.5 | 12.5 bps | 3.125 bps |
 | 2 | 20 bps | 1.25 bps |
 | 3 | 35 bps | 1.25 bps |
 

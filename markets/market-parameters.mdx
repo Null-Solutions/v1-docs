@@ -43,7 +43,7 @@ Both tokens are cloned at creation and emitted in `CreateMarket` and `CreatePaye
 
 ## Fees
 
-There is no `setFees` and no protocol fee balance. The Fee Rate Manager prices every trade. A trade that raises `R / P` pays the curve, and a trade that lowers it pays the mirror. Fees stay in the pot for Payers.
+There is no `setFees` and no protocol fee balance. The Fee Rate Manager prices every trade. The two rates are equal at `R / P = 1` and swap as the book moves to either side. Fees stay in the pot for Payers.
 
 `NullAdaptiveFrm` charges the market's anchor times a curve of `R / P` that meets the anchor at the target, `R / P = 1`. The anchor drifts until the pot sits at the target. See [Fees](/protocol/fees) and [NullAdaptiveFrm](/contracts/adaptive-frm).
 

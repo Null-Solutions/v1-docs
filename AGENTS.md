@@ -45,7 +45,7 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - **deposit / redeem / mint / withdraw**: ticket kinds, named as on an ERC-4626. The tokens themselves are plain ERC-20s, not ERC-4626 vaults.
 - **Add money / Withdraw**: Save, through `NullRouter.deposit` / `redeem`.
 - **Accounting**: the claim is `ceil(units × price)`, read from the pot. There is no settlement transaction.
-- **Fees**: set by the market's Fee Rate Manager. Every trade pays. A trade that raises `R / P` pays `r* × (1/4 + 3x/4)` below `x = 1` and `r* × (3x − 2)` from 1 up, summed along the trade. A trade that lowers `R / P` pays the mirror, clamped so the rate stays at `r* / 4` from `x = 2`. Fees stay in the pot. Each market's anchor `r*` is the rate at `R / P = 1`. It starts at 5 bps and drifts toward the target, between 0.1 bp and 10%.
+- **Fees**: set by the market's Fee Rate Manager. Every trade pays. The two rates are equal at `x = R / P = 1` and swap at equal distances on either side, until `x = 2`. A trade that raises `R / P` pays `r* × (1/4 + 3x/4)` below 1 and `r* × (3x − 2)` from 1 up, summed along the trade. A trade that lowers `R / P` pays that rate at `2 − x`, and stays at `r* / 4` from `x = 2`. Fees stay in the pot. Each market's anchor `r*` is the rate both trades pay at `R / P = 1`. It starts at 5 bps and drifts toward the target, between 0.1 bp and 10%. Do not describe the lower-ratio fee as the cheap one: below 1 it is the expensive one.
 - **Circuit breaker / pool ratio cap / protocol fees**: none on Midna.
 - Mainnet addresses stay unpublished. Sepolia addresses for the current stack belong on [Deployments](/developers/deployments).
 - Prefer **contracts-first**. Do not document a published Null SDK or partner trading API unless one ships.
