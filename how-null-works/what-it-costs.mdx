@@ -1,45 +1,43 @@
 ---
 title: "What it costs"
 sidebarTitle: "What it costs"
-description: "A fee when you buy a synthetic, and a fee when you leave the Payer side. Nothing while you hold. Gas is separate."
+description: "A fee on every Buy and Sell. Nothing while you hold. Gas is separate."
 ---
 
-Null charges a fee on two actions only. Nothing is charged while you hold. Ethereum charges gas on every transaction, and that goes to the network, not to Null.
+Null charges a fee on every Buy and every Sell. Nothing is charged while you hold. Ethereum charges gas on every transaction, and that goes to the network, not to Null.
 
 ## The fee
 
 | Action | Fee |
 | --- | --- |
-| **Buy** on Invest | Yes |
-| **Sell** on Invest | None |
-| **Buy** on Make | None |
-| **Sell** on Make | Yes |
+| **Buy** on Invest | Yes. Raises `R / P`. |
+| **Sell** on Invest | Yes. Lowers `R / P`. |
+| **Buy** on Make | Yes. Lowers `R / P`. |
+| **Sell** on Make | Yes. Raises `R / P`. |
 | **Add money** and **Withdraw** on Save | None |
 
 | | |
 | --- | --- |
-| How much | Set by the market's fee model from the pot at that moment. It is small while the pool ratio sits near 2, and it rises as Receivers outweigh Payers. |
+| How much | Set by the market's fee model from the pot at that moment. Near a pool ratio of 1 it is about the same either way. Raising the ratio costs more as Receivers outweigh Payers, and lowering it costs less. |
 | How it's taken | Out of the amount you trade. The review screen shows the estimate. |
 | Where it goes | It stays in the market's pot, so it belongs to the Payers. Null takes none of it. |
 | Can it change | No. A market keeps the fee model it was created with. |
 
 ## How the rate moves
 
-The fee depends on `R / P`: what Receivers are owed, over what Payers hold. Both of the charged actions push that ratio up, and the further it sits above 2, the more they cost. **Buy** on Invest and **Sell** on Make pay the same rate for a small trade. These are the rates at the starting level of the fee model. That level rises while the book stays above 2 and falls while it stays below. See [NullAdaptiveFrm](/contracts/adaptive-frm).
+The fee depends on `R / P`: what Receivers are owed, over what Payers hold. **Buy** on Invest and **Sell** on Make raise that ratio and pay the same rate for a small trade. **Sell** on Invest and **Buy** on Make lower it and pay the mirror. These are the rates at the starting level of the fee model. That level rises while the book stays above 1 and falls while it stays below. See [NullAdaptiveFrm](/contracts/adaptive-frm).
 
-| `R / P` | Small trade |
-| ---: | ---: |
-| 0 | 0.0125% |
-| 0.5 | 0.0219% |
-| 1 | 0.0313% |
-| 2 | 0.050% |
-| 3 | 0.125% |
-| 4 | 0.20% |
-| 5 | 0.275% |
+| `R / P` | Raises the ratio | Lowers the ratio |
+| ---: | ---: | ---: |
+| 0 | 0.0125% | 0.20% |
+| 0.5 | 0.0313% | 0.125% |
+| 1 | 0.050% | 0.050% |
+| 2 | 0.20% | 0.0125% |
+| 3 | 0.35% | 0.0125% |
 
-A large trade moves the ratio as it goes, so it pays more than the rate at the start. Splitting it into smaller trades costs the same in total.
+A large trade moves the ratio as it goes, so it pays the average of the rates it passes. Splitting it into smaller trades costs the same in total.
 
-With equal sides, 1,000 in on Invest and straight back out comes to about 999.69, before gas.
+With equal sides, 1,000 in on Invest and straight back out comes to about 999.00, before gas. Each leg is about 5 bps.
 
 ## Why the fee rises
 

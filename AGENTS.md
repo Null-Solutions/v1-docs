@@ -16,7 +16,7 @@ Guides follow the product overview: one idea per page, explained so a first-time
 3. **USDCn backs two pools** (`how-null-works/usdcn-backs-two-pools`): layer 2. Each market holds USDCn in one pot with a Receiver side and a Payer side. The Receiver token is a synthetic.
 4. **What it costs** and **What can go wrong**.
 
-Then the three products, which own the detail: **Save** (hold USDCn), **Invest** (buy the synthetic) and **Make** (the Payer side). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are the fee on every Buy on Invest and every Sell on Make. Don't list the products that cause them.
+Then the three products, which own the detail: **Save** (hold USDCn), **Invest** (buy the synthetic) and **Make** (the Payer side). Explain Payer economics as one line, on Make only: `Payer P&L = interest + fees − what Receivers make on the price`, where fees are the fee on every Buy and Sell on Invest and on Make. Don't list the products that cause them.
 
 There is no Trade product and no Morpho leverage layer in these docs.
 
