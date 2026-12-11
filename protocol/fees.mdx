@@ -50,26 +50,26 @@ Only an FRM the owner has enabled can be named by a new market. Enabling cannot 
 Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). A trade that raises `x = R / P` pays:
 
 ```text
-rate = r* × (1/4 + 3x/4)    when x < 1
+rate = r* × x               when x < 1
 rate = r* × (3x − 2)        when x ≥ 1
 ```
 
-`R` is what Receivers hold and `P` is what Payers hold. `r*` is the anchor, the rate both trades pay at `R / P = 1`. It starts at 5 bps. It rises while the pot stays above 1 and falls while it stays below, between 0.1 bp and 10%, and both rates move with it. A trade that lowers the ratio pays the swapped line: the raise-rate at `2 − x`, held at `r* / 4` from `x = 2`.
+`R` is what Receivers hold and `P` is what Payers hold. `r*` is the anchor, the rate both trades pay at `R / P = 1`. It starts at 5 bps. It rises while the pot stays above 1 and falls while it stays below, between 0.1 bp and 10%, and both rates move with it. A trade that lowers the ratio pays the swapped line: the raise-rate at `2 − x`, which is zero from `x = 2`.
 
 ```text
 rate = r* × (4 − 3x)        when x < 1
-rate = r* × (7/4 − 3x/4)    when 1 ≤ x < 2
-rate = r* / 4               when x ≥ 2
+rate = r* × (2 − x)         when 1 ≤ x < 2
+rate = 0                    when x ≥ 2
 ```
 
 | `R / P` | Raises the ratio | Lowers the ratio |
 | ---: | ---: | ---: |
-| 0 | 1.25 bps | 20 bps |
-| 0.5 | 3.125 bps | 12.5 bps |
+| 0 | 0 | 20 bps |
+| 0.5 | 2.5 bps | 12.5 bps |
 | 1 | 5 bps | 5 bps |
-| 1.5 | 12.5 bps | 3.125 bps |
-| 2 | 20 bps | 1.25 bps |
-| 3 | 35 bps | 1.25 bps |
+| 1.5 | 12.5 bps | 2.5 bps |
+| 2 | 20 bps | 0 |
+| 3 | 35 bps | 0 |
 
 For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/adaptive-frm).
 

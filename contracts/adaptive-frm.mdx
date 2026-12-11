@@ -1,12 +1,12 @@
 ---
 title: "NullAdaptiveFrm"
 sidebarTitle: "NullAdaptiveFrm"
-description: "Two fees that swap around R / P = 1. Pushing the book further from 1 costs more. Pulling it back costs less. Their shared level drifts until the pot sits at 1."
+description: "Two fees that swap around R / P = 1. Pushing the book further from 1 costs more. Pulling it back costs less, down to nothing. Their shared level drifts until the pot sits at 1."
 ---
 
-`NullAdaptiveFrm` charges every trade. The fee depends on `R / P`, what Receivers hold divided by what Payers hold, and on which way the trade moves that ratio.
+`NullAdaptiveFrm` sets the fee of every trade. The fee depends on `R / P`, what Receivers hold divided by what Payers hold, and on which way the trade moves that ratio.
 
-There are two rates, and they are mirrors of each other. At `R / P = 1` they are the same number. Move the book to one side of 1 and they split. Move it the same distance to the other side and the two rates swap. The trade that pushes the book further from 1 pays the higher rate. The trade that pulls it back pays the lower one.
+There are two rates, and they are mirrors of each other. At `R / P = 1` they are the same number. Move the book to one side of 1 and they split. Move it the same distance to the other side and the two rates swap. The trade that pushes the book further from 1 pays the higher rate. The trade that pulls it back pays the lower one, and nothing at all once the book is far enough out: raising the ratio is free with no Receivers, and lowering it is free from `R / P = 2` up.
 
 | Trade | In the app | Moves `R / P` |
 | --- | --- | --- |
@@ -19,11 +19,11 @@ Buying a synthetic and leaving the Payer side pay one rate. Selling a synthetic 
 
 The shared number at `R / P = 1` is the anchor, `r*`. It starts at 5 bps. While a pot stays above 1, the anchor rises, so both fees rise. While it stays below 1, the anchor falls, so both fees fall. The shape of the two lines stays put. Only their level moves.
 
-The lines follow Morpho's adaptive curve, with the pool ratio in place of utilization. One deployment serves every market of its Midna, and each market keeps its own anchor.
+The anchor and the steep line follow Morpho's adaptive curve, with the pool ratio in place of utilization. The cheap line is Null's: it falls to zero, where Morpho's stops at a quarter of the anchor. One deployment serves every market of its Midna, and each market keeps its own anchor.
 
-<Frame caption="The two fees meet at R / P = 1. Raising the ratio climbs from there, gently and then steeply. Lowering the ratio falls, and flattens from 2. The anchor is that meeting point. It rises while the book sits above 1 and falls while the book sits below.">
-  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="Two fee lines against R / P. They meet at the target of 1, at the anchor r*. Raising the ratio climbs from r*/4 and keeps rising. Lowering the ratio falls from 4 r* to r*/4 and stays there from 2. The anchor rises while the book is above 1 and falls while it is below. It starts at 5 bps, between 0.1 bp and 10%." />
-  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="Two fee lines against R / P. They meet at the target of 1, at the anchor r*. Raising the ratio climbs from r*/4 and keeps rising. Lowering the ratio falls from 4 r* to r*/4 and stays there from 2. The anchor rises while the book is above 1 and falls while it is below. It starts at 5 bps, between 0.1 bp and 10%." />
+<Frame caption="The two fees meet at R / P = 1. Raising the ratio climbs from there, gently and then steeply. Lowering the ratio falls, and is zero from 2. The anchor is that meeting point. It rises while the book sits above 1 and falls while the book sits below.">
+  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="Two fee lines against R / P. They meet at the target of 1, at the anchor r*. Raising the ratio climbs from 0 and keeps rising. Lowering the ratio falls from 4 r* to 0 at 2 and stays there. The anchor rises while the book is above 1 and falls while it is below. It starts at 5 bps, between 0.1 bp and 10%." />
+  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="Two fee lines against R / P. They meet at the target of 1, at the anchor r*. Raising the ratio climbs from 0 and keeps rising. Lowering the ratio falls from 4 r* to 0 at 2 and stays there. The anchor rises while the book is above 1 and falls while it is below. It starts at 5 bps, between 0.1 bp and 10%." />
 </Frame>
 
 ## The two rates
@@ -32,34 +32,34 @@ The lines follow Morpho's adaptive curve, with the pool ratio in place of utiliz
 
 | `R / P` | Raises the ratio | Lowers the ratio |
 | ---: | ---: | ---: |
-| 0 | 1.25 bps | 20 bps |
-| 0.5 | 3.125 bps | 12.5 bps |
+| 0 | 0 | 20 bps |
+| 0.5 | 2.5 bps | 12.5 bps |
 | 1 | 5 bps | 5 bps |
-| 1.5 | 12.5 bps | 3.125 bps |
-| 2 | 20 bps | 1.25 bps |
-| 3 | 35 bps | 1.25 bps |
+| 1.5 | 12.5 bps | 2.5 bps |
+| 2 | 20 bps | 0 |
+| 3 | 35 bps | 0 |
 
-Read a row against the row equally far on the other side of 1. At 0.5 the rates are 3.125 and 12.5. At 1.5 they are 12.5 and 3.125. At 0 they are 1.25 and 20. At 2 they are 20 and 1.25. That swap is the mirror. The rate for lowering the ratio at `x` is the rate for raising it at `2 − x`.
+Read a row against the row equally far on the other side of 1. At 0.5 the rates are 2.5 and 12.5. At 1.5 they are 12.5 and 2.5. At 0 they are 0 and 20. At 2 they are 20 and 0. That swap is the mirror. The rate for lowering the ratio at `x` is the rate for raising it at `2 − x`.
 
-The swap stops at 2. A ratio cannot go below 0, so a book past 2 has nothing further to swap with. From 2 up, lowering the ratio stays at a quarter of the anchor. Raising the ratio does not stop. At 3 it is 35 bps, and it keeps climbing.
+The swap stops at 2. A ratio cannot go below 0, so a book past 2 has nothing further to swap with. From 2 up, lowering the ratio stays free. Raising the ratio does not stop. At 3 it is 35 bps, and it keeps climbing.
 
 When the anchor moves, every rate in the table moves with it, in proportion. At double the anchor, double every cell.
 
 A trade that raises the ratio pays:
 
 ```text
-rate = r* × (1/4 + 3x/4)    when x < 1
+rate = r* × x               when x < 1
 rate = r* × (3x − 2)        when x ≥ 1
 ```
 
-Below 1 that line runs from `r* / 4`, with no Receivers, to `r*` at the target. From 1 it is steeper: `4 r*` at `x = 2`, and `7 r*` at `x = 3`.
+Below 1 that line runs from 0, with no Receivers, to `r*` at the target. From 1 it is steeper: `4 r*` at `x = 2`, and `7 r*` at `x = 3`.
 
-A trade that lowers the ratio pays the swapped line, held at `r* / 4` once `x` is 2:
+A trade that lowers the ratio pays the swapped line, which reaches 0 at `x = 2` and stays there:
 
 ```text
 rate = r* × (4 − 3x)        when x < 1
-rate = r* × (7/4 − 3x/4)    when 1 ≤ x < 2
-rate = r* / 4               when x ≥ 2
+rate = r* × (2 − x)         when 1 ≤ x < 2
+rate = 0                    when x ≥ 2
 ```
 
 ## What a trade pays
@@ -81,11 +81,11 @@ At the starting anchor:
 | `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | 20.08 | 20.08 bps |
 | `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 1,000,000 | 2,750 | 27.5 bps |
 
-The last trade takes the pot from `R / P = 2` to 3, so it pays the average of 20 bps and 35 bps. A trade that lowered the ratio over that same stretch would pay about 1.25 bps the whole way, because that rate has already flattened.
+The last trade takes the pot from `R / P = 2` to 3, so it pays the average of 20 bps and 35 bps. A trade that lowered the ratio over that same stretch would pay nothing, because that rate is zero from 2 up.
 
 ## How the anchor moves
 
-When Midna calls the model, the market's anchor first catches up with the time since its last trade. It grows or shrinks by how far the pot sat from 1. Past 2, where the lower rate has already flattened, the book is as far from the target as the anchor cares about.
+When Midna calls the model, the market's anchor first catches up with the time since its last trade. It grows or shrinks by how far the pot sat from 1. Past 2, where the lower rate is already zero, the book is as far from the target as the anchor cares about.
 
 ```text
 err = x − 1           when x < 2
@@ -104,7 +104,7 @@ r* ← clamp( r* × exp(50 × err × Δt) , 0.1 bp , 10% )      Δt in years
 
 An empty pot counts as balanced, so its anchor does not move. No Receivers is as far below the target as the error goes. Receivers with no Payers is as far above.
 
-From 5 bps, the anchor takes about 39 days at full error to reach its ceiling of 10%, and about 29 days to reach its floor of 0.1 bp. At the ceiling, a small trade at `R / P = 2` pays 40% if it raises the ratio and 2.5% if it lowers it.
+From 5 bps, the anchor takes about 39 days at full error to reach its ceiling of 10%, and about 29 days to reach its floor of 0.1 bp. At the ceiling, a small trade at `R / P = 2` pays 40% if it raises the ratio and nothing if it lowers it. At `R / P = 1.5` those are 25% and 5%.
 
 Midna calls the model before every trade that settles, with the pot as it was before that trade. The anchor moves by the ratio the pot held over that time. One trade cannot rewrite it.
 
@@ -169,7 +169,7 @@ To show a rate before a trade, call `quote` with the pot from `NullMidna`. To sh
 | `MIN_RATE_AT_TARGET` | `0.00001e18`, 0.1 bp |
 | `MAX_RATE_AT_TARGET` | `0.1e18`, 10% |
 | `TARGET_UTILIZATION` | `1e18`, `R / P = 1` |
-| `CURVE_STEEPNESS` | `4e18`: the rate is `r* / 4` with no Receivers and `4 r*` at `R / P = 2` on a trade that raises the ratio |
+| `CURVE_STEEPNESS` | `4e18`: the rate is `4 r*` at `R / P = 2` on a trade that raises the ratio, and `4 r*` with no Receivers on a trade that lowers it |
 | `ADJUSTMENT_SPEED` | 50 per year, as a per-second rate at `err = 1` |
 
 ## Edge cases
@@ -191,7 +191,8 @@ A fee is never more than its trade. A ticket whose fee is the whole trade does n
 | --- | --- |
 | A target of `R / P = 1` | Payers hold as much as Receivers are owed, and the two fees are equal. |
 | The mirror | The rate for lowering the ratio at `x` is the rate for raising it at `2 − x`. A trade that restores the book pays what the other trade would pay on a book equally far the other way. |
-| The stop at 2 | The cheap rate, and the error that moves the anchor, both stop at twice the target. The rate for pushing a long book further does not. |
+| The stop at 2 | The cheap rate reaches zero at twice the target, and the error that moves the anchor stops there. The rate for pushing a long book further does not. |
+| The cheap line falls to zero | A trade is free only at the two ends: raising the ratio with no Receivers, and lowering it from 2 up. Everywhere between, both trades pay, and a small entry and a small exit at one ratio pay `2 r*` or more together. |
 | The fee is summed along the trade | Splitting an order saves nothing, and a large order pays for the ratio it creates. |
 | The drift uses the pot before each trade | The anchor moves by the ratio the pot held over time, which no single trade can rewrite. |
 

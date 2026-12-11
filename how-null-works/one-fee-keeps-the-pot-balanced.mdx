@@ -1,10 +1,10 @@
 ---
 title: "One fee keeps the pot balanced"
 sidebarTitle: "One fee keeps the pot balanced"
-description: "Every trade pays. The two rates are equal when R / P is 1, and they swap as the book moves to either side. All of it goes to Payers."
+description: "Trades pay a fee. The two rates are equal when R / P is 1, and they swap as the book moves to either side. All of it goes to Payers."
 ---
 
-A pot works as long as Payers hold enough to cover the Receivers. Every trade pays a fee based on `R / P`: what Receivers are owed, divided by what Payers own.
+A pot works as long as Payers hold enough to cover the Receivers. A trade pays a fee based on `R / P`: what Receivers are owed, divided by what Payers own.
 
 Two trades raise that ratio, and two lower it. The two rates are mirrors. They cost the same when the sides are equal. On a book the same distance the other side of 1, the two rates swap. The trade that pushes the book further from 1 pays more. The trade that pulls it back pays less.
 
@@ -25,16 +25,18 @@ The fee depends on `R / P`. These are the two rates at the starting level. That 
 
 | `R / P` | Raises the ratio | Lowers the ratio |
 | ---: | ---: | ---: |
-| 0 | 0.0125% | 0.20% |
-| 0.5 | 0.0313% | 0.125% |
+| 0 | 0 | 0.20% |
+| 0.5 | 0.025% | 0.125% |
 | 1 | 0.050% | 0.050% |
-| 1.5 | 0.125% | 0.0313% |
-| 2 | 0.20% | 0.0125% |
-| 3 | 0.35% | 0.0125% |
+| 1.5 | 0.125% | 0.025% |
+| 2 | 0.20% | 0 |
+| 3 | 0.35% | 0 |
 
-At 0.5 the rates are 0.0313% and 0.125%. At 1.5 they are 0.125% and 0.0313%. The same swap holds from 0 to 2. That is the mirror: the rate for lowering the ratio here is the rate for raising it the same distance on the other side of 1.
+At 0.5 the rates are 0.025% and 0.125%. At 1.5 they are 0.125% and 0.025%. The same swap holds from 0 to 2. That is the mirror: the rate for lowering the ratio here is the rate for raising it the same distance on the other side of 1.
 
-From 2 up, the ratio has nothing below 0 to swap with. Lowering it stays at 0.0125%. Raising it keeps climbing.
+From 2 up, the ratio has nothing below 0 to swap with. Lowering it stays free. Raising it keeps climbing.
+
+So a trade is free only at the two ends: buying into a market with no Receivers, and pulling back a book that is at 2 or more.
 
 A large trade moves `R / P` as it goes, so it pays the average rate along the way. Splitting it into smaller trades costs the same in total.
 
