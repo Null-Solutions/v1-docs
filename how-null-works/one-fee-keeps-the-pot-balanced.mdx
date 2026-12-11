@@ -1,17 +1,17 @@
 ---
 title: "One fee keeps the pot balanced"
 sidebarTitle: "One fee keeps the pot balanced"
-description: "Null charges one fee, on the two trades that leave Payers with more to cover. It is small near a pool ratio of 2 and rises as Receivers outweigh Payers. All of it goes to Payers."
+description: "Null charges a fee on every trade. A trade that raises R / P pays more as Receivers outweigh Payers. A trade that lowers it pays the mirror. All of it goes to Payers."
 ---
 
-A pot works as long as there are enough Payers behind the Receivers. Two trades thin that cover: a Receiver buying in, and a Payer leaving. Those two pay a fee. Nothing else does.
+A pot works as long as there are enough Payers behind the Receivers. Every trade pays a fee. A trade that raises `R / P` pays more as that cover thins. A trade that lowers it pays the mirror, so it gets cheaper on the same book.
 
 | Action | In the app | Fee |
 | --- | --- | --- |
-| Buy a synthetic | **Buy** on Invest | Yes |
-| Sell a synthetic | **Sell** on Invest | None |
-| Join the Payer side | **Buy** on Make | None |
-| Leave the Payer side | **Sell** on Make | Yes |
+| Buy a synthetic | **Buy** on Invest | Raises the ratio |
+| Sell a synthetic | **Sell** on Invest | Lowers the ratio |
+| Join the Payer side | **Buy** on Make | Lowers the ratio |
+| Leave the Payer side | **Sell** on Make | Raises the ratio |
 | Hold anything | | None |
 | Save | **Add money**, **Withdraw** | None |
 
@@ -19,23 +19,21 @@ The fee stays in the pot, so it belongs to the Payers who remain. Null keeps non
 
 ## How much
 
-The fee depends on one number, `R / P`: what Receivers are owed, divided by what Payers own. **Buy** on Invest and **Sell** on Make pay the same rate for a small trade. The rate is two straight lines that meet at `R / P = 2`. These are the rates at the starting level. That level rises while the book stays above 2 and falls while it stays below. See [NullAdaptiveFrm](/contracts/adaptive-frm).
+The fee depends on one number, `R / P`: what Receivers are owed, divided by what Payers own. A trade that raises it and a trade that lowers it pay different rates. Both are straight lines that meet at `R / P = 1`. These are the rates at the starting level. That level rises while the book stays above 1 and falls while it stays below. See [NullAdaptiveFrm](/contracts/adaptive-frm).
 
-| `R / P` | Small trade |
-| ---: | ---: |
-| 0 | 0.0125% |
-| 0.5 | 0.0219% |
-| 1 | 0.0313% |
-| 2 | 0.050% |
-| 3 | 0.125% |
-| 4 | 0.20% |
-| 5 | 0.275% |
+| `R / P` | Raises the ratio | Lowers the ratio |
+| ---: | ---: | ---: |
+| 0 | 0.0125% | 0.20% |
+| 0.5 | 0.0313% | 0.125% |
+| 1 | 0.050% | 0.050% |
+| 2 | 0.20% | 0.0125% |
+| 3 | 0.35% | 0.0125% |
 
 A large trade moves `R / P` as it goes, so it pays the average rate along the way, which is more than the rate it started at. Splitting it into smaller trades costs the same in total.
 
 ## Why it rises
 
-Every gain a Receiver makes is paid from the Payers' share. A market where Receivers far outweigh Payers can run short on one sharp rise. So the trades that thin the Payer side cost more the further `R / P` sits above 2, and the money goes to the Payers who stay and carry the risk.
+Every gain a Receiver makes is paid from the Payers' share. A market where Receivers far outweigh Payers can run short on one sharp rise. So a trade that raises `R / P` costs more the further the book sits above 1, and a trade that lowers it costs less. The money goes to the Payers who stay and carry the risk.
 
 There is no cap on `R / P` and no rule that blocks a trade. The fee does that job by price alone.
 
@@ -47,15 +45,15 @@ A big buy split into small ones costs exactly the same as the whole, as long as 
 
 | You | Null charges | Also note |
 | --- | --- | --- |
-| Buy a synthetic | The fee above | Gas twice: place and fill |
+| Buy a synthetic | The fee that raises the ratio | Gas twice: place and fill |
 | Hold a synthetic | Nothing | Your deposit's interest goes to Payers |
-| Sell a synthetic | Nothing | Gas twice |
-| Join the Payer side | Nothing | Gas twice |
+| Sell a synthetic | The mirrored fee | Gas twice |
+| Join the Payer side | The mirrored fee | Gas twice |
 | Hold a Payer position | Nothing | You earn interest and fees, and pay the price move |
-| Leave the Payer side | The fee above | Gas twice |
+| Leave the Payer side | The fee that raises the ratio | Gas twice |
 | Save | Nothing | Gas once per action |
 
-A worked example. With equal sides, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.69, before gas.
+A worked example. With equal sides, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.00, before gas. Each leg is about 5 bps.
 
 <Note>
 A **Sell** on Make that would take out the whole Payer side while Receivers remain does not go through. Its fee would be everything it takes, so the ticket is refunded and your tokens come back.

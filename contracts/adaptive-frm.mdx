@@ -1,20 +1,20 @@
 ---
 title: "NullAdaptiveFrm"
 sidebarTitle: "NullAdaptiveFrm"
-description: "The Fee Rate Manager for Null markets. The fee rate rises with R / P, and each market's rate level drifts until its pot sits at R / P = 2."
+description: "The Fee Rate Manager for Null markets. Trades that raise R / P pay a curve aimed at 1. Trades that lower it pay the mirror. Each market's anchor drifts until the pot sits at 1."
 ---
 
-`NullAdaptiveFrm` sets the fee on the two trades that thin the Payer side: a Receiver entry and a Payer exit. It does two jobs.
+`NullAdaptiveFrm` sets the fee on every trade. It does two jobs.
 
-It prices each trade by the pool ratio. The fee rate depends on `R / P`, what Receivers hold divided by what Payers hold. It stays low while Payers are plentiful and climbs as Receivers outweigh them.
+It prices each trade by the pool ratio. The fee rate depends on `R / P`, what Receivers hold divided by what Payers hold. A trade that raises the ratio pays more as Receivers outweigh Payers. A trade that lowers it pays the mirror, so it gets cheaper on that same book.
 
-It also moves its own level. Each market has an anchor, `r*`, the rate at `R / P = 2`. While a pot stays above 2, its anchor rises: buying in costs more and Payers earn more, until more Payers join. While a pot stays below 2, its anchor falls.
+It also moves its own level. Each market has an anchor, `r*`, the rate at `R / P = 1`. While a pot stays above 1, its anchor rises. While a pot stays below 1, its anchor falls.
 
 The design follows Morpho's adaptive interest rate curve, with the pool ratio in place of utilization. One deployment serves every market of its Midna, and each market keeps its own anchor.
 
-<Frame caption="Left: the fee rate rises gently to the target of R / P = 2, then steeply. A trade pays every rate it passes. Right: the anchor sets the whole line's level, and drifts toward the target.">
-  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="The fee rate drawn as a ramp over the pool ratio R / P, from 0 to 5. It rises gently from a quarter of the anchor r* at 0 to r* at the target of 2, then steeply to 4 r* at 4. A shaded slice shows that a trade pays every rate it passes. Beside it, a column for the anchor r*: it rises while R / P stays above 2 and falls while it stays below. It starts at 5 bps and stays between 0.1 bp and 10%." />
-  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="The fee rate drawn as a ramp over the pool ratio R / P, from 0 to 5. It rises gently from a quarter of the anchor r* at 0 to r* at the target of 2, then steeply to 4 r* at 4. A shaded slice shows that a trade pays every rate it passes. Beside it, a column for the anchor r*: it rises while R / P stays above 2 and falls while it stays below. It starts at 5 bps and stays between 0.1 bp and 10%." />
+<Frame caption="Left: the fee on a trade that raises R / P. It rises gently to the target of 1, then steeply, and a trade pays every rate it passes. A trade that lowers the ratio pays the mirror of that line. Right: the anchor sets the level and drifts toward the target.">
+  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="The fee on a trade that raises R / P. It rises gently to the target of 1, then steeply. A trade pays every rate it passes. The anchor rises while the book sits above 1 and falls while it sits below. It starts at 5 bps and stays between 0.1 bp and 10%." />
+  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="The fee on a trade that raises R / P. It rises gently to the target of 1, then steeply. A trade pays every rate it passes. The anchor rises while the book sits above 1 and falls while it sits below. It starts at 5 bps and stays between 0.1 bp and 10%." />
 </Frame>
 
 ## The fee rate
@@ -22,35 +22,41 @@ The design follows Morpho's adaptive interest rate curve, with the pool ratio in
 `R` is what Receivers hold, `P` is what Payers hold, and `x = R / P`. The rate is the anchor times one of two straight lines that meet at the target:
 
 ```text
-rate = r* × (1/4 + 3x/8)    when x < 2
-rate = r* × (3x/2 − 2)      when x ≥ 2
+rate = r* × (1/4 + 3x/4)    when x < 1
+rate = r* × (3x − 2)        when x ≥ 1
 ```
 
-Below the target the line is gentle. It runs from a quarter of `r*` with no Receivers to `r*` at `x = 2`. Above the target it is four times as steep, and it keeps rising: `4 r*` at `x = 4`, and on.
+Below the target the line is gentle. It runs from a quarter of `r*` with no Receivers to `r*` at `x = 1`. Above the target it is steeper, and it keeps rising: `4 r*` at `x = 2`, and on.
 
-A Receiver entry and a Payer exit pay the same rate at the same ratio. A Payer entry and a Receiver exit pay nothing.
+A Receiver entry and a Payer exit raise the ratio, so they pay that line. A Receiver exit and a Payer entry lower it, so they pay the same curve at the mirrored error, clamped to [-1, 1]:
+
+```text
+rate = r* × (4 − 3x)        when x < 1
+rate = r* × (7/4 − 3x/4)    when 1 ≤ x < 2
+rate = r* / 4               when x ≥ 2
+```
 
 At the starting anchor of 5 bps, a small trade pays:
 
-| `R / P` | Rate |
-| ---: | ---: |
-| 0 | 1.25 bps |
-| 0.5 | 2.19 bps |
-| 1 | 3.13 bps |
-| 2 | 5 bps |
-| 3 | 12.5 bps |
-| 4 | 20 bps |
-| 5 | 27.5 bps |
+| `R / P` | Raises the ratio | Lowers the ratio |
+| ---: | ---: | ---: |
+| 0 | 1.25 bps | 20 bps |
+| 0.5 | 3.125 bps | 12.5 bps |
+| 1 | 5 bps | 5 bps |
+| 2 | 20 bps | 1.25 bps |
+| 3 | 35 bps | 1.25 bps |
 
 When the anchor moves, every rate in the table moves with it, in proportion.
 
 ## What a trade pays
 
-A trade moves the ratio as it fills. A Receiver entry adds to `R`, and a Payer exit takes from `P`, so both push `R / P` up. Each part of the trade pays the rate at the ratio it has reached. The fee is that rate summed along the trade:
+A trade moves the ratio as it fills. A Receiver entry adds to `R`, and a Payer exit takes from `P`, so both push `R / P` up. A Receiver exit and a Payer entry push it down, and pay the mirrored rate along that path. Each part of the trade pays the rate at the ratio it has reached. The fee is that rate summed along the trade:
 
 ```text
-Receiver entry of d:   fee = ∫ rate(ρ / P) dρ    for ρ from R to R + d
-Payer exit of w:       fee = ∫ rate(R / p) dp    for p from P − w to P
+Receiver entry of d:   fee = ∫ rate(ρ / P) dρ         for ρ from R to R + d
+Payer exit of w:       fee = ∫ rate(R / p) dp         for p from P − w to P
+Receiver exit of w:    fee = ∫ rate_heal(ρ / P) dρ    for ρ from R − w to R
+Payer entry of d:      fee = ∫ rate_heal(R / p) dp    for p from P to P + d
 ```
 
 Two things follow. In one block, splitting an order into parts costs the same as the whole order. And a large order pays for the ratio it creates, so it pays a higher average rate than a small one.
@@ -59,36 +65,34 @@ At the starting anchor:
 
 | Pot | Trade | Fee | Average rate |
 | --- | --- | ---: | ---: |
-| `R = P = 1,000,000` | Receiver entry of 10,000 | 3.13 | 3.13 bps |
-| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | 5.04 | 5.04 bps |
-| `R = 2,000,000`, `P = 1,000,000` | Payer exit of 10,000 | 5.08 | 5.08 bps |
-| `R = 3,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | 12.54 | 12.54 bps |
-| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 1,000,000 | 875 | 8.75 bps |
+| `R = P = 1,000,000` | Receiver entry of 10,000 | 5.02 | 5.02 bps |
+| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | 20.08 | 20.08 bps |
+| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 1,000,000 | 2,750 | 27.5 bps |
 
-The last trade takes the pot from `R / P = 2` to 3, so it pays the average of the line between them.
+The last trade takes the pot from `R / P = 2` to 3, so it pays the average of the line between 20 bps and 35 bps. A trade that lowered the ratio over the same stretch would pay the mirror, about 1.25 bps.
 
 ## How the anchor moves
 
 When Midna calls the model, the market's anchor first catches up with the time since its last trade. It grows or shrinks at a speed set by how far the pot sat from the target:
 
 ```text
-err = (x − 2) / 2     when x < 4
-err = 1               when x ≥ 4
+err = x − 1           when x < 2
+err = 1               when x ≥ 2
 
 r* ← clamp( r* × exp(50 × err × Δt) , 0.1 bp , 10% )      Δt in years
 ```
 
 | Pot | `err` | The anchor |
 | --- | ---: | --- |
-| `R / P` of 4 or more, or Receivers with no Payers | +1 | Doubles in about 5 days |
-| `R / P = 3` | +0.5 | Doubles in about 10 days |
-| `R / P = 2`, or an empty pot | 0 | Stays where it is |
-| `R / P = 1` | −0.5 | Halves in about 10 days |
+| `R / P` of 2 or more, or Receivers with no Payers | +1 | Doubles in about 5 days |
+| `R / P = 1.5` | +0.5 | Doubles in about 10 days |
+| `R / P = 1`, or an empty pot | 0 | Stays where it is |
+| `R / P = 0.5` | −0.5 | Halves in about 10 days |
 | Payers with no Receivers | −1 | Halves in about 5 days |
 
-From 5 bps, the anchor takes about 39 days at full error to reach its ceiling of 10%, and about 29 days to reach its floor of 0.1 bp. At the ceiling, a small trade at `R / P = 4` pays 40%.
+From 5 bps, the anchor takes about 39 days at full error to reach its ceiling of 10%, and about 29 days to reach its floor of 0.1 bp. At the ceiling, a small trade at `R / P = 2` that raises the ratio pays 40%.
 
-Midna calls the model before every trade that settles, the free ones included, with the pot as it was before that trade. So the anchor always drifts by the ratio the pot really held since the last trade. A free trade cannot change the past.
+Midna calls the model before every trade that settles, with the pot as it was before that trade. So the anchor always drifts by the ratio the pot really held since the last trade.
 
 ## Setting it up
 
@@ -150,8 +154,8 @@ To show a rate before a trade, call `quote` with the pot from `NullMidna`. To sh
 | `INITIAL_RATE_AT_TARGET` | `0.0005e18`, 5 bps |
 | `MIN_RATE_AT_TARGET` | `0.00001e18`, 0.1 bp |
 | `MAX_RATE_AT_TARGET` | `0.1e18`, 10% |
-| `TARGET_X` | `2e18`, `R / P = 2` |
-| `CURVE_STEEPNESS` | `4e18`: the rate is `r* / 4` with no Receivers and `4 r*` at `R / P = 4` |
+| `TARGET_UTILIZATION` | `1e18`, `R / P = 1` |
+| `CURVE_STEEPNESS` | `4e18`: the rate is `r* / 4` with no Receivers and `4 r*` at `R / P = 2` on a trade that raises the ratio |
 | `ADJUSTMENT_SPEED` | 50 per year, as a per-second rate at `err = 1` |
 
 ## Edge cases
@@ -159,11 +163,10 @@ To show a rate before a trade, call `quote` with the pot from `NullMidna`. To sh
 | Case | Fee |
 | --- | --- |
 | `tradeAssets = 0` | 0 |
-| Payer entry or Receiver exit | 0 |
 | Receiver entry with no Payers | The whole trade |
 | Payer exit of all of `P` or more, with Receivers left | The whole trade |
 | Payer exit of all of `P`, with no Receivers | 0 |
-| A trade that ends at `R / P` of 1,000,000 or more | The whole trade |
+| A trade that raises the ratio and ends at `R / P` of 1,000,000 or more | The whole trade |
 | `R`, `P` or the trade above `2¹²⁸ − 1` | The whole trade |
 
 A fee is never more than its trade. A ticket whose fee is the whole trade does not go through: Midna refunds it.
@@ -172,8 +175,8 @@ A fee is never more than its trade. A ticket whose fee is the whole trade does n
 
 | Choice | Why |
 | --- | --- |
-| A target of `R / P = 2` | There, the Payers' share covers a 50% rise in the price before the pot runs short. |
-| The error divides by the target on both sides | Morpho divides the side above its target by `1 − target`, which only works for a target below 1. Dividing by the target gives an error from −1 with no Receivers to +1 at twice the target. |
+| A target of `R / P = 1` | There, Payers hold as much as Receivers are owed. |
+| The error is `x − 1`, capped at 1 from `x = 2` | That runs from −1 with no Receivers to +1 once the book is twice the target. The mirrored fee uses the same cap, so a heal rate never goes below `r* / 4`. |
 | The fee is summed along the trade | Splitting an order saves nothing, and a large order pays for the ratio it creates. |
 | The drift uses the pot before each trade | The anchor moves by the ratio the pot held over time, which no single trade can rewrite. |
 

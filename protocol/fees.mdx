@@ -1,17 +1,17 @@
 ---
 title: "Fees"
 sidebarTitle: "Fees"
-description: "A Fee Rate Manager prices Receiver entries and Payer exits. Fees stay in the pot for Payers. There is no protocol fee."
+description: "A Fee Rate Manager prices every trade. A trade that raises R / P pays the curve. A trade that lowers it pays the mirror. Fees stay in the pot for Payers. There is no protocol fee."
 ---
 
-Zero spread and zero funding leave one cost: a fee on the two flows that leave Payers with more to cover, a Receiver entering and a Payer leaving. The fee is set by the market's Fee Rate Manager (FRM), a contract chosen when the market is created. The fee stays in the pot, so it goes to the Payers who remain.
+Zero spread and zero funding leave one cost: a fee on every trade. A trade that raises `R / P` leaves Payers with more to cover, so it pays more as that cover thins. A trade that lowers `R / P` pays the mirror. The fee is set by the market's Fee Rate Manager (FRM), a contract chosen when the market is created. The fee stays in the pot, so it goes to the Payers who remain.
 
 | Flow | Fee |
 | --- | --- |
-| Receiver deposit or mint | Receiver entry fee |
-| Receiver redeem or withdraw | None |
-| Payer deposit or mint | None |
-| Payer redeem or withdraw | Payer exit fee |
+| Receiver deposit or mint | Raises `R / P` |
+| Receiver redeem or withdraw | Lowers `R / P` |
+| Payer deposit or mint | Lowers `R / P` |
+| Payer redeem or withdraw | Raises `R / P` |
 
 There is no protocol fee, no fee for holding, and no fixed entry or exit rate. `NullMidna` has no fee setter and no fee balance. A market created with the zero address as its FRM charges nothing.
 
@@ -41,7 +41,7 @@ interface INullFrm {
 
 The answer is an amount of collateral, not a rate. `id` is the market, so one FRM can keep separate state for each market it serves. `receiverAssets` and `payerAssets` are the split of the pot at the ticket's pinned price, before the trade. `tradeAssets` is the collateral going in for an entry, or the collateral going out for an exit, before the fee.
 
-`fee` may write state. `feeView` must not. An FRM must not call back into `NullMidna`. `NullMidna` calls `fee` once with zeros when a market is created, and once before every trade that settles. A Payer entry and a Receiver exit pay nothing, but `NullMidna` still reports them, so a model with state sees every change of the pot. `NullMidna` caps every fee at the trade.
+`fee` may write state. `feeView` must not. An FRM must not call back into `NullMidna`. `NullMidna` calls `fee` once with zeros when a market is created, and once before every trade that settles. `NullMidna` caps every fee at the trade.
 
 Only an FRM the owner has enabled can be named by a new market. Enabling cannot be undone, and a market's FRM never changes.
 
@@ -50,18 +50,17 @@ Only an FRM the owner has enabled can be named by a new market. Enabling cannot 
 Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). Its rate depends on `x = R / P`, with `R` what Receivers hold and `P` what Payers hold:
 
 ```text
-rate = r* × (1/4 + 3x/8)    when x < 2
-rate = r* × (3x/2 − 2)      when x ≥ 2
+rate = r* × (1/4 + 3x/4)    when x < 1
+rate = r* × (3x − 2)        when x ≥ 1
 ```
 
-`r*` is the market's anchor, the rate at `R / P = 2`. It starts at 5 bps. It rises while the pot stays above 2 and falls while it stays below, between 0.1 bp and 10%. A Receiver entry and a Payer exit pay the same rate at the same ratio, summed along the trade.
+`r*` is the market's anchor, the rate at `R / P = 1`. It starts at 5 bps. It rises while the pot stays above 1 and falls while it stays below, between 0.1 bp and 10%. A trade that raises the ratio pays that line, summed along the trade. A trade that lowers the ratio pays the mirror: `r* × (4 − 3x)` below 1, `r* × (7/4 − 3x/4)` from 1 to 2, and `r* / 4` from 2 up.
 
-| `R / P` | Small trade, at the starting anchor |
-| ---: | ---: |
-| 1 | 3.13 bps |
-| 2 | 5 bps |
-| 3 | 12.5 bps |
-| 4 | 20 bps |
+| `R / P` | Raises the ratio | Lowers the ratio |
+| ---: | ---: | ---: |
+| 1 | 5 bps | 5 bps |
+| 2 | 20 bps | 1.25 bps |
+| 3 | 35 bps | 1.25 bps |
 
 For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/adaptive-frm).
 
@@ -71,7 +70,7 @@ For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/a
 | --- | --- |
 | Path-additive | A fee is the rate summed along the trade. In one block, splitting an order into parts costs the same as the whole order. |
 | Pays for its own impact | A large trade moves `R / P` and pays every rate it passes, not the rate it started at. |
-| Self-correcting | While the pot sits above 2 the anchor rises, which slows Receiver entries and pays Payers more. While it sits below 2 the anchor falls. |
+| Self-correcting | While the pot sits above 1 the anchor rises. While it sits below 1 the anchor falls. |
 | Capped at the trade | A fee never exceeds the trade it is charged on. |
 
 ## Edge cases
@@ -79,7 +78,7 @@ For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/a
 | Case | Fee |
 | --- | --- |
 | Receiver entry with `P = 0` | The whole trade. |
-| A trade that ends at `R / P` of `1e6` or more | The whole trade. |
+| A trade that raises the ratio and ends at `R / P` of `1e6` or more | The whole trade. |
 | Payer exit of all of `P` or more, with `R > 0` | The whole trade. |
 | Payer exit of all of `P`, with `R = 0` | Zero. |
 

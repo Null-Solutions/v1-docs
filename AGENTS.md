@@ -15,7 +15,7 @@ The docs tell one story: **zero-spread, zero-funding synthetics on Ethereum main
 2. **Every market is one pot** (`how-null-works/every-market-is-one-pot`): the whole idea. Receivers are owed `synthetics × price`, Payers own the rest. The price move, `R / P`, nothing settles.
 3. **Everyone trades at the oracle price** (`how-null-works/everyone-trades-at-the-oracle-price`): zero spread. Tickets: place, fill at the price 12 seconds later, refund after an hour.
 4. **Holding costs nothing** (`how-null-works/holding-costs-nothing`): zero funding. No funding rate, borrow fee or liquidation. Receivers give up their deposit's interest, which Payers keep.
-5. **One fee keeps the pot balanced** (`how-null-works/one-fee-keeps-the-pot-balanced`): the only charge. Receiver entry and Payer exit, from `R / P`. Owns the fee table and the full cost summary.
+5. **One fee keeps the pot balanced** (`how-null-works/one-fee-keeps-the-pot-balanced`): the only charge. Every trade pays, from `R / P`. Owns the fee table and the full cost summary.
 6. **The pot is held in USDCn** (`how-null-works/the-pot-is-held-in-usdcn`): the Collateral Vault.
 7. **It all runs on Ethereum** (`how-null-works/it-all-runs-on-ethereum`): self-custody, immutability, the pieces, the owner's two powers.
 8. **How Null compares** (`how-null-works/how-null-compares`): perps, tokenised stocks, exchanges.
@@ -25,7 +25,7 @@ Then the three products, which own the detail: **Save** (hold USDCn), **Invest**
 
 Developers → Protocol mirrors the story for builders. `protocol/overview` states the whole primitive on one page and maps each property to its detail page: Accounting (the claim), Tickets (zero spread), Payer yield (zero funding), Fees, Collateral.
 
-"Zero spread" means one price for everyone, not a free trade: say that the fill is unknown at signing and that two actions pay the fee. "Zero funding" means nothing is charged to a held position: always say that the deposit's interest goes to Payers.
+"Zero spread" means one price for everyone, not a free trade: say that the fill is unknown at signing and that every trade pays a fee. "Zero funding" means nothing is charged to a held position: always say that the deposit's interest goes to Payers.
 
 There is no Trade product and no Morpho leverage layer in these docs.
 
@@ -45,7 +45,7 @@ There is no Trade product and no Morpho leverage layer in these docs.
 - **deposit / redeem / mint / withdraw**: ticket kinds, named as on an ERC-4626. The tokens themselves are plain ERC-20s, not ERC-4626 vaults.
 - **Add money / Withdraw**: Save, through `NullRouter.deposit` / `redeem`.
 - **Accounting**: the claim is `ceil(units × price)`, read from the pot. There is no settlement transaction.
-- **Fees**: set by the market's Fee Rate Manager. Only Receiver entry and Payer exit pay. Fees stay in the pot. Model `NullAdaptiveFrm`: rate `r* × (1/4 + 3x/8)` below `x = R / P = 2` and `r* × (3x/2 − 2)` from 2 up, summed along the trade. Each market's anchor `r*` starts at 5 bps and drifts toward the target, between 0.1 bp and 10%.
+- **Fees**: set by the market's Fee Rate Manager. Every trade pays. A trade that raises `R / P` pays `r* × (1/4 + 3x/4)` below `x = 1` and `r* × (3x − 2)` from 1 up, summed along the trade. A trade that lowers `R / P` pays the mirror, clamped so the rate stays at `r* / 4` from `x = 2`. Fees stay in the pot. Each market's anchor `r*` is the rate at `R / P = 1`. It starts at 5 bps and drifts toward the target, between 0.1 bp and 10%.
 - **Circuit breaker / pool ratio cap / protocol fees**: none on Midna.
 - Mainnet addresses stay unpublished. Sepolia addresses for the current stack belong on [Deployments](/developers/deployments).
 - Prefer **contracts-first**. Do not document a published Null SDK or partner trading API unless one ships.
