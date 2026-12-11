@@ -17,7 +17,7 @@ Payer P&L = interest + fees − what Receivers make on the price
 | Line | Where it comes from |
 | --- | --- |
 | Interest | The whole pot is USDCn, which earns in the [Collateral Vault](/how-null-works/the-pot-is-held-in-usdcn). Receivers are owed the price and nothing more, so Payers keep the interest on their own deposit and on every Receiver's deposit. The app calls the second part **funding**. No contract sets it. See [Holding costs nothing](/how-null-works/holding-costs-nothing). |
-| Fees | Every trade pays a fee, on Invest and on Make. The fees stay in the pot, so they belong to the Payers who remain. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
+| Fees | A trade that pushes the pot away from balance pays a fee, on Invest and on Make. The fees stay in the pot, so they belong to the Payers who remain. See [One fee keeps the pot balanced](/how-null-works/one-fee-keeps-the-pot-balanced). |
 | Price | The Payer side is short everything the Receivers hold. With 10,000 of Receivers, a 10% rise costs it 1,000 and a 10% fall pays it 1,000. |
 
 Interest only ever flows to Payers, and only interest the vault has actually earned. Null takes no fee from either side.
@@ -40,8 +40,8 @@ When the Payer side is thin, the same interest is split across less capital. Eac
 | Payer side | `R / P` | Interest on Payer capital | Short per Payer dollar | Fee on a **Buy** on Invest |
 | ---: | ---: | ---: | ---: | ---: |
 | 5,000,000 | 1 | 10% | 1 | 0.05% |
-| 2,500,000 | 2 | 15% | 2 | 0.40% |
-| 1,000,000 | 5 | 30% | 5 | 6.25% |
+| 2,500,000 | 2 | 15% | 2 | 1.00% |
+| 1,000,000 | 5 | 30% | 5 | 13.45% |
 
 A Payer who hedges wants to put up as little capital as it can, so Payers are drawn in exactly when they are needed.
 
@@ -81,9 +81,9 @@ Null doesn't open, size or manage the hedge. Its funding, fees and margin are yo
 
 ## Leaving has a price
 
-A **Buy** and a **Sell** on Make pay the two fees. At the starting level both are about 0.05% when `R / P` is 1. A **Sell** raises the ratio: about 0.031% at 0.5, 0.20% at 2 and 0.35% at 3. A **Buy** lowers the ratio, so those rates swap: about 0.125% at 0.5, and 0.0125% from 2 up. A rising price pushes `R / P` up with nobody trading, so leaving costs most after the price has moved against you.
+A **Buy** and a **Sell** on Make pay only when they move `R / P` away from 1. Both are about 0.05% when `R / P` is 1. A **Sell** raises the ratio: it is free below 1, and it costs about 1% at 2, 3.55% at 3 and 13.45% at 5. A **Buy** lowers the ratio: it costs about 0.125% at 0.5, and it is free above 1. A rising price pushes `R / P` up with nobody trading, so leaving costs most after the price has moved against you.
 
-Nothing blocks a **Sell**. But a **Sell** that would take out the whole Payer side while Receivers remain costs everything it takes. Check the amount on the review screen before you sign.
+No rule blocks a **Sell**. But from `R / P` of about 12.1 the fee of a **Sell** is everything it takes, so it does not go through until the ratio comes down. A **Sell** that would take out the whole Payer side while Receivers remain also costs everything it takes. Check the amount on the review screen before you sign.
 
 ## If the pot runs short
 

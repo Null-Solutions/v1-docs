@@ -1,17 +1,17 @@
 ---
 title: "Fees"
 sidebarTitle: "Fees"
-description: "A Fee Rate Manager prices every trade. The two rates are equal at R / P = 1 and swap on either side of it. Fees stay in the pot for Payers. There is no protocol fee."
+description: "A Fee Rate Manager prices every trade. A trade pays for the part that moves R / P away from 1, and the part that moves it back is free. Fees stay in the pot for Payers. There is no protocol fee."
 ---
 
-Zero spread and zero funding leave one cost: a fee on every trade. There are two rates. They are equal at `R / P = 1`, and they swap when the book moves the same distance to the other side of 1. The trade that pushes the book further from 1 pays more. The trade that pulls it back pays less. The fee is set by the market's Fee Rate Manager (FRM), a contract chosen when the market is created. The fee stays in the pot, so it goes to the Payers who remain.
+Zero spread and zero funding leave one cost: a fee on a trade. A trade pays for the part of its path that moves `R / P` away from 1. The part that moves it back toward 1 is free. The further the pot is from 1, the more the next push costs. The fee is set by the market's Fee Rate Manager (FRM), a contract chosen when the market is created. The fee stays in the pot, so it goes to the Payers who remain.
 
-| Flow | Fee |
-| --- | --- |
-| Receiver deposit or mint | Raises `R / P` |
-| Receiver redeem or withdraw | Lowers `R / P` |
-| Payer deposit or mint | Lowers `R / P` |
-| Payer redeem or withdraw | Raises `R / P` |
+| Flow | Moves `R / P` | Pays while |
+| --- | --- | --- |
+| Receiver deposit or mint | Up | `R / P` is 1 or more |
+| Payer redeem or withdraw | Up | `R / P` is 1 or more |
+| Receiver redeem or withdraw | Down | `R / P` is 1 or less |
+| Payer deposit or mint | Down | `R / P` is 1 or less |
 
 There is no protocol fee, no fee for holding, and no fixed entry or exit rate. `NullMidna` has no fee setter and no fee balance. A market created with the zero address as its FRM charges nothing.
 
@@ -47,39 +47,42 @@ Only an FRM the owner has enabled can be named by a new market. Enabling cannot 
 
 ## The model
 
-Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). A trade that raises `x = R / P` pays:
+Markets use [`NullAdaptiveFrm`](/contracts/adaptive-frm). `R` is what Receivers hold and `P` is what Payers hold, so `x = R / P`. `r*` is the anchor, the rate both directions pay at `R / P = 1`. It is a constant, 5 bps, the same for every market.
+
+A trade that raises the ratio pays:
 
 ```text
-rate = r* × (1/4 + 3x/4)    when x < 1
-rate = r* × (3x − 2)        when x ≥ 1
+rate = 0                         when x < 1
+rate = r* × (1 + 3e + 16e²)      when x ≥ 1, with e = x − 1
 ```
 
-`R` is what Receivers hold and `P` is what Payers hold. `r*` is the anchor, the rate both trades pay at `R / P = 1`. It starts at 5 bps. It rises while the pot stays above 1 and falls while it stays below, between 0.1 bp and 10%, and both rates move with it. A trade that lowers the ratio pays the swapped line: the raise-rate at `2 − x`, held at `r* / 4` from `x = 2`.
+A trade that lowers the ratio pays:
 
 ```text
-rate = r* × (4 − 3x)        when x < 1
-rate = r* × (7/4 − 3x/4)    when 1 ≤ x < 2
-rate = r* / 4               when x ≥ 2
+rate = r* × (4 − 3x)             when x ≤ 1
+rate = 0                         when x > 1
 ```
 
 | `R / P` | Raises the ratio | Lowers the ratio |
 | ---: | ---: | ---: |
-| 0 | 1.25 bps | 20 bps |
-| 0.5 | 3.125 bps | 12.5 bps |
+| 0 | 0 | 20 bps |
+| 0.5 | 0 | 12.5 bps |
 | 1 | 5 bps | 5 bps |
-| 1.5 | 12.5 bps | 3.125 bps |
-| 2 | 20 bps | 1.25 bps |
-| 3 | 35 bps | 1.25 bps |
+| 1.5 | 32.5 bps | 0 |
+| 2 | 1% | 0 |
+| 3 | 3.55% | 0 |
+| 5 | 13.45% | 0 |
 
-For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/adaptive-frm).
+Above 1 the rate grows with the square of the distance, and it reaches 100% at `R / P` of about 12.1. For worked fees and the interface, see [NullAdaptiveFrm](/contracts/adaptive-frm).
 
 ## Properties
 
 | Property | Why it matters |
 | --- | --- |
-| Path-additive | A fee is the rate summed along the trade. In one block, splitting an order into parts costs the same as the whole order. |
+| Path-additive | A fee is the rate summed along the trade. In one block, splitting an order into parts costs the same as the whole order, while `R / P` stays under about 12.1. |
 | Pays for its own impact | A large trade moves `R / P` and pays every rate it passes, not the rate it started at. |
-| Self-correcting | While the pot sits above 1 the anchor rises. While it sits below 1 the anchor falls. |
+| Free toward balance | A trade that brings `R / P` back toward 1 pays nothing, so a fee never holds back the trade that restores the pot. |
+| Steep above 1 | The next Receiver entry and the next Payer exit cost more the more lopsided the pot is. It depends on the pot, not on time. |
 | Capped at the trade | A fee never exceeds the trade it is charged on. |
 
 ## Edge cases
@@ -87,6 +90,7 @@ For the drift, worked fees and the interface, see [NullAdaptiveFrm](/contracts/a
 | Case | Fee |
 | --- | --- |
 | Receiver entry with `P = 0` | The whole trade. |
+| A trade that raises the ratio and starts at `R / P` of about 12.1 or more | The whole trade. |
 | A trade that raises the ratio and ends at `R / P` of `1e6` or more | The whole trade. |
 | Payer exit of all of `P` or more, with `R > 0` | The whole trade. |
 | Payer exit of all of `P`, with `R = 0` | Zero. |
@@ -102,7 +106,7 @@ The fee is worked out when the ticket settles, on the pot as it is then.
 | Ticket | How the fee is taken |
 | --- | --- |
 | Receiver deposit | `fee` is taken from `amount`. The rest buys NullToken at the pinned price. |
-| Receiver mint | `NullMidna` solves for the collateral that leaves the exact claim after its own fee. The ticket is refunded if `maxIn` does not cover it. |
+| Receiver mint | `NullMidna` solves for the collateral that leaves the exact claim after its own fee. The ticket is refunded if `maxIn` does not cover it, or if no amount leaves that claim. |
 | Payer redeem | `fee` is taken from the payout. |
 | Payer withdraw | `NullMidna` solves for the gross amount that pays out `amount` after its own fee, and burns tokens for the gross. The ticket is refunded if `maxIn` does not cover it. |
 
@@ -110,6 +114,6 @@ The solve runs at most `FEE_SOLVE_ROUNDS = 12` rounds and can leave the trade pa
 
 ## What this replaces
 
-Earlier versions used fixed entry and exit fees, a protocol share of Payer fees, and a pool ratio cap that blocked deposits. All are gone. Tickets remove the need to price a stale oracle, and the fee curve does the work of the cap without blocking anyone.
+Earlier versions used fixed entry and exit fees, a protocol share of Payer fees, and a pool ratio cap that blocked deposits. All are gone. Tickets remove the need to price a stale oracle, and the fee curve does the work of the cap by price.
 
 For the contract reference, see [NullAdaptiveFrm](/contracts/adaptive-frm).

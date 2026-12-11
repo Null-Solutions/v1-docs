@@ -48,7 +48,7 @@ Handle a zero denominator explicitly. Neither ratio is a funding rate. See [Paye
 | `NullMidna` | Core | Creates markets, holds every pot, takes and settles tickets. |
 | `NullToken` | Core | ERC-20 clone used for each NullToken and each payer token. Only `NullMidna` mints and burns. |
 | `NullRouter` | Periphery | Wraps USDC into `USDCn` through Permit2, commits tickets, pushes oracle reports and settles. |
-| `NullAdaptiveFrm` | Periphery | Fee Rate Manager. One deployment, one anchor per market. |
+| `NullAdaptiveFrm` | Periphery | Fee Rate Manager. One deployment for every market, with a fixed anchor. |
 | `NullChainlinkOracleV3`, `NullChainlinkOracle` | Periphery | Chainlink Data Streams pull oracles with per-second history. |
 | `NullLens`, `NullMulticall` | Periphery | Read-only previews and batch reads. |
 

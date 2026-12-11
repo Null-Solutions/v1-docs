@@ -1,7 +1,7 @@
 ---
 title: "NullAdaptiveFrm"
 sidebarTitle: "NullAdaptiveFrm"
-description: "A trade pays only for the part that moves R / P away from 1. The part that moves it back to 1 is free. The fee level is fixed at 5 bps."
+description: "A trade pays only for the part that moves R / P away from 1. The part that moves it back to 1 is free. The fee level is fixed at 5 bps, and above 1 the fee grows fast."
 ---
 
 `NullAdaptiveFrm` prices every trade. The fee depends on `R / P`, what Receivers hold divided by what Payers hold, and on which way the trade moves that ratio.
@@ -17,13 +17,13 @@ The target is `R / P = 1`, where Payers hold as much as Receivers. The rule is o
 
 Buying a synthetic and leaving the Payer side pay one rate. Selling a synthetic and joining the Payer side pay the other. At one ratio, the two trades in a pair pay the same.
 
-The rate at `R / P = 1` is the anchor, `r*`. It is a constant, 5 bps, the same for every market. It does not change with time. The further the pot is from 1, the more a trade that pushes it further pays.
+The rate at `R / P = 1` is the anchor, `r*`. It is a constant, 5 bps, the same for every market. It does not change with time. The further the pot is from 1, the more a trade that pushes it further pays. Above 1 the rate grows with the square of the distance: 1% at `R / P = 2`, 3.55% at 3.
 
-The lines follow the shape of Morpho's adaptive curve, with the pool ratio in place of utilization. The level does not adapt. The contract keeps no state, and one deployment serves every market.
+Below 1 the line follows the shape of Morpho's adaptive curve, with the pool ratio in place of utilization. Above 1 a square term is added to it, because `R / P` has no top. The level does not adapt. The contract keeps no state, and one deployment serves every market.
 
-<Frame caption="The two fees meet at R / P = 1, at the anchor. Above 1, raising the ratio climbs from there and lowering it is free. Below 1, lowering the ratio climbs and raising it is free.">
-  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="Two fee lines against R / P, around the target of 1. Raising the ratio is free below 1, costs the anchor r* at 1, and climbs from there: 4 r* at 2, and it keeps rising. Lowering the ratio falls from 4 r* with no Receivers to r* at 1, and is free above 1. The anchor r* is fixed at 5 bps, the same for every market, on any day." />
-  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="Two fee lines against R / P, around the target of 1. Raising the ratio is free below 1, costs the anchor r* at 1, and climbs from there: 4 r* at 2, and it keeps rising. Lowering the ratio falls from 4 r* with no Receivers to r* at 1, and is free above 1. The anchor r* is fixed at 5 bps, the same for every market, on any day." />
+<Frame caption="The two fees meet at R / P = 1, at the anchor. Above 1, raising the ratio bends up fast and lowering it is free. Below 1, lowering the ratio climbs on a line and raising it is free.">
+  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="Two fee curves against R / P, around the target of 1. Raising the ratio is free below 1, costs the anchor r* at 1, and bends up from there: 20 r* at 2, and it keeps rising faster. Lowering the ratio falls from 4 r* with no Receivers to r* at 1, and is free above 1. The anchor r* is fixed at 5 bps, the same for every market, on any day." />
+  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="Two fee curves against R / P, around the target of 1. Raising the ratio is free below 1, costs the anchor r* at 1, and bends up from there: 20 r* at 2, and it keeps rising faster. Lowering the ratio falls from 4 r* with no Receivers to r* at 1, and is free above 1. The anchor r* is fixed at 5 bps, the same for every market, on any day." />
 </Frame>
 
 ## The two rates
@@ -35,20 +35,22 @@ The lines follow the shape of Morpho's adaptive curve, with the pool ratio in pl
 | 0 | 0 | 20 bps |
 | 0.5 | 0 | 12.5 bps |
 | 1 | 5 bps | 5 bps |
-| 1.5 | 12.5 bps | 0 |
-| 2 | 20 bps | 0 |
-| 3 | 35 bps | 0 |
+| 1.5 | 32.5 bps | 0 |
+| 2 | 1% | 0 |
+| 3 | 3.55% | 0 |
+| 5 | 13.45% | 0 |
+| 10 | 66.2% | 0 |
 
 Each row has one free direction, except the row at 1. At exactly 1 both directions move the pot away from the target, so both pay the anchor.
 
 A trade that raises the ratio pays:
 
 ```text
-rate_up = 0                  when x < 1
-rate_up = r* × (3x − 2)      when x ≥ 1
+rate_up = 0                           when x < 1
+rate_up = r* × (1 + 3e + 16e²)        when x ≥ 1, with e = x − 1
 ```
 
-From 1 the line climbs: `r*` at the target, `4 r*` at `x = 2`, `7 r*` at `x = 3`. It has no top.
+From 1 the curve bends up: `r*` at the target, `20 r*` at `x = 2`, `71 r*` at `x = 3`. At `x` of about 12.1 it reaches 100%. From there a trade that raises the ratio pays all of itself, so it does not go through.
 
 A trade that lowers the ratio pays:
 
@@ -57,7 +59,7 @@ rate_down = r* × (4 − 3x)    when x ≤ 1
 rate_down = 0                when x > 1
 ```
 
-Below 1 the line climbs the other way: `r*` at the target, `2.5 r*` at `x = 0.5`, `4 r*` with no Receivers.
+Below 1 the line climbs the other way: `r*` at the target, `2.5 r*` at `x = 0.5`, `4 r*` with no Receivers. It stops there, because `x` cannot go below 0.
 
 ## What a trade pays
 
@@ -75,13 +77,13 @@ A trade that crosses 1 is free up to 1 and pays from there on.
 | Pot | Trade | Fee | Average rate |
 | --- | --- | ---: | ---: |
 | `R = P = 1,000,000` | Receiver entry of 10,000 | 5.08 | 5.08 bps |
-| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | 20.08 | 20.08 bps |
-| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 1,000,000 | 2,750 | 27.5 bps |
+| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 10,000 | 100.88 | 1.01% |
+| `R = 2,000,000`, `P = 1,000,000` | Receiver entry of 1,000,000 | 21,416.67 | 2.14% |
 | `R = 2,000,000`, `P = 1,000,000` | Payer entry of 1,000,000 | 0 | 0 |
 | `R = 2,000,000`, `P = 1,000,000` | Payer entry of 2,000,000 | 783.60 | 3.92 bps |
-| `R = 500,000`, `P = 1,000,000` | Receiver entry of 1,500,000 | 1,250 | 8.33 bps |
+| `R = 500,000`, `P = 1,000,000` | Receiver entry of 1,500,000 | 3,916.67 | 26.1 bps |
 
-The third trade takes the pot from `R / P = 2` to 3, so it pays the average of 20 bps and 35 bps. The fourth brings the pot from 2 back to 1, so it is free. The fifth goes on past 1, to `R / P = 0.67`: its first 1,000,000 is free and its second 1,000,000 pays. The last one is free up to `R = 1,000,000` and pays for the 1,000,000 after it, at the rate half way between 1 and 2.
+The third trade takes the pot from `R / P = 2` to 3, so its rate climbs from 1% to 3.55% as it fills. The fourth brings the pot from 2 back to 1, so it is free. The fifth goes on past 1, to `R / P = 0.67`: its first 1,000,000 is free and its second 1,000,000 pays. The last one is free up to `R = 1,000,000` and pays for the 1,000,000 after it, which takes the pot from 1 to 2.
 
 A fee rounds up, in favour of the pot, and is never more than its trade. Every fee stays in the pot, so the Payers earn it.
 
@@ -90,6 +92,8 @@ A fee rounds up, in favour of the pot, and is never more than its trade. Every f
 | Effect | What it means for you |
 | --- | --- |
 | A round trip pays once | Push the pot away from 1 and you pay. Bring it back and you do not. At the target, a Buy and the Sell that undoes it cost about 5 bps together. |
+| A lopsided pot is dear to push further | At `R / P = 2` a Buy on Invest and a Sell on Make pay 1%. At 3 they pay 3.55%, and at 5 they pay 13.45%. The way back is free. |
+| Above about 12.1 the ratio cannot be raised | The rate is 100% there, so a Buy on Invest and a Sell on Make do not go through. A Sell on Invest and a Buy on Make are free and bring the ratio down. |
 | The fee is the same on any day | The fee depends on the pot and the size of your trade. Time does not change it. |
 | The fee is known only at the fill | It is read from the pot when your ticket fills. A trade that fills before yours can move `R / P`, and your fee with it. |
 | Your `limit` bounds the fee | Set the least you accept on a deposit or a redeem, or the most you pay on a mint or a withdraw. A ticket that cannot meet it is refunded. |
@@ -144,7 +148,8 @@ To show a rate before a trade, call `quote` with the pot from `NullMidna`. To sh
 | --- | --- |
 | `RATE_AT_TARGET` | `0.0005e18`, 5 bps |
 | `TARGET_UTILIZATION` | `1e18`, `R / P = 1` |
-| `CURVE_STEEPNESS` | `4e18`: the rate is `4 r*` at `R / P = 2` on a trade that raises the ratio, and `4 r*` with no Receivers on a trade that lowers it |
+| `CURVE_STEEPNESS` | `4e18`: the line part of both rates. A trade that lowers the ratio pays `4 r*` with no Receivers |
+| `CURVE_CONVEXITY` | `16e18`: the square term of a trade that raises the ratio, `16e²` |
 
 ## Edge cases
 
@@ -156,10 +161,14 @@ To show a rate before a trade, call `quote` with the pot from `NullMidna`. To sh
 | Payer entry with no Receivers | `4 r*` of the trade, 20 bps |
 | Payer exit of all of `P` or more, with Receivers left | The whole trade |
 | Payer exit of all of `P`, with no Receivers | 0 |
+| A trade that raises the ratio and starts at `R / P` of about 12.1 or more | The whole trade |
+| A trade that raises the ratio far past 12.1, so that the sum along it is more than the trade | The whole trade |
 | A trade that raises the ratio and ends at `R / P` of 1,000,000 or more | The whole trade |
 | `R`, `P` or the trade above `2¹²⁸ − 1` | The whole trade |
 
-A ticket whose fee is the whole trade does not go through: Midna refunds it.
+A ticket whose fee is the whole trade does not go through: Midna refunds it. A mint or a withdraw names what it must leave after the fee. Above 1 that amount has a top, because a larger trade pays a higher rate. A ticket that asks for more is refunded.
+
+The part of a trade above `R / P` of about 12.1 pays more than itself, and the fee is capped at the whole trade, not part by part. So for a trade that ends above that ratio, parts can cost less than one order. No part above that ratio gives anything to its owner.
 
 ## Why it is built this way
 
@@ -168,6 +177,7 @@ A ticket whose fee is the whole trade does not go through: Midna refunds it.
 | A target of `R / P = 1` | Payers hold as much as Receivers are owed. |
 | Only the part away from 1 pays | A trade that restores the balance is never held back by a fee. |
 | The rate grows with the distance from 1 | Pushing a lopsided pot further costs more the more lopsided it is. |
+| A square term above 1 | `R / P` has no top. With a line alone, the fee stays small at a ratio where a normal price rise leaves the Payers unable to cover the Receivers. The square makes the next push cost real money before that. It depends on the pot, not on time. |
 | The fee is summed along the trade | Splitting an order saves nothing, and a large order pays for the ratio it creates. |
 | A fixed anchor | The fee is paid once, at the trade. A level that rose while the pot stayed lopsided would not reach the people already in. It would only block new trades. So the level stays put. |
 
