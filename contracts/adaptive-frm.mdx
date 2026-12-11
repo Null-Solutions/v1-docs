@@ -21,6 +21,11 @@ The rate at `R / P = 1` is the anchor, `r*`. It is a constant, 5 bps, the same f
 
 The lines follow the shape of Morpho's adaptive curve, with the pool ratio in place of utilization. The level does not adapt. The contract keeps no state, and one deployment serves every market.
 
+<Frame caption="The two fees meet at R / P = 1, at the anchor. Above 1, raising the ratio climbs from there and lowering it is free. Below 1, lowering the ratio climbs and raising it is free.">
+  <img className="block dark:hidden" src="/images/adaptive-frm.svg" alt="Two fee lines against R / P, around the target of 1. Raising the ratio is free below 1, costs the anchor r* at 1, and climbs from there: 4 r* at 2, and it keeps rising. Lowering the ratio falls from 4 r* with no Receivers to r* at 1, and is free above 1. The anchor r* is fixed at 5 bps, the same for every market, on any day." />
+  <img className="hidden dark:block" src="/images/adaptive-frm-dark.svg" alt="Two fee lines against R / P, around the target of 1. Raising the ratio is free below 1, costs the anchor r* at 1, and climbs from there: 4 r* at 2, and it keeps rising. Lowering the ratio falls from 4 r* with no Receivers to r* at 1, and is free above 1. The anchor r* is fixed at 5 bps, the same for every market, on any day." />
+</Frame>
+
 ## The two rates
 
 `R` is what Receivers hold and `P` is what Payers hold, so `x = R / P`. A small trade pays:
