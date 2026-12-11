@@ -1,19 +1,19 @@
 ---
 title: "One fee keeps the pot balanced"
 sidebarTitle: "One fee keeps the pot balanced"
-description: "A trade that pushes the pot away from balance pays. A trade that brings it back is free. All of it goes to Payers."
+description: "Every trade pays. The two rates are equal when R / P is 1, and they swap as the book moves to either side. All of it goes to Payers."
 ---
 
-A pot works as long as Payers hold enough to cover the Receivers. The fee is based on `R / P`: what Receivers are owed, divided by what Payers own. The pot is in balance when `R / P` is 1.
+A pot works as long as Payers hold enough to cover the Receivers. Every trade pays a fee based on `R / P`: what Receivers are owed, divided by what Payers own.
 
-Two trades raise that ratio, and two lower it. A trade pays only for the part that moves the pot away from 1. The part that brings it back toward 1 is free.
+Two trades raise that ratio, and two lower it. The two rates are mirrors. They cost the same when the sides are equal. On a book the same distance the other side of 1, the two rates swap. The trade that pushes the book further from 1 pays more. The trade that pulls it back pays less.
 
-| Action | In the app | Pays when |
+| Action | In the app | Fee |
 | --- | --- | --- |
-| Buy a synthetic | **Buy** on Invest | `R / P` is 1 or more |
-| Leave the Payer side | **Sell** on Make | `R / P` is 1 or more |
-| Sell a synthetic | **Sell** on Invest | `R / P` is 1 or less |
-| Join the Payer side | **Buy** on Make | `R / P` is 1 or less |
+| Buy a synthetic | **Buy** on Invest | Raises the ratio |
+| Leave the Payer side | **Sell** on Make | Raises the ratio |
+| Sell a synthetic | **Sell** on Invest | Lowers the ratio |
+| Join the Payer side | **Buy** on Make | Lowers the ratio |
 | Hold anything | | None |
 | Save | **Add money**, **Withdraw** | None |
 
@@ -21,29 +21,28 @@ The fee stays in the pot, so it belongs to the Payers who remain. Null keeps non
 
 ## How much
 
-The fee depends on `R / P`. When `R / P` is 1, both directions pay 0.05%. That level is fixed. It is the same for every market, on any day. See [NullAdaptiveFrm](/contracts/adaptive-frm).
+The fee depends on `R / P`. These are the two rates at the starting level. That level is the anchor: what both trades pay when `R / P` is 1. It starts at 0.05%. It rises while the book stays above 1 and falls while the book stays below, and both columns move with it. See [NullAdaptiveFrm](/contracts/adaptive-frm).
 
 | `R / P` | Raises the ratio | Lowers the ratio |
 | ---: | ---: | ---: |
-| 0 | Free | 0.20% |
-| 0.5 | Free | 0.125% |
-| 1 | 0.05% | 0.05% |
-| 1.5 | 0.325% | Free |
-| 2 | 1.00% | Free |
-| 3 | 3.55% | Free |
-| 5 | 13.45% | Free |
+| 0 | 0.0125% | 0.20% |
+| 0.5 | 0.0313% | 0.125% |
+| 1 | 0.050% | 0.050% |
+| 1.5 | 0.125% | 0.0313% |
+| 2 | 0.20% | 0.0125% |
+| 3 | 0.35% | 0.0125% |
 
-Below 1 there are too few Receivers. Joining the Payer side or selling a synthetic pays, up to 0.20%. Buying a synthetic is free.
+At 0.5 the rates are 0.0313% and 0.125%. At 1.5 they are 0.125% and 0.0313%. The same swap holds from 0 to 2. That is the mirror: the rate for lowering the ratio here is the rate for raising it the same distance on the other side of 1.
 
-Above 1 there are too many Receivers. Buying a synthetic or leaving the Payer side pays, and the rate grows fast: 1% at 2, 3.55% at 3. Selling a synthetic or joining the Payer side is free.
+From 2 up, the ratio has nothing below 0 to swap with. Lowering it stays at 0.0125%. Raising it keeps climbing.
 
 A large trade moves `R / P` as it goes, so it pays the average rate along the way. Splitting it into smaller trades costs the same in total.
 
-## Why it is steep above 1
+## Why they split
 
-A Receiver's gain is paid from the Payers' share. The higher `R / P` is, the smaller the price rise that uses up that share. So the next push costs more the further the pot already is from balance, and the money goes to the Payers who stay and carry the risk.
+A Receiver's gain is paid from the Payers' share. Pushing the book further from an even split leaves that share thinner, so it costs more. Pulling the book back costs less, and the money goes to the Payers who stay and carry the risk.
 
-There is no cap on `R / P`. The fee does that job by price. From `R / P` of about 12.1 the fee for raising the ratio is the whole trade, so those trades do not go through. The trades that bring the ratio down are free.
+There is no cap on `R / P` and no rule that blocks a trade. The fee does that job by price alone.
 
 ## Splitting doesn't help
 
@@ -53,15 +52,15 @@ A big buy split into small ones costs exactly the same as the whole, as long as 
 
 | You | Null charges | Also note |
 | --- | --- | --- |
-| Buy a synthetic | The fee for raising the ratio, or nothing below 1 | Gas twice: place and fill |
+| Buy a synthetic | The fee for raising the ratio | Gas twice: place and fill |
 | Hold a synthetic | Nothing | Your deposit's interest goes to Payers |
-| Sell a synthetic | The fee for lowering the ratio, or nothing above 1 | Gas twice |
-| Join the Payer side | The fee for lowering the ratio, or nothing above 1 | Gas twice |
+| Sell a synthetic | The fee for lowering the ratio | Gas twice |
+| Join the Payer side | The fee for lowering the ratio | Gas twice |
 | Hold a Payer position | Nothing | You earn interest and fees, and pay the price move |
-| Leave the Payer side | The fee for raising the ratio, or nothing below 1 | Gas twice |
+| Leave the Payer side | The fee for raising the ratio | Gas twice |
 | Save | Nothing | Gas once per action |
 
-A worked example. In a large pot with equal sides, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.50, before gas. The Buy pays about 5 bps. The Sell brings the pot back, so it is free.
+A worked example. With equal sides, put 1,000 into a synthetic and sell it straight back at the same price: you get back about 999.00, before gas. Each leg is about 5 bps.
 
 <Note>
 A **Sell** on Make that would take out the whole Payer side while Receivers remain does not go through. Its fee would be everything it takes, so the ticket is refunded and your tokens come back.
